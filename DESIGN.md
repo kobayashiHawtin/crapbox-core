@@ -47,9 +47,44 @@ crapbox-core は、ブログコア化に向けた **3つの独立した世界観
   - `HIKIKAESU`：画面を150ms `filter: invert(1)`、ウォーカーを1秒間逆走、ランダムな別ページへ跳躍して READ ビューへ。
 - **対話インデント**：`.talks` を左にオフセットし、22px の 1-bit グリフ＋モノのメンバー名＋明朝本文。
 
+## 本家 Cosense 実装（案C → `cosense/style.css` + `cosense/script.js`）
+
+採用された案Cを、本家 `https://scrapbox.io/crapbox/` の実 DOM に直接効く UserCSS と UserScript へ移植しました。比較用の [`cosense-install.html`](cosense-install.html) はワンクリックコピー付きの導入ガイドです。
+
+### 実 DOM に合わせた設計
+
+- **トークン**：`:root` に `--cb-bg: #E8D48C` / `--cb-paper: #F6F3EA` / `--cb-ink: #151515` / `--cb-muted: #47443B` / `--cb-mint: #3BC093` / `--cb-mint-ink: #0E2A1F` / `--cb-shadow: 4px 4px 0 #151515`。`html[data-crapbox-theme="fors"]` で `--cb-bg: #DFDFE2` / `--cb-paper: #F4F4F5` / `--cb-ink: #141418` / `--cb-muted: #44464F` / `--cb-mint: #3BC093` / `--cb-accent: #6E5699` / `--cb-shadow: 4px 4px 0 #141418`。ピン留めバーは通常ミント＋墨、FORS盤では `--cb-accent` 紫＋白へ切り替わる。
+- **Cosense テーマ変数**：`html:root` で `--page-bg` / `--page-text-color` / `--card-*` / `--navbar-*` / `--search-form-*` / `--telomere-*` / `--code-*` を上書きし、`html[data-project-theme="default-dark"]` と同詳細度・後勝ちで全画面を生成り紙と墨へ寄せる。
+- **ナビ**：`.navbar` は実測 `position: fixed` の 41px だったが、`border-bottom: 2px solid` で 42px に。`.app { padding-top: 56px }` のまま 14px の余白を保つ。検索フォームは生成り紙＋2px黒枠＋`2px 2px 0`、新規作成ボタン（`.new-button`）は太枠四角＋ホバーで墨反転（`60ms steps(1)`）。ブランドアイコンは `--brand-icon-*` を墨系グラデーションに上書き。
+- **一覧**：`.page-list > .grid` は `aspect-ratio: 1/1.1` のまま、`.page-list-item > a` を生成り紙＋2px黒枠＋`3px 3px 0` に。`.hover` / `.pin`（折り返し角）は非表示にし、ホバーは `translate(2px, 2px)` ＋影 `1px 1px 0` へ締める。ピン留めカードは `a::before` にミントの `● ○ ○` バー（20px）＋影 `4px 4px 0`。`xx202import` の `grid-column-start: 1 !important` はそのまま生きる。
+- **チャーム**：`.quick-launch::after`（124×34、モバイルは 120×33）にミントのプレート＋1-bit 歩く人＋脱力スマイルの `data:image/svg+xml`。`left: 0; top: 50%; pointer-events: none` で「カード／更新日時」ボタンの右寄せレイアウトを崩さない。
+- **記事**：`.page` は `background: var(--cb-paper)` ＋2px黒枠＋`box-shadow: 6px 6px 0` ＋`border-radius: 0`、上端に `.page::before` のタイトルバー（36px、`● ○ ○   crapbox — 役を与えない場`、`pointer-events: none`）。`padding-top` を 66px（768–991px は 64px、767px以下は 54px）に広げ、既存の `.page` ブレークポイント（49px / 42px / 18px）を打ち消す。
+- **タイトル行**：実 DOM では `.line-title` が編集中の `<textarea id="text-input">` とセットになるため、`.editor .lines .line.line-title` と `.editor .text-input.line-title` の両方に同じ `--cb-title-size`（`clamp(26px, 3.2vw, 36px)`）・`Space Grotesk` 700・`line-height: 1.3` を当てて編集時の重なりを防ぐ。タイトル行は `border-bottom: 2px solid var(--cb-ink)`。
+- **本文**：`.editor` は `Zen Kaku Gothic New` 15px / 28px のまま（Cosense のカーソル計測を変えない）。`.lines` は透明で生成り紙をそのまま見せる無地のフープ。リンクは墨＋点線下線、ホバーで墨地×生成り文字のステップ反転（`.icon` は除外）。`xx202import` の行番号・インデント縦線は残し、コード番号色とアクセント色だけ `--code-number-color` / `--code-accent-color` で調和させる。
+- **関連ページ**：`.related-page-list { overflow: visible }` にして硬い影が切れないようにし、カードは一覧と同じ生成り紙＋2px黒枠＋`3px 3px 0`。検索・並び替えタブは生成り紙＋黒枠＋モノ書体、`relation-label` は墨地×生成り文字に統一。
+- **OPACITY（CSS だけでも成立）**：`html[data-crapbox-opacity="on"] [data-crapbox-redact="1"] { position: relative }` と `::after` の4px 45°ディザ（`inset: 0; pointer-events: none; z-index: 2`）。`:hover` / `:focus-within` で `opacity: 0`。DOM テキストノードは1文字も触らない。
+- **YORE**：`html[data-crapbox-yore="on"]` で `.page` / `.page-list-item` / `.navbar` に `filter: url(#crapbox-yore-filter)`（`feTurbulence baseFrequency="0.018 0.05"` ＋ `feDisplacementMap scale="9"`）。`prefers-reduced-motion` でも無効化せず、静的フィルタとして残す。
+- **FLASH**：`html[data-crapbox-flash="1"] { filter: invert(1) !important }`。120ms で解除。`prefers-reduced-motion` では無効。
+
+### TOY FX ミニドック（`cosense/script.js`）
+
+- 多重起動ガード `window.__crapboxCoreToyLoaded`、外部ライブラリ依存なし。`#crapbox-toy-dock` は `document.body` 直下（`left: 14px; bottom: 16px; z-index: 900`）で、`flex-direction: column-reverse` によりトグルが下、パネルが上に開く。右下の既存「日記」ボタン（`right: 10px; bottom: 20px; width/height: 50px`）と水平方向に重ならない（パネル右端 260px / モバイル 254px 対 日記ボタン左端 1380px / 330px）。
+- 閉じた状態は生成り紙＋2px黒枠＋`3px 3px 0` の1行バー（時計 `HH:MM` 付き）。開くと墨地×生成り文字＋ミント影に反転し、パネル（246px、モバイル 244px）に以下を並べる。
+  - ミント枠の48×28 Canvas チャーム（`image-rendering: pixelated`、180ms ごとに歩行、クリックで900ms逆走、`prefers-reduced-motion` では静止しクリックで方向反転のみ）。
+  - `FORS盤` / `YORE` / `OPACITY` の物理スイッチ風ボタン（`aria-pressed`、`localStorage` キーは `crapbox-core:theme` / `:yore` / `:opacity`）。ON は墨地×生成り文字＋ミントのインジケータ。
+  - ミント地の `引き返す ↺` ボタン。クリックで `data-crapbox-flash="1"` を120ms付与しつつ、`/api/pages/<project>?limit=100&skip=<n>` を取得。キャッシュが無い初回だけ `skip=0` で `count` を読み、`randomSkip(0..count-100)` で取り直してからランダムに1ページ選び、`/<project>/<encodeTitle>` へ `location.href` で遷移する。取得失敗時はパネル内に再試行を促すメッセージを出す。
+- `OPACITY` の対象は `.page-list-item .description` と `.lines .line`（`.line-title`・`.cursor-line`・空行は除外）。FNV-1a＋avalanche のハッシュで約35%を決定的に選び、`MutationObserver`（childList / 子孫 / class 属性）で SPA 遷移や編集中行の変化に120msデバウンスで追従。`.cursor-line` になった瞬間に属性を外す。
+- 検証用に `window.__crapboxCoreToy = { version, jump, applyRedactions, getState(), getLastJump() }` を公開（読み取り専用のデバッグ入口）。
+
+### 導入ガイド（`cosense-install.html`）
+
+- 44pxダークバー（`crapbox-core` / 比較ポータルへのリンク）＋マスタードの盤に、案Cのチャームプレート（インライン SVG）と2枚のクラシック窓（UserCSS 手順、任意の UserScript 手順）＋元に戻す窓を置く。
+- `style.css` / `script.js` は `fetch('cosense/…')` で読み込み、クリップボードへコピー（`navigator.clipboard` → `execCommand` フォールバック）。1行の `@import` / `import` もワンクリックコピー。失敗時は GitHub の raw URL へ案内する。
+- `index.html` の右上に `本家Cosense用`（モバイルは `本家`）リンクを追加。既存の `A/B/C` 切替・`legacy-usercss.html`・`themes/` はそのまま。
+
 ## 比較ポータル（`index.html`）
 
-- 固定44pxバー `#141414`／文字 `#F2F2EE`。左 `crapbox-core`、中央に3切替ボタン（デスクトップは `A: メンテ中のモエレ沼` / `B: ケトルと雨の観測盤` / `C: 無地フープ×おもちゃ装置`、1080px以下は `A` `B` `C` に畳む）、右に `単体で開く ↗` と控えめな `旧UserCSS`。
+- 固定44pxバー `#141414`／文字 `#F2F2EE`。左 `crapbox-core`、中央に3切替ボタン（デスクトップは `A: メンテ中のモエレ沼` / `B: ケトルと雨の観測盤` / `C: 無地フープ×おもちゃ装置`、1080px以下は `A` `B` `C` に畳む）、右に `本家Cosense用`（`cosense-install.html`、モバイルは `本家`）・`単体で開く ↗`・控えめな `旧UserCSS`。
 - URL ハッシュ `#a` / `#b` / `#c` と同期（`history.replaceState` と `hashchange`）、初期表示は `#a`。不明なハッシュは `#a`。
 - 残りの全画面 `calc(100dvh - 44px)` を `<iframe id="stage">` にして該当プロトタイプを表示。`単体で開く` の href は選択中ファイルへ追随する。
 - モバイル（≤640px）はブランド名と長いラベルを隠し、44pxバーに `A B C`・`単体↗`・`旧UserCSS` だけを残す。
@@ -80,3 +115,6 @@ crapbox-core は、ブログコア化に向けた **3つの独立した世界観
 - `impeccable detect --json index.html prototypes/a-moere.html prototypes/b-kettle-rain.html prototypes/c-hoop-toy.html`：エラー0・低コントラスト0・見出し飛び0。助言3件は設計意図（Aの閉鎖行斜線ハッチ＝`repeating-linear-gradient` の意図的使用、Cの硬いオフセット影＝ブリーフ指定のネオブルータリズム）。
 - Playwright（Chromium）実測：4画面 × PC 1440×900 / モバイル 390×844 の計8条件で、コンソールエラー0・ページエラー0、`scrollWidth <= innerWidth`、Canvas の非単色描画、最小文字12px以上を確認。A/B/C の全トグル・ボタン・遷移の DOM 状態変化も 113 項目すべて通過。
 - コントラスト実測（計算値）：A 墨/地 9.00、補助/地 5.19、白/オレンジ 4.92。B 墨/空 11.53、補助/砂紙 7.05、コバルト/下端 5.43、白/コバルト 6.78。C 墨/マニラ 12.37、墨/生成り 16.46、墨/ミント 7.95、白/紫 6.08、紫/生成り 5.48。ポータル 白/`#141414` 16.41。
+- `impeccable detect --json cosense/style.css cosense-install.html`：エラー0・低コントラスト0・助言0。警告は2件のみで、いずれもブリーフ指定の `Space Grotesk` に対する `overused-font`（デザイン世界の指定を優先）。硬いオフセット影は `cosense-install.html` の3窓に `data-impeccable-ignore="hard-offset-shadow"` を付けて意図を明示した。`index.html` の detect は 0 件。
+- 本家 Cosense 実サイト注入（Playwright・書き込みなし）：`verify` 107項目すべて通過。CSP 違反0・テーマ由来コンソールエラー0・ページエラー0（既存の gyazo 画像 503 のみ）。PC/モバイル × 一覧/記事、ドック開閉・OPACITY ON・FORS盤のすべてで横溢れ0px、最小文字12px以上。詳細は `README.md`「実サイト注入検証」を参照。
+- ローカル（`cosense-install.html`・`index.html`）：42項目すべて通過。PC 1440×900・モバイル 390×844 で横溢れ0、コピー4種（`style.css` 30,796字、`script.js` 20,800字、`@import`、`import`）が実ファイルと一致、コピー完了表示・ステータス更新・コンソールエラー0を確認（Windows クリップボードの CRLF 正規化のみ差分）。

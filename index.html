@@ -101,6 +101,15 @@
     .side .open-link:hover { background: var(--bar-text); color: var(--bar); }
     .side .legacy-link { font-size: 12px; color: var(--bar-dim); text-decoration: underline; text-underline-offset: 3px; }
     .side .legacy-link:hover { background: transparent; color: var(--bar-text); text-decoration: none; }
+    .side .cosense-link {
+      color: #3BC093;
+      border: 1px solid #3BC093;
+      padding: 4px 9px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .side .cosense-link:hover { background: #3BC093; color: var(--bar); }
+    .side .cosense-link:focus-visible { outline: 2px solid #3BC093; outline-offset: 2px; }
     .stage {
       position: fixed;
       top: 44px;
@@ -123,7 +132,7 @@
       .open-long { display: none; }
       .legacy-long { display: none; }
       .m-short { display: inline; }
-      .l-short { display: none; }
+      .l-short, .cosense-long { display: none; }
       .tab { padding: 7px 11px; font-size: 13px; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -150,6 +159,9 @@
     <div class="side">
       <a class="open-link" id="openSolo" href="prototypes/a-moere.html" target="_blank" rel="noopener noreferrer" aria-label="選択中のプロトタイプを単体で開く">
         <span class="open-long">単体で開く ↗</span><span class="m-short">単体↗</span>
+      </a>
+      <a class="cosense-link" href="cosense-install.html" aria-label="本家 Cosense に案Cを導入する手順">
+        <span class="cosense-long">本家Cosense用</span><span class="m-short">本家</span>
       </a>
       <a class="legacy-link" href="legacy-usercss.html">
         <span class="l-short legacy-long">旧UserCSS</span><span class="m-short">旧UserCSS</span>
