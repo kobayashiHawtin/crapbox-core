@@ -119,7 +119,9 @@ html[data-project-theme] {
 
 /* ---------- 2. ベース ---------- */
 html,
-body {
+body,
+.app {
+  min-height: 100dvh;
   background-color: var(--cb-bg) !important;
   color: var(--cb-ink);
 }
@@ -257,7 +259,11 @@ body {
   border-radius: 0 !important;
 }
 
-/* ドロップダウン（並び替え・メニュー）も生成り紙＋黒枠に揃える */
+/* ドロップダウン（並び替え・メニュー・検索候補・ページメニュー）も生成り紙＋黒枠に揃える */
+html .dropdown-menu,
+html .navbar .dropdown-menu,
+html .search-form .dropdown-menu,
+html .page-menu .dropdown-menu,
 .app .dropdown-menu {
   background: var(--cb-paper) !important;
   border: 2px solid var(--cb-ink) !important;
@@ -267,18 +273,33 @@ body {
   font-family: var(--cb-jp);
 }
 
+html .dropdown-menu > li > a,
+html .dropdown-menu > li > div,
+html .dropdown-menu > li > button,
+html .dropdown-menu .text-button,
+html .dropdown-menu .dropdown-item,
+html .dropdown-menu .dropdown-item > a,
+html .search-form .dropdown-menu .dropdown-item > a,
 .app .dropdown-menu > li > a,
 .app .dropdown-menu > li > div {
   color: var(--cb-ink) !important;
   font-family: var(--cb-jp);
 }
 
+html .dropdown-menu > li > a:hover,
+html .dropdown-menu > li > a:focus,
+html .dropdown-menu .dropdown-item:hover,
+html .dropdown-menu .dropdown-item > a:hover,
 .app .dropdown-menu > li > a:hover,
 .app .dropdown-menu > li > a:focus {
   background: var(--cb-mint) !important;
   color: var(--cb-ink) !important;
 }
 
+html .dropdown-menu > li > a.selected,
+html .dropdown-menu > li > a.selected:hover,
+html .dropdown-menu .dropdown-item.selected,
+html .dropdown-menu .dropdown-item.selected > a,
 .app .dropdown-menu > li > a.selected,
 .app .dropdown-menu > li > a.selected:hover {
   background: var(--cb-ink) !important;
@@ -286,6 +307,8 @@ body {
   font-weight: 700;
 }
 
+html .dropdown-menu .dropdown-header,
+html .dropdown-menu > li > .dropdown-header,
 .app .dropdown-menu .dropdown-header {
   color: var(--cb-muted) !important;
   font-family: var(--cb-mono);
@@ -293,8 +316,165 @@ body {
   font-weight: 700;
 }
 
+html .dropdown-menu .divider,
 .app .dropdown-menu .divider {
   background: rgba(21, 21, 21, 0.2);
+}
+
+/* モーダル（設定・履歴・Export 等）：ダークテーマでも生成り紙＋墨黒文字＋2px黒枠 */
+html .modal-content {
+  background: var(--cb-paper) !important;
+  color: var(--cb-ink) !important;
+  border: 2px solid var(--cb-ink) !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 var(--cb-ink) !important;
+  font-family: var(--cb-jp);
+}
+
+html .modal-content .modal-header,
+html .modal-content .modal-body,
+html .modal-content .modal-footer {
+  background: var(--cb-paper) !important;
+  color: var(--cb-ink) !important;
+  border-color: var(--cb-ink) !important;
+}
+
+html .modal-content .modal-title,
+html .modal-content .modal-body *,
+html .modal-content .modal-header *,
+html .modal-content .modal-footer * {
+  color: var(--cb-ink) !important;
+}
+
+html .modal-content .modal-header {
+  border-bottom: 2px solid var(--cb-ink) !important;
+}
+
+html .modal-content .modal-footer {
+  border-top: 2px solid var(--cb-ink) !important;
+}
+
+html .modal-content .modal-title {
+  font-family: var(--cb-display);
+  font-weight: 700;
+}
+
+html .modal-content .close,
+html .modal-content button.close {
+  color: var(--cb-ink) !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+
+html .modal-content input,
+html .modal-content textarea,
+html .modal-content select {
+  background: var(--cb-paper) !important;
+  color: var(--cb-ink) !important;
+  border: 2px solid var(--cb-ink) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+html .modal-content .btn,
+html .modal-content button:not(.close) {
+  background: var(--cb-paper) !important;
+  color: var(--cb-ink) !important;
+  border: 2px solid var(--cb-ink) !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 var(--cb-ink) !important;
+}
+
+html .modal-content .btn:hover,
+html .modal-content button:not(.close):hover {
+  background: var(--cb-mint) !important;
+  color: var(--cb-ink) !important;
+}
+
+/* 選択時ポップアップ・ツールチップ・アラートも同じ紙面トーンへ */
+html .popup-menu {
+  background: var(--cb-paper) !important;
+  color: var(--cb-ink) !important;
+  border: 2px solid var(--cb-ink) !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 var(--cb-ink) !important;
+  font-family: var(--cb-jp);
+}
+
+html .popup-menu *,
+html .popup-menu a,
+html .popup-menu button,
+html .popup-menu li,
+html .popup-menu div,
+html .popup-menu span {
+  color: var(--cb-ink) !important;
+}
+
+html .popup-menu a:hover,
+html .popup-menu button:hover,
+html .popup-menu li:hover,
+html .popup-menu .active,
+html .popup-menu .selected {
+  background: var(--cb-mint) !important;
+  color: var(--cb-ink) !important;
+}
+
+html .tooltip {
+  opacity: 1 !important;
+  font-family: var(--cb-jp);
+}
+
+html .tooltip-inner,
+html .tooltip:not(:has(.tooltip-inner)) {
+  background: var(--cb-paper) !important;
+  color: var(--cb-ink) !important;
+  border: 2px solid var(--cb-ink) !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 var(--cb-ink) !important;
+  font-family: var(--cb-jp) !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  padding: 4px 7px !important;
+}
+
+html .tooltip .tooltip-arrow::before,
+html .tooltip.bs-tooltip-top .tooltip-arrow::before {
+  border-top-color: var(--cb-ink) !important;
+}
+
+html .tooltip.bs-tooltip-bottom .tooltip-arrow::before {
+  border-bottom-color: var(--cb-ink) !important;
+}
+
+html .tooltip.bs-tooltip-start .tooltip-arrow::before {
+  border-left-color: var(--cb-ink) !important;
+}
+
+html .tooltip.bs-tooltip-end .tooltip-arrow::before {
+  border-right-color: var(--cb-ink) !important;
+}
+
+html .alert,
+html .alert-warning,
+html .alert-danger,
+html .alert-info,
+html .alert-success {
+  background: var(--cb-paper) !important;
+  color: var(--cb-ink) !important;
+  border: 2px solid var(--cb-ink) !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 var(--cb-ink) !important;
+  font-family: var(--cb-jp);
+}
+
+html .alert *,
+html .alert a {
+  color: var(--cb-ink) !important;
+}
+
+html .footer {
+  background: var(--cb-bg) !important;
+  color: var(--cb-ink) !important;
 }
 
 /* ---------- 4. 一覧ページ ---------- */
@@ -714,10 +894,14 @@ html .editor .lines .line .quote {
 }
 
 /* ---------- 6. UserScript 連携（テキストFX：完全無音） ---------- */
-/* YORE：線のヨレ・襞化（SVG フィルター。EF パッチ時は scale を JS が 1.2〜8.5 で変動） */
-html[data-crapbox-yore="on"] .page,
-html[data-crapbox-yore="on"] .page-list-item,
-html[data-crapbox-yore="on"] .navbar {
+/* YORE / EROSION：線のヨレ・襞化（SVG フィルター。EF パッチ時は scale を JS が 1.2〜8.5 で変動）
+   .page 自体に filter を掛けると containing block が生まれ fixed/ツールチップ座標が狂うため、
+   カーソル・入力欄・ポップアップを巻き込まない安全な対象だけに適用する */
+html[data-crapbox-yore="on"] .page .editor .lines .line:not(.cursor-line):not(:has(.cursor-line)),
+html[data-crapbox-yore="on"] .page::before,
+html[data-crapbox-yore="on"] .page-list-item > a,
+html[data-crapbox-yore="on"] .navbar .project-home,
+html[data-crapbox-yore="on"] .navbar .navbar-brand {
   filter: url(#crapbox-yore-filter);
 }
 
@@ -769,12 +953,12 @@ html[data-crapbox-foldback="on"] .lines .line[data-crapbox-fold="1"]:not(.cursor
   background-image: none;
 }
 
-/* FOLDBACK：密度スコアが閾値を超えた行だけ墨地×生成り紙へ反転折り返し */
+/* FOLDBACK：密度スコアが閾値を超えた行だけ墨地×生成り紙へ反転折り返し（レイアウトを変えない） */
 html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) {
-  background: var(--cb-ink);
+  background-color: var(--cb-ink);
+  background-image: linear-gradient(90deg, var(--cb-mint) 0 3px, transparent 3px);
   color: var(--cb-paper) !important;
   box-shadow: 3px 3px 0 var(--cb-mint);
-  padding: 0 8px;
 }
 
 html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) .text,
@@ -805,39 +989,50 @@ html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not
   border-color: var(--cb-mint) !important;
 }
 
-/* OTT：階層ダイナミクス圧縮＋打鍵トランジェント（座標を狂わせない非干渉表現） */
+/* OTT：階層ダイナミクス圧縮＋打鍵トランジェント
+   font-size / letter-spacing / margin / padding を一切変えず、クリック座標とカーソル着地を守る */
 html[data-crapbox-ott="on"] {
   --cb-ott-amt: 0.5;
 }
 
-html[data-crapbox-ott="on"] .editor .lines .line.line-title,
-html[data-crapbox-ott="on"] .editor .text-input.line-title {
-  letter-spacing: -0.035em;
-}
-
 html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="0"] {
   color: var(--cb-muted);
-  letter-spacing: -0.015em;
 }
 
 html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="1"] {
-  font-size: 1.02em;
-  letter-spacing: -0.008em;
+  color: var(--cb-ink);
 }
 
 html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="2"] {
-  font-size: calc(1.05em + var(--cb-ott-amt) * 0.07em);
-  letter-spacing: 0;
   color: var(--cb-ink) !important;
-  margin-left: -0.35em;
+  background-color: rgba(21, 21, 21, 0.04);
+  box-shadow: inset 3px 0 0 var(--cb-ink);
 }
 
 html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="3"],
 html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="4"] {
-  font-size: calc(1.08em + var(--cb-ott-amt) * 0.09em);
-  letter-spacing: 0.004em;
   color: var(--cb-ink) !important;
-  margin-left: -0.7em;
+  background-color: rgba(21, 21, 21, calc(0.05 + var(--cb-ott-amt) * 0.05));
+  box-shadow: inset 4px 0 0 var(--cb-ink), inset 7px 0 0 var(--cb-mint);
+}
+
+html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="2"] .indent {
+  box-shadow: inset 2px 0 0 var(--cb-ink);
+}
+
+html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="3"] .indent,
+html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="4"] .indent {
+  box-shadow: inset 3px 0 0 var(--cb-ink);
+}
+
+html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="2"] .indent-mark .dot {
+  background: var(--cb-ink);
+}
+
+html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="3"] .indent-mark .dot,
+html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="4"] .indent-mark .dot {
+  background: var(--cb-ink);
+  box-shadow: 0 0 0 2px var(--cb-mint);
 }
 
 html[data-crapbox-ott="on"] .editor .lines .line.cursor-line {
@@ -850,8 +1045,10 @@ html[data-crapbox-ott="on"] .editor .lines .line.cursor-line[data-crapbox-keyfla
   background-repeat: no-repeat;
 }
 
-/* GATE：関連ページ・一覧カードを破線枠＋極細スリットへ閉じる（ホバーで開く） */
-html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a {
+/* GATE：関連ページカードだけを破線枠＋極細スリットへ閉じる（一覧のピン留めカードは触らない） */
+html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-crapbox-gated="1"] > a {
+  pointer-events: auto;
+  cursor: pointer;
   max-height: 40px;
   overflow: hidden;
   border-style: dashed !important;
@@ -860,15 +1057,15 @@ html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-l
   transition: max-height var(--cb-step), border-color var(--cb-step), background-color var(--cb-step);
 }
 
-html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a .description {
+html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-crapbox-gated="1"] > a .description {
   display: none;
 }
 
-html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a .header {
+html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-crapbox-gated="1"] > a .header {
   padding: 6px 10px;
 }
 
-html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a .title {
+html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-crapbox-gated="1"] > a .title {
   max-height: 22px;
   overflow: hidden;
   white-space: nowrap;
@@ -877,25 +1074,25 @@ html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-l
   line-height: 22px;
 }
 
-html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:hover,
-html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:focus-visible {
+html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-crapbox-gated="1"] > a:hover,
+html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-crapbox-gated="1"] > a:focus-visible {
   max-height: 1200px;
   border-style: solid !important;
   box-shadow: 3px 3px 0 var(--cb-ink) !important;
 }
 
-html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:hover .description,
-html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:focus-visible .description {
+html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-crapbox-gated="1"] > a:hover .description,
+html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-crapbox-gated="1"] > a:focus-visible .description {
   display: block;
 }
 
-html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:hover .header,
-html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:focus-visible .header {
+html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-crapbox-gated="1"] > a:hover .header,
+html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-crapbox-gated="1"] > a:focus-visible .header {
   padding: 10px 12px 6px;
 }
 
-html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:hover .title,
-html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:focus-visible .title {
+html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-crapbox-gated="1"] > a:hover .title,
+html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-crapbox-gated="1"] > a:focus-visible .title {
   max-height: 4.35em;
   white-space: normal;
   font-size: 14px;
@@ -2109,6 +2306,20 @@ html[data-crapbox-walker="ready"] .quick-launch {
   color: var(--cb-ink);
 }
 
+/* 7ペダル共通の ON スタイル：生成り紙＋太黒枠（内側1px追加）＋ミントLED＋ミントの硬い影 */
+#crapbox-toy-dock .cb-pedal-sw[aria-pressed="true"],
+#crapbox-toy-dock .cb-pedal-sw[aria-pressed="true"]:hover,
+#crapbox-toy-dock .cb-pedal-sw[aria-pressed="true"]:focus {
+  background: var(--cb-paper);
+  color: var(--cb-ink);
+  border-color: var(--cb-ink);
+  box-shadow: inset 0 0 0 1px var(--cb-ink), 2px 2px 0 var(--cb-mint);
+}
+
+#crapbox-toy-dock .cb-pedal-sw[aria-pressed="true"] .cb-pedal-tag {
+  color: var(--cb-ink);
+}
+
 #crapbox-toy-dock .cb-pedal-led {
   position: absolute;
   left: 8px;
@@ -2156,10 +2367,6 @@ html[data-crapbox-walker="ready"] .quick-launch {
   border: 1.5px solid var(--cb-ink);
   background: var(--cb-paper);
   overflow: hidden;
-}
-
-#crapbox-toy-dock .cb-pedal[data-cb-pedal="echo"] .cb-pedal-meter {
-  display: none;
 }
 
 #crapbox-toy-dock .cb-pedal-meter-fill {
@@ -2254,6 +2461,40 @@ html[data-crapbox-walker="ready"] .quick-launch {
   #crapbox-concept-walker[data-mode="flow"] {
     width: 312px;
     height: 76px;
+  }
+
+  /* 一覧ページPC：独立プレートと .quick-launch を同じ行に横並び（左：プレート、右：カード/更新日時） */
+  .container:has(> #crapbox-concept-walker[data-mode="flow"]):has(> .quick-launch) {
+    display: grid;
+    grid-template-columns: 312px minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 12px;
+    align-items: center;
+  }
+
+  .container:has(> #crapbox-concept-walker[data-mode="flow"]):has(> .quick-launch) > #crapbox-concept-walker[data-mode="flow"] {
+    grid-column: 1;
+    grid-row: 1;
+    width: 312px;
+    height: 76px;
+    margin: 0;
+  }
+
+  .container:has(> #crapbox-concept-walker[data-mode="flow"]):has(> .quick-launch) > .quick-launch {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+    margin: 0 !important;
+    padding-left: 0;
+  }
+
+  .container:has(> #crapbox-concept-walker[data-mode="flow"]):has(> .quick-launch) > .quick-launch .page-list-mode-menu .tool-btn {
+    margin-left: 0;
+  }
+
+  .container:has(> #crapbox-concept-walker[data-mode="flow"]):has(> .quick-launch) > .page-list {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }
 
