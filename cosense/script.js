@@ -32,9 +32,6 @@
   const ECHO_HIST_KEY = 'crapbox-core:echo-hist';
   const ECHO_LAST_KEY = 'crapbox-core:echo-last';
   const JUMP_LIMIT = 100;
-  const WALK_W = 44;
-  const WALK_H = 26;
-  const CHARM_INK = '#151515';
   const BOUNCY_CACHE_MAX = 60;
   const EF_TICK_MS = 64;
   const FOLD_BASE = 1.1;
@@ -352,95 +349,332 @@
     document.querySelectorAll('[' + attr + ']').forEach((el) => el.removeAttribute(attr));
   }
 
-  /* ---------- 1-bit 歩く人チャーム（EF 値で歩速変化） ---------- */
+  /* ---------- 独立コンセプトプレート：1-bit 歩く人（FX RACK と分離して常時表示） ---------- */
   const FIGURE = ['.###.', '.###.', '..#..', '.###.', '#####', '.###.', '..#..'];
   const LEGS_A = ['..#..', '.#.#.', '#...#'];
-  const LEGS_B = ['..#..', '..#.#', '.#..#'];
+  const LEGS_B = ['..#..', '..#.#', '.#.#.'];
   const LEGS_STAND = ['..#..', '..#..', '.#.#.'];
+  const WALKER_TICK_MS = 100;
 
-  const walk = { pos: 8, dir: 1, step: 0, reverseUntil: 0, acc: 0 };
-  let walkCanvas = null;
-  let walkCtx = null;
+  const plateWalk = { pos: 14, dir: 1, step: 0, rev: 0, dashUntil: 0, hopUntil: 0, flipUntil: 0, prints: [] };
+  let walkerEl = null;
+  let walkerStage = null;
+  let walkerCanvas = null;
+  let walkerCtx = null;
+  let walkerDirEl = null;
+  let walkerRevEl = null;
+  let walkerTimer = 0;
+  let walkerIo = null;
+  let walkerInView = true;
 
-  function drawWalker() {
-    if (!walkCtx || !walkCanvas) return;
-    walkCtx.clearRect(0, 0, WALK_W, WALK_H);
-    walkCtx.fillStyle = CHARM_INK;
+  function walkerDims() {
+    const w = (walkerCanvas && walkerCanvas.width) || 176;
+    const h = (walkerCanvas && walkerCanvas.height) || 104;
+    const compact = h < 90;
+    return { w, h, compact, s: compact ? 4 : 6 };
+  }
 
-    for (let gx = 3; gx <= 40; gx++) {
-      walkCtx.fillRect(gx, 22, 1, 1);
-      if (gx % 6 === 0) walkCtx.fillRect(gx, 23, 1, 1);
+  function walkerBounds() {
+    const d = walkerDims();
+    const min = d.compact ? 6 : 10;
+    const max = Math.max(min + 16, d.w - 16 - 5 * d.s);
+    return { min, max };
+  }
+
+  function drawWalkerPlate() {
+    if (!walkerCtx || !walkerCanvas) return;
+    const d = walkerDims();
+    const W = d.w;
+    const H = d.h;
+    const s = d.s;
+    const ink = palette.ink || '#151515';
+    const paper = palette.paper || '#F6F3EA';
+    const ctx = walkerCtx;
+    const now = performance.now();
+    const groundY = d.compact ? H - 8 : H - 12;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = ink;
+
+    for (let x = 4; x <= W - 4; x += 3) ctx.fillRect(x, groundY, 1, 1);
+    for (let x = 8; x <= W - 8; x += 12) ctx.fillRect(x, groundY + 1, 2, 1);
+    ctx.fillRect(2, groundY - 1, 2, 2);
+    ctx.fillRect(W - 4, groundY - 1, 2, 2);
+
+    const hopT = plateWalk.hopUntil > now ? 1 - (plateWalk.hopUntil - now) / 300 : 0;
+    const printHop = plateWalk.hopUntil > now ? Math.round(Math.abs(Math.sin(hopT * Math.PI * 2)) * (d.compact ? 3 : 5)) : 0;
+    for (let i = 0; i < plateWalk.prints.length; i++) {
+      const px = Math.round(plateWalk.prints[i]);
+      ctx.fillRect(px, groundY - 8 - printHop, 2, d.compact ? 1 : 2);
+      ctx.fillRect(px + 2, groundY - 10 - printHop, 1, 1);
     }
-    walkCtx.fillRect(2, 21, 2, 1);
-    walkCtx.fillRect(40, 21, 2, 1);
 
-    const reversing = performance.now() < walk.reverseUntil;
-    const moving = !reduceMotion.matches || reversing;
-    let legs = moving && walk.step % 2 === 1 ? LEGS_B : LEGS_A;
-    if (reduceMotion.matches && !reversing) legs = LEGS_STAND;
-
+    const standing = reduceMotion.matches;
+    const dashing = now < plateWalk.dashUntil;
+    let legs = standing ? LEGS_STAND : plateWalk.step % 2 === 1 ? LEGS_B : LEGS_A;
+    if (dashing && !standing) legs = plateWalk.step % 2 === 0 ? LEGS_B : LEGS_A;
     const rows = FIGURE.concat(legs);
     const fw = 5;
-    const scale = 2;
-    const px = Math.round(walk.pos);
-    const baseY = 22 - rows.length * scale;
-
+    let yOff = 0;
+    if (now < plateWalk.flipUntil) {
+      const ft = 1 - (plateWalk.flipUntil - now) / 260;
+      yOff = -Math.round(Math.sin(ft * Math.PI) * (d.compact ? 4 : 6));
+    }
+    const px = Math.round(plateWalk.pos);
+    const baseY = groundY - rows.length * s + yOff;
     for (let y = 0; y < rows.length; y++) {
       const row = rows[y];
       for (let x = 0; x < fw; x++) {
         if (row.charAt(x) !== '#') continue;
-        const dx = walk.dir >= 0 ? x : fw - 1 - x;
-        walkCtx.fillRect(px + dx * scale, baseY + y * scale, scale, scale);
+        const dx = plateWalk.dir >= 0 ? x : fw - 1 - x;
+        ctx.fillRect(px + dx * s, baseY + y * s, s, s);
       }
     }
 
-    const tailX = walk.dir >= 0 ? px - 4 : px + fw * scale + 1;
-    for (let t = 0; t < 3; t++) {
-      walkCtx.fillRect(tailX + (walk.dir >= 0 ? -t * 2 : t * 2), baseY + 12 + t * 2, 1, 1);
+    const r = d.compact ? 8 : 11;
+    const cx = W - r - 6;
+    const cy = d.compact ? r + 3 : r + 7;
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = paper;
+    const eye = d.compact ? 2 : 3;
+    ctx.fillRect(Math.round(cx - r * 0.5 - eye / 2), Math.round(cy - r * 0.3), eye, eye);
+    ctx.fillRect(Math.round(cx + r * 0.5 - eye / 2), Math.round(cy - r * 0.3), eye, eye);
+    ctx.strokeStyle = paper;
+    ctx.lineWidth = d.compact ? 1.6 : 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(cx, cy + r * 0.08, r * 0.5, Math.PI * 0.18, Math.PI * 0.82);
+    ctx.stroke();
+  }
+
+  function updateWalkerDirUi() {
+    const dirTxt = plateWalk.dir >= 0 ? '──▶' : '◀──';
+    if (walkerDirEl && walkerDirEl.textContent !== dirTxt) {
+      walkerDirEl.textContent = dirTxt;
+      walkerDirEl.setAttribute('aria-label', plateWalk.dir >= 0 ? '現在の進行向き：右' : '現在の進行向き：左');
+    }
+    const revTxt = 'REV ' + String(plateWalk.rev).padStart(2, '0');
+    if (walkerRevEl && walkerRevEl.textContent !== revTxt) walkerRevEl.textContent = revTxt;
+    if (walkerEl) walkerEl.setAttribute('data-dir', plateWalk.dir >= 0 ? 'right' : 'left');
+  }
+
+  function resizeWalkerCanvas() {
+    if (!walkerCanvas || !walkerEl) return;
+    let w = 176;
+    let h = 104;
+    if (walkerEl.getAttribute('data-mode') === 'flow') {
+      const rect = walkerCanvas.getBoundingClientRect();
+      if (rect.width > 40 && rect.height > 30) {
+        w = Math.round(rect.width);
+        h = Math.round(rect.height);
+      } else {
+        w = 200;
+        h = 68;
+      }
+    }
+    if (walkerCanvas.width !== w || walkerCanvas.height !== h) {
+      walkerCanvas.width = w;
+      walkerCanvas.height = h;
+    }
+    const b = walkerBounds();
+    plateWalk.pos = clamp(plateWalk.pos, b.min, b.max);
+    drawWalkerPlate();
+  }
+
+  function walkerCanAnimate() {
+    return !!walkerEl && walkerEl.isConnected && !document.hidden && !reduceMotion.matches && walkerInView;
+  }
+
+  function updateWalkerLoop() {
+    if (walkerCanAnimate()) {
+      if (!walkerTimer) walkerTimer = window.setInterval(walkerTick, WALKER_TICK_MS);
+    } else {
+      if (walkerTimer) {
+        window.clearInterval(walkerTimer);
+        walkerTimer = 0;
+      }
+      drawWalkerPlate();
     }
   }
 
-  function advanceWalker() {
+  function walkerTick() {
+    if (!walkerCanAnimate()) {
+      updateWalkerLoop();
+      return;
+    }
+    resizeWalkerCanvas();
     const now = performance.now();
-    const reversing = now < walk.reverseUntil;
-    const speed = reversing ? 3 : 1;
-    walk.pos += (reversing ? -walk.dir : walk.dir) * speed;
-    walk.step += 1;
-    if (walk.pos > 30) {
-      walk.pos = 30;
-      walk.dir = -1;
+    const d = walkerDims();
+    const b = walkerBounds();
+    const dashing = now < plateWalk.dashUntil;
+    const efLive = state.open || shouldRun();
+    const boost = efLive ? clamp01(ef.value) * 1.1 : 0;
+    const speed = dashing ? 7 : 2 + boost;
+    plateWalk.pos += plateWalk.dir * speed;
+    plateWalk.step += 1;
+    let reversed = false;
+    if (plateWalk.pos <= b.min) {
+      plateWalk.pos = b.min;
+      if (plateWalk.dir < 0 && !dashing) {
+        plateWalk.dir = 1;
+        reversed = true;
+      }
     }
-    if (walk.pos < 2) {
-      walk.pos = 2;
-      walk.dir = 1;
+    if (plateWalk.pos >= b.max) {
+      plateWalk.pos = b.max;
+      if (plateWalk.dir > 0 && !dashing) {
+        plateWalk.dir = -1;
+        reversed = true;
+      }
     }
-    drawWalker();
+    if (plateWalk.step % 2 === 0) {
+      const foot = plateWalk.step % 4 === 0 ? -2 : 2;
+      const cx = Math.round(plateWalk.pos + 2.5 * d.s + foot);
+      plateWalk.prints.push(clamp(cx, 4, Math.max(4, d.w - 6)));
+      if (plateWalk.prints.length > 12) plateWalk.prints.shift();
+    }
+    if (reversed) updateWalkerDirUi();
+    drawWalkerPlate();
   }
 
-  function drawWalkerTick(dt) {
-    if (!state.open) return;
-    if (reduceMotion.matches) {
-      drawWalker();
-      return;
+  function reverseWalkerFromClick() {
+    plateWalk.rev += 1;
+    plateWalk.dir *= -1;
+    plateWalk.step = 0;
+    if (!reduceMotion.matches) {
+      const now = performance.now();
+      plateWalk.dashUntil = now + 440;
+      plateWalk.hopUntil = now + 300;
+      plateWalk.flipUntil = now + 260;
+      updateWalkerLoop();
     }
-    const interval = 260 - 180 * clamp01(ef.value);
-    walk.acc += dt;
-    let guard = 0;
-    while (walk.acc >= interval && guard < 4) {
-      walk.acc -= interval;
-      advanceWalker();
-      guard += 1;
-    }
-    if (guard === 4) walk.acc = 0;
+    updateWalkerDirUi();
+    drawWalkerPlate();
   }
 
-  function reverseCharm() {
-    if (reduceMotion.matches) {
-      walk.dir *= -1;
-      drawWalker();
-      return;
+  function nudgeWalkerDash() {
+    plateWalk.dir *= -1;
+    plateWalk.step = 0;
+    if (!reduceMotion.matches) {
+      const now = performance.now();
+      plateWalk.dashUntil = Math.max(plateWalk.dashUntil, now + 420);
+      plateWalk.hopUntil = Math.max(plateWalk.hopUntil, now + 300);
+      plateWalk.flipUntil = Math.max(plateWalk.flipUntil, now + 260);
+      updateWalkerLoop();
     }
-    walk.reverseUntil = performance.now() + 900;
+    updateWalkerDirUi();
+    drawWalkerPlate();
+  }
+
+  function walkerDesiredMode() {
+    const pg = document.querySelector('.page');
+    if (pg) return window.innerWidth >= 1180 ? 'fixed' : 'flow';
+    if (document.querySelector('.page-list')) return 'flow';
+    return '';
+  }
+
+  function walkerTarget(mode) {
+    if (mode === 'fixed') return { parent: document.body, before: null };
+    const pg = document.querySelector('.page');
+    if (pg && pg.parentNode) return { parent: pg.parentNode, before: pg };
+    const ql = document.querySelector('.quick-launch');
+    if (ql && ql.parentNode) return { parent: ql.parentNode, before: ql };
+    return null;
+  }
+
+  function syncWalkerPlacement() {
+    if (!walkerEl) return;
+    const mode = walkerDesiredMode();
+    if (!mode) return;
+    const target = walkerTarget(mode);
+    if (!target) return;
+    const curMode = walkerEl.getAttribute('data-mode');
+    const placed = target.before
+      ? walkerEl.parentNode === target.parent && walkerEl.nextElementSibling === target.before
+      : walkerEl.parentNode === target.parent;
+    if (curMode !== mode || !placed) {
+      if (curMode !== mode) walkerEl.setAttribute('data-mode', mode);
+      if (target.before) target.parent.insertBefore(walkerEl, target.before);
+      else target.parent.appendChild(walkerEl);
+      resizeWalkerCanvas();
+    }
+  }
+
+  function mountWalker() {
+    if (document.getElementById('crapbox-concept-walker')) return;
+
+    walkerEl = makeEl('div', '');
+    walkerEl.id = 'crapbox-concept-walker';
+    walkerEl.setAttribute('data-mode', 'flow');
+    walkerEl.setAttribute('data-dir', 'right');
+    walkerEl.setAttribute('role', 'region');
+    walkerEl.setAttribute('aria-label', 'HIKIKAESU：常時表示の歩く人コンセプトプレート');
+
+    const head = makeEl('div', 'cb-walker-head');
+    head.appendChild(makeEl('span', 'cb-walker-title', 'HIKIKAESU'));
+    const meta = makeEl('span', 'cb-walker-meta');
+    walkerDirEl = makeEl('span', 'cb-walker-dir', '──▶');
+    walkerDirEl.setAttribute('aria-label', '現在の進行向き：右');
+    walkerRevEl = makeEl('span', 'cb-walker-rev', 'REV 00');
+    meta.appendChild(walkerDirEl);
+    meta.appendChild(walkerRevEl);
+    head.appendChild(meta);
+
+    walkerStage = makeEl('button', 'cb-walker-stage');
+    walkerStage.type = 'button';
+    walkerStage.setAttribute('aria-label', '1-bit 歩く人：クリックで逆走');
+    walkerStage.title = 'クリックで逆走（ページは移動しません）';
+    walkerCanvas = document.createElement('canvas');
+    walkerCanvas.className = 'cb-walker-canvas';
+    walkerCanvas.width = 176;
+    walkerCanvas.height = 104;
+    walkerCanvas.setAttribute('aria-hidden', 'true');
+    walkerStage.appendChild(walkerCanvas);
+    walkerStage.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      reverseWalkerFromClick();
+    });
+
+    const foot = makeEl('div', 'cb-walker-foot');
+    jumpBtn = makeEl('button', 'cb-walker-jump', '引き返す ↺');
+    jumpBtn.type = 'button';
+    jumpBtn.setAttribute('aria-label', '引き返す：ランダムなページへ跳躍');
+    jumpBtn.title = '引き返す：実ページからランダムに1枚へ跳躍';
+    jumpBtn.addEventListener('click', () => {
+      jump();
+    });
+    foot.appendChild(jumpBtn);
+
+    walkerEl.appendChild(head);
+    walkerEl.appendChild(walkerStage);
+    walkerEl.appendChild(foot);
+
+    walkerCtx = walkerCanvas.getContext('2d');
+    document.body.appendChild(walkerEl);
+    root.setAttribute('data-crapbox-walker', 'ready');
+
+    if (typeof IntersectionObserver === 'function') {
+      walkerIo = new IntersectionObserver(
+        (entries) => {
+          const last = entries[entries.length - 1];
+          walkerInView = !!(last && last.isIntersecting);
+          updateWalkerLoop();
+        },
+        { threshold: 0 }
+      );
+      walkerIo.observe(walkerEl);
+    }
+
+    syncWalkerPlacement();
+    updateWalkerDirUi();
+    resizeWalkerCanvas();
+    updateWalkerLoop();
+    window.requestAnimationFrame(() => {
+      resizeWalkerCanvas();
+      updateWalkerLoop();
+    });
   }
 
   /* ---------- 1-bit オシロスコープ ---------- */
@@ -869,7 +1103,6 @@
     updateEfReadout();
 
     if (state.open) {
-      drawWalkerTick(dt);
       if (!reduceMotion.matches || ef.dirty) {
         drawScope();
         ef.dirty = false;
@@ -1276,10 +1509,8 @@
     root.setAttribute('data-crapbox-theme', state.theme);
     if (persist) savePref(STORE.theme, state.theme);
     readPalette();
-    if (state.open) {
-      drawScope();
-      drawWalker();
-    }
+    if (state.open) drawScope();
+    drawWalkerPlate();
     syncUi();
   }
 
@@ -1423,7 +1654,7 @@
     setMessage('');
     syncUi();
     flashScreen();
-    reverseCharm();
+    nudgeWalkerDash();
 
     let target;
     try {
@@ -1488,7 +1719,6 @@
   let clockEl = null;
   let caretEl = null;
   let efMiniFill = null;
-  let charmBtn = null;
   let messageEl = null;
   let jumpBtn = null;
   let bypassBtn = null;
@@ -1748,17 +1978,19 @@
     caretEl.textContent = state.open ? '−' : '+';
     if (panelEl) panelEl.hidden = !state.open;
 
-    jumpBtn.disabled = state.jumping;
-    jumpBtn.setAttribute('aria-busy', state.jumping ? 'true' : 'false');
+    if (jumpBtn) {
+      jumpBtn.disabled = state.jumping;
+      jumpBtn.setAttribute('aria-busy', state.jumping ? 'true' : 'false');
+    }
+    if (walkerEl) walkerEl.setAttribute('data-jumping', state.jumping ? '1' : '0');
     updateEfReadout();
   }
 
   function setOpen(open) {
     state.open = !!open;
     if (state.open) {
-      walk.acc = 0;
       ef.dirty = true;
-      drawWalker();
+      drawWalkerPlate();
       drawScope();
       updateEfReadout();
     } else {
@@ -1809,19 +2041,9 @@
       skiff.appendChild(screw);
     });
 
-    /* スキッフトップバー：歩行チャーム＋FORS＋HIKIKAESU＋BYPASS */
+    /* スキッフトップバー：FX SKIFF ＋ FORS ＋ BYPASS（歩く人と引き返すは独立プレートへ分離） */
     const top = makeEl('div', 'cb-skiff-top');
-    charmBtn = makeEl('button', 'cb-charm');
-    charmBtn.type = 'button';
-    charmBtn.setAttribute('aria-label', '1-bit 歩行チャーム（クリックで逆走）');
-    charmBtn.title = '歩行チャーム：クリックで逆走（ENV 値で歩速変化）';
-    walkCanvas = document.createElement('canvas');
-    walkCanvas.width = WALK_W;
-    walkCanvas.height = WALK_H;
-    walkCanvas.className = 'cb-charm-canvas';
-    walkCanvas.setAttribute('aria-hidden', 'true');
-    charmBtn.appendChild(walkCanvas);
-    charmBtn.addEventListener('click', () => reverseCharm());
+    top.appendChild(makeEl('span', 'cb-skiff-title', 'FX SKIFF'));
 
     const themeBtn = makeEl('button', 'cb-tgl cb-fors');
     themeBtn.type = 'button';
@@ -1836,14 +2058,6 @@
     controls.theme = { btn: themeBtn };
     themeBtn.addEventListener('click', () => setTheme(state.theme === 'fors' ? 'manila' : 'fors', true));
 
-    jumpBtn = makeEl('button', 'cb-tgl cb-jump', 'HIKIKAESU');
-    jumpBtn.type = 'button';
-    jumpBtn.setAttribute('aria-label', 'HIKIKAESU：ランダムなページへ跳躍');
-    jumpBtn.title = 'HIKIKAESU：実ページへランダム跳躍';
-    jumpBtn.addEventListener('click', () => {
-      jump();
-    });
-
     bypassBtn = makeEl('button', 'cb-bypass', 'BYPASS');
     bypassBtn.type = 'button';
     bypassBtn.setAttribute('data-cb-bypass', '1');
@@ -1855,9 +2069,7 @@
       else setBypass(true);
     });
 
-    top.appendChild(charmBtn);
     top.appendChild(themeBtn);
-    top.appendChild(jumpBtn);
     top.appendChild(bypassBtn);
     skiff.appendChild(top);
 
@@ -2090,9 +2302,7 @@
     dock.appendChild(panelEl);
     document.body.appendChild(dock);
 
-    walkCtx = walkCanvas.getContext('2d');
     if (scopeCanvas) scopeCtx = scopeCanvas.getContext('2d');
-    drawWalker();
     updateClock();
     if (!clockTimer) clockTimer = window.setInterval(updateClock, 1000);
   }
@@ -2108,6 +2318,7 @@
     applyAllDom();
     injectCursorFix();
     ef.dirty = true;
+    syncWalkerPlacement();
     if (state.open) drawScope();
   }
 
@@ -2115,6 +2326,7 @@
     if (observer || !document.body) return;
     observer = new MutationObserver(() => {
       checkRoute();
+      syncWalkerPlacement();
       if (state.kasure || state.foldback || state.ott || state.gate) scheduleApply();
     });
     observer.observe(document.body, {
@@ -2177,6 +2389,7 @@
     injectFilter();
     readPalette();
     mountDock();
+    mountWalker();
 
     document.addEventListener('keydown', handleKeydown, { passive: true, capture: true });
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -2185,12 +2398,29 @@
     document.addEventListener('mouseover', handleBouncyOver, true);
     document.addEventListener('mouseout', handleBouncyOut, true);
     window.addEventListener('popstate', checkRoute);
-    document.addEventListener('visibilitychange', updateLoop);
+    document.addEventListener('visibilitychange', () => {
+      updateLoop();
+      updateWalkerLoop();
+    });
+
+    let walkerResizeTimer = 0;
+    window.addEventListener('resize', () => {
+      window.clearTimeout(walkerResizeTimer);
+      walkerResizeTimer = window.setTimeout(() => {
+        syncWalkerPlacement();
+        resizeWalkerCanvas();
+        updateWalkerLoop();
+      }, 80);
+    });
 
     const onMotionChange = () => {
-      if (reduceMotion.matches) walk.reverseUntil = 0;
+      if (reduceMotion.matches) {
+        plateWalk.dashUntil = 0;
+        plateWalk.hopUntil = 0;
+        plateWalk.flipUntil = 0;
+      }
       ef.dirty = true;
-      drawWalker();
+      updateWalkerLoop();
       if (state.open) drawScope();
     };
     if (typeof reduceMotion.addEventListener === 'function') reduceMotion.addEventListener('change', onMotionChange);
@@ -2260,6 +2490,15 @@
       echoHist: echoHist.slice(),
     }),
     getLastJump: () => lastJump,
+    getWalker: () => ({
+      mode: walkerEl ? walkerEl.getAttribute('data-mode') : '',
+      dir: plateWalk.dir,
+      rev: plateWalk.rev,
+      pos: Math.round(plateWalk.pos),
+      prints: plateWalk.prints.length,
+      running: !!walkerTimer,
+      inView: walkerInView,
+    }),
   };
 
   injectCursorFix();

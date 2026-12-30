@@ -6,7 +6,7 @@
 ## ファイル
 
 - `cosense/style.css` — **UserCSS 本体**。自分のユーザーページ（例：`kbyshwtn`）から読み込むと、ログイン中の自分にだけ適用される（他メンバーの画面は変わらない）
-- `cosense/script.js` — **UserScript**。左下に完全無音のテキスト FX **ミニスキフ（ユーロラック／ペダルボード構成）** を出す。`MOD // ENV FOLLOWER` ＋ `MIDI FX (3)` ＋ `AUDIO FX (4)` ＋ `◎ CV` パッチジャック ＋ `PATCH 01〜04` を1枚に収める。外部ライブラリ依存なし・Web Audio API 不使用
+- `cosense/script.js` — **UserScript**。左下に完全無音のテキスト FX **ミニスキフ（ユーロラック／ペダルボード構成）** を出し、別枠で**常時表示の独立コンセプトプレート（`#crapbox-concept-walker`）** を配置する。`MOD // ENV FOLLOWER` ＋ `MIDI FX (3)` ＋ `AUDIO FX (4)` ＋ `◎ CV` パッチジャック ＋ `PATCH 01〜04` を1枚に収める。外部ライブラリ依存なし・Web Audio API 不使用
 
 ## 1. UserCSS を自分のページだけに適用する（他メンバーと位相をズラす）
 
@@ -47,8 +47,17 @@ import '/api/code/crapbox/crapbox-core-script/script.js';
 - 幅 **316px**（モバイルは `calc(100vw - 24px)`）、最大高さ **82dvh**（必要時のみ縦スクロール、横溢れ 0px）。案Cの2px墨黒枠・生成り紙・硬いオフセット影・ミント LED に、ユーロラックの四隅ネジ（`⊕`）・2px仕切り線・信号経路ラベルを重ねています。
 
 #### 1. SKIFF TOP BAR（ヘッダ）
-- 左：1-bit 歩く人チャーム Canvas **44×26**（ENV 値で歩速変化、クリックで逆走）＋ `FORS` 盤切替スイッチ ＋ `HIKIKAESU`（ランダム跳躍）。
+- 左：`FX SKIFF` の見出し ＋ `FORS` 盤切替スイッチ。歩く人チャームと `HIKIKAESU` はここから分離し、独立プレートへ移しました。
 - 右：赤い／反転の **`BYPASS`** ボタン。ON で全 FX・CV パッチ・FB を一括バイパス（状態はボタンが赤反転で点灯）。
+
+#### 独立コンセプトプレート（`#crapbox-concept-walker`・常時表示）
+- FX RACK の開閉や全 FX OFF と無関係に常時表示される、案Cの顔となる「引き返す」歩く人プレート。ミント緑 `#3BC093` のステージ面＋2px墨黒枠＋硬いオフセット影 `5px 5px 0`。
+- **ヘッダ（高さ24px・生成り紙）**：左に `HIKIKAESU`、右に進行向き（`──▶` / `◀──`）と逆走カウンタ `REV 00`。
+- **ステージ（`<button class="cb-walker-stage">`）**：1-bit 歩く人・足元のドット地面・足跡・右上の if-tah 風脱力スマイルを描く Canvas。記事PCの右サイド固定時は **176×104px**、一覧・モバイルの横長バナー時は **220×68px 前後**（`image-rendering: pixelated`）。クリックするたびにページ遷移せずクルッと逆走し、向き表示が反転、足跡が跳ねて数フレーム小走りし、`REV` がカウントアップします。`prefers-reduced-motion: reduce` では普段静止し、クリックで1回反転して静止します。
+- **フッター（高さ30px・生成り紙）**：`引き返す ↺` ボタン。一瞬の逆走ダッシュ＋120ms ステップ反転のあと、`GET /api/pages/crapbox?limit=100&skip=<ランダム>` で実ページからランダムに1枚へ移動します。
+- **配置**：PC 記事ページ（幅 `>= 1180px` かつ `.page`）は右サイド余白（`position: fixed; right: 20px; top: 214px; width: 184px; z-index: 840`）に常時固定。PC 一覧ページと幅 `< 1180px` の狭い記事・モバイルではフロー内の横長バナー（一覧は `.quick-launch` の直上、狭い記事は `.page` の直上。PC一覧 **312×76px**、モバイル **幅100%×74px**）として表示し、SPA 遷移に追従して自動で切り替わります。
+- **省電力**：歩行は画面内に見えている間だけ 10fps（100ms `setInterval`）で動き、`document.hidden` や画面外、`prefers-reduced-motion` では停止します。EF 出力が動いているとき（FX RACK 展開中など）は歩速が微かに連動します。
+- **静的チャームとの関係**：UserScript がマウントすると `html[data-crapbox-walker="ready"]` を付与し、一覧の静的 `.quick-launch::after` チャームを非表示にして二重表示を防ぎます（UserScript 無効時は従来どおり静的チャームが表示されます）。
 
 #### 2. PATCH（1クリック・プリセット4連）
 1行4等分のバンクボタン。選択中は墨黒反転＋ミント点。`title` に短いヒントのみ持ちます。
@@ -82,10 +91,10 @@ import '/api/code/crapbox/crapbox-core-script/script.js';
 - `◎ CV` をクリックしてパッチ ON：外枠が太黒＋中心がミント点灯（`aria-pressed="true"`）。そのペダルが OFF でも自動で ON になり、`data-crapbox-<fx>="on"` が即反映されます。
 - ペダル本体をフットスイッチで OFF にすると、その CV パッチも連動解除して状態ズレを防ぎます。
 - `BYPASS` 中に `◎ CV` を刺すと、BYPASS が解除されペダル本体も点灯します。
-- CV 連動は従来の EF エンジン（約15fps・64ms スロットリングの `requestAnimationFrame`、`tanh` による 0..1 ソフトクリップ）をそのまま使用。全 FX OFF＋ドック閉で rAF は停止します。
+- CV 連動は従来の EF エンジン（約15fps・64ms スロットリングの `requestAnimationFrame`、`tanh` による 0..1 ソフトクリップ）をそのまま使用。全 FX OFF＋ドック閉で rAF は停止します（独立プレートの歩行は自前の 10fps タイマーで別管理）。
 
-#### HIKIKAESU（旧「引き返す」）
-- 120ms のステップ反転（`data-crapbox-flash="1"`）とチャーム逆走のあと、同一オリジン `GET /api/pages/crapbox?limit=100&skip=<ランダム>` で実ページを取得し、`count` 件全体からランダムに1ページへ移動します。
+#### 引き返す ↺（HIKIKAESU）
+- 独立プレート下端の `引き返す ↺` を押すと、120ms のステップ反転（`data-crapbox-flash="1"`）と歩く人の一瞬の逆走ダッシュのあと、同一オリジン `GET /api/pages/crapbox?limit=100&skip=<ランダム>` で実ページを取得し、`count` 件全体からランダムに1ページへ移動します。
 
 #### FORS 盤／マスタード盤・カーソル墨黒固定
 - `FORS` スイッチで地色をマスタード `#E8D48C` ⇄ アルミ灰 `#DFDFE2`（ピン留めカード帯は紫）へ切替。`localStorage` に永続化します。

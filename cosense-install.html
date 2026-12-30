@@ -368,7 +368,7 @@
       </div>
     </div>
 
-    <p class="note">対象は <code>https://scrapbox.io/crapbox/</code>。既存の <code>xx202import</code> と併用でき、外部オリジンの CSS・画像・フォントファイル以外の読み込みは足しません（Google Fonts・<code>data:image/svg+xml</code>・同一オリジンの <code>/api/pages/…</code> のみ使用）。UserScript は完全無音のテキスト FX <b>ミニスキフ（ユーロラック／ペダルボード構成）</b>で、<b>音（Web Audio API）は一切鳴らさず</b>、ページへも書き込まず <code>GET</code> だけで完結します。左の歩く人チャーム＋<code>FORS</code>＋<code>HIKIKAESU</code>＋<code>BYPASS</code> の下に、<code>PATCH 01〜04</code>、<code>MOD // ENV FOLLOWER</code>、<code>MIDI FX (3)</code> → <code>AUDIO FX (4)</code> の縦列ペダルチェーンを1枚に収めています。</p>
+    <p class="note">対象は <code>https://scrapbox.io/crapbox/</code>。既存の <code>xx202import</code> と併用でき、外部オリジンの CSS・画像・フォントファイル以外の読み込みは足しません（Google Fonts・<code>data:image/svg+xml</code>・同一オリジンの <code>/api/pages/…</code> のみ使用）。UserScript は完全無音のテキスト FX <b>ミニスキフ（ユーロラック／ペダルボード構成）</b>で、<b>音（Web Audio API）は一切鳴らさず</b>、ページへも書き込まず <code>GET</code> だけで完結します。TOP BAR は <code>FX SKIFF</code> ＋ <code>FORS</code> ＋ <code>BYPASS</code> の1行に絞り、その下に <code>PATCH 01〜04</code>、<code>MOD // ENV FOLLOWER</code>、<code>MIDI FX (3)</code> → <code>AUDIO FX (4)</code> の縦列ペダルチェーンを1枚に収めています。歩く人と「引き返す」は FX RACK から分離し、<b>常時表示の独立コンセプトプレート</b>（記事PCは右サイド、一覧・モバイルはフロー内の横長バナー）として大きく表示します。</p>
 
     <section class="win" aria-labelledby="css-title" data-impeccable-ignore="hard-offset-shadow">
       <div class="titlebar">
@@ -444,7 +444,8 @@
           </li>
         </ol>
         <ul class="fx-list" aria-label="TOY FX ミニスキフ（ユーロラック／ペダルボード）の構成">
-          <li><strong>TOP BAR</strong>1-bit 歩く人チャーム（44×26）＋ <code>FORS</code> 盤切替 ＋ <code>HIKIKAESU</code>（ランダム跳躍）＋ 赤い <code>BYPASS</code>（全 FX・CV パッチ・FB を一括バイパス）。</li>
+          <li><strong>TOP BAR</strong><code>FX SKIFF</code> ＋ <code>FORS</code> 盤切替 ＋ 赤い <code>BYPASS</code>（全 FX・CV パッチ・FB を一括バイパス）のシンプルな1行。歩く人と引き返すは独立プレートへ分離しました。</li>
+          <li><strong>独立コンセプトプレート（常時表示・FX RACK 分離）</strong>ミント緑 <code>#3BC093</code> のステージに大きな 1-bit 歩く人と脱力スマイルを描く Canvas（記事PC右サイドは 176×104px、一覧・モバイルの横長バナーは 220×68px 前後）。ヘッダは <code>HIKIKAESU</code> ＋ 進行向き（<code>──▶</code> / <code>◀──</code>）＋ <code>REV</code> カウンタ。歩く人をクリックするとページ遷移せず何度でも逆走（小走り＋足跡が跳ねる＋<code>REV</code> カウントアップ）。下端の <code>引き返す ↺</code> で一瞬逆走ダッシュ＋ステップ反転のあと実ページへランダム跳躍します。UserScript が有効な間は一覧の静的チャームと二重表示しません。</li>
           <li><strong>PATCH 01〜04</strong><code>01 CRUNCH</code>（SRC: TRIG → KASURE + OTT、CV 刺し済み）/ <code>02 FOLD</code>（SRC: CARRIER → FOLDBACK + KASURE、CV 刺し済み）/ <code>03 1-HOP</code>（BOUNCE + ECHO + GATE）/ <code>04 SELF</code>（SRC: POST + FB 72% → EROSION + KASURE + ◎ SELF）。選択中は墨黒反転＋ミント点。</li>
           <li><strong>MOD // ENV FOLLOWER</strong>全幅 38px の 1-bit オシロ（黒の入力トランジェント＋ミントの包絡線）と <code>OUT</code> 数値。信号源 <code>SRC</code> は <code>CARRIER</code>（視界テキスト密度）/ <code>TRIG</code>（打鍵・スクロール）/ <code>POST</code>（FX 後出力）。<code>RISE</code> / <code>FALL</code> / <code>FB</code> のミニフェーダーと <code>FF/FB</code> トグル（FF 時は FB フェーダーを無効表示、FB 時は点灯）。<code>CV OUT ──▶</code> に刺さっている先を極短表示（未接続は <code>UNPATCHED</code>）、右端の <code>◎ SELF</code> で OUT を自身の FALL へ再帰パッチ。</li>
           <li><strong>MIDI FX (3)</strong><code>BOUNCE / 1-HOP</code>（リンクホバーで1-hop先の冒頭3行を <code>GET /api/pages/v2/…</code> から跳ね覗き）/ <code>ECHO / DELAY</code>（前ページ履歴を右上へ最大3件、<code>3-TAP</code>）/ <code>GATE / THRESH</code>（関連カードを閾値で閉じ、ホバーで開く）。</li>
