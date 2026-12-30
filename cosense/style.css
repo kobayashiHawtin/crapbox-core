@@ -24,6 +24,8 @@
   --cb-jp: "Zen Kaku Gothic New", "Yu Gothic", "Hiragino Sans", sans-serif;
   --cb-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
   --cb-step: 60ms steps(1);
+  --cb-kasure-amt: 0;
+  --cb-ott-amt: 0.5;
 }
 
 html[data-crapbox-theme="fors"] {
@@ -711,40 +713,333 @@ html .editor .lines .line .quote {
   border-color: var(--cb-ink);
 }
 
-/* ---------- 6. UserScript 連携 ---------- */
-/* YORE：線のヨレ・襞化（静的な SVG フィルタ） */
+/* ---------- 6. UserScript 連携（テキストFX：完全無音） ---------- */
+/* YORE：線のヨレ・襞化（SVG フィルター。EF パッチ時は scale を JS が 1.2〜8.5 で変動） */
 html[data-crapbox-yore="on"] .page,
 html[data-crapbox-yore="on"] .page-list-item,
 html[data-crapbox-yore="on"] .navbar {
   filter: url(#crapbox-yore-filter);
 }
 
-/* OPACITY：1-bit ディザ黒帯オーバーレイ。DOM テキストは一切書き換えない */
-html[data-crapbox-opacity="on"] [data-crapbox-redact="1"] {
+/* KASURE：黒100%の実線と紙色100%の抜けによる2値バーコード掠れ（グレー中間値ゼロ） */
+html[data-crapbox-kasure="on"] {
+  --cb-kasure-amt: 0.62;
+}
+
+html[data-crapbox-kasure="on"] .lines .line[data-crapbox-kasure="1"],
+html[data-crapbox-kasure="on"] .page-list-item .description[data-crapbox-kasure="1"] {
   position: relative;
 }
 
-html[data-crapbox-opacity="on"] [data-crapbox-redact="1"]::after {
+html[data-crapbox-kasure="on"] .lines .line[data-crapbox-kasure="1"]::after,
+html[data-crapbox-kasure="on"] .page-list-item .description[data-crapbox-kasure="1"]::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background-color: var(--cb-paper);
+  background-color: transparent;
   background-image:
-    linear-gradient(45deg, var(--cb-ink) 25%, transparent 25%, transparent 75%, var(--cb-ink) 75%),
-    linear-gradient(45deg, var(--cb-ink) 25%, transparent 25%, transparent 75%, var(--cb-ink) 75%);
-  background-size: 4px 4px;
-  background-position: 0 0, 2px 2px;
-  opacity: 1;
-  transition: opacity 70ms steps(1);
+    repeating-linear-gradient(90deg, var(--cb-paper) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(90deg, var(--cb-paper) 0 2px, transparent 2px 5px),
+    linear-gradient(90deg, var(--cb-paper) 0 100%, transparent 100%);
+  background-repeat: no-repeat;
+  background-position: right top, left 52%, left top;
+  background-size:
+    calc(10% + var(--cb-kasure-amt) * 62%) 100%,
+    calc(8% + var(--cb-kasure-amt) * 34%) 2px,
+    calc(var(--cb-kasure-amt) * 5%) 100%;
+  image-rendering: pixelated;
 }
 
-html[data-crapbox-opacity="on"] [data-crapbox-redact="1"]:hover::after,
-html[data-crapbox-opacity="on"] [data-crapbox-redact="1"]:focus-within::after,
-html[data-crapbox-opacity="on"] a:hover > .description[data-crapbox-redact="1"]::after,
-html[data-crapbox-opacity="on"] a:focus-visible > .description[data-crapbox-redact="1"]::after {
-  opacity: 0;
+/* 編集中・ホバー・フォーカス中の行は実線へ戻す（執筆と精読を邪魔しない） */
+html[data-crapbox-kasure="on"] .lines .line.cursor-line::after,
+html[data-crapbox-kasure="on"] .lines .line:has(.cursor-line)::after,
+html[data-crapbox-kasure="on"] .lines .line[data-crapbox-kasure="1"]:hover::after,
+html[data-crapbox-kasure="on"] .lines .line[data-crapbox-kasure="1"]:focus-within::after,
+html[data-crapbox-kasure="on"] .lines .line[data-crapbox-kasure="1"]:has(a:hover)::after,
+html[data-crapbox-kasure="on"] .page-list-item .description[data-crapbox-kasure="1"]:hover::after,
+html[data-crapbox-kasure="on"] .page-list-item a:hover > .description[data-crapbox-kasure="1"]::after,
+html[data-crapbox-kasure="on"] .page-list-item a:focus-visible > .description[data-crapbox-kasure="1"]::after {
+  background-image: none;
+}
+
+/* FOLDBACK で墨地へ反転した行は掠れを重ねず実線の反転文字として読ませる */
+html[data-crapbox-foldback="on"] .lines .line[data-crapbox-fold="1"]:not(.cursor-line)::after {
+  background-image: none;
+}
+
+/* FOLDBACK：密度スコアが閾値を超えた行だけ墨地×生成り紙へ反転折り返し */
+html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) {
+  background: var(--cb-ink);
+  color: var(--cb-paper) !important;
+  box-shadow: 3px 3px 0 var(--cb-mint);
+  padding: 0 8px;
+}
+
+html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) .text,
+html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) .char-index,
+html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) > .text > span {
+  color: var(--cb-paper) !important;
+}
+
+html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) a.page-link:not(.icon),
+html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) a.link:not(.icon) {
+  color: var(--cb-paper) !important;
+  text-decoration-color: var(--cb-paper) !important;
+  background: transparent;
+}
+
+html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) a.page-link:not(.icon):hover,
+html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) a.link:not(.icon):hover {
+  background: var(--cb-mint);
+  color: var(--cb-ink) !important;
+  text-decoration-color: var(--cb-ink) !important;
+}
+
+html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) .indent-mark .dot {
+  background: var(--cb-paper) !important;
+}
+
+html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) .telomere .telomere-border {
+  border-color: var(--cb-mint) !important;
+}
+
+/* OTT：階層ダイナミクス圧縮＋打鍵トランジェント（座標を狂わせない非干渉表現） */
+html[data-crapbox-ott="on"] {
+  --cb-ott-amt: 0.5;
+}
+
+html[data-crapbox-ott="on"] .editor .lines .line.line-title,
+html[data-crapbox-ott="on"] .editor .text-input.line-title {
+  letter-spacing: -0.035em;
+}
+
+html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="0"] {
+  color: var(--cb-muted);
+  letter-spacing: -0.015em;
+}
+
+html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="1"] {
+  font-size: 1.02em;
+  letter-spacing: -0.008em;
+}
+
+html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="2"] {
+  font-size: calc(1.05em + var(--cb-ott-amt) * 0.07em);
+  letter-spacing: 0;
+  color: var(--cb-ink) !important;
+  margin-left: -0.35em;
+}
+
+html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="3"],
+html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="4"] {
+  font-size: calc(1.08em + var(--cb-ott-amt) * 0.09em);
+  letter-spacing: 0.004em;
+  color: var(--cb-ink) !important;
+  margin-left: -0.7em;
+}
+
+html[data-crapbox-ott="on"] .editor .lines .line.cursor-line {
+  transition: box-shadow 90ms steps(1);
+}
+
+html[data-crapbox-ott="on"] .editor .lines .line.cursor-line[data-crapbox-keyflash="1"] {
+  box-shadow: inset 5px 0 0 var(--cb-ink), inset 11px 0 0 var(--cb-mint), inset 15px 0 0 var(--cb-ink);
+  background-image: linear-gradient(90deg, var(--cb-mint) 0 12px, transparent 12px 100%);
+  background-repeat: no-repeat;
+}
+
+/* GATE：関連ページ・一覧カードを破線枠＋極細スリットへ閉じる（ホバーで開く） */
+html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a {
+  max-height: 40px;
+  overflow: hidden;
+  border-style: dashed !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: max-height var(--cb-step), border-color var(--cb-step), background-color var(--cb-step);
+}
+
+html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a .description {
+  display: none;
+}
+
+html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a .header {
+  padding: 6px 10px;
+}
+
+html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a .title {
+  max-height: 22px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  line-height: 22px;
+}
+
+html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:hover,
+html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:focus-visible {
+  max-height: 1200px;
+  border-style: solid !important;
+  box-shadow: 3px 3px 0 var(--cb-ink) !important;
+}
+
+html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:hover .description,
+html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:focus-visible .description {
+  display: block;
+}
+
+html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:hover .header,
+html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:focus-visible .header {
+  padding: 10px 12px 6px;
+}
+
+html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:hover .title,
+html[data-crapbox-gate="on"] :is(.related-page-list, .page-list) .grid li.page-list-item[data-crapbox-gated="1"] > a:focus-visible .title {
+  max-height: 4.35em;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* BOUNCY：1-hop 跳ね覗き付箋（2px黒枠＋硬い影、クリックを遮らない） */
+#crapbox-bouncy-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 960;
+  max-width: 244px;
+  padding: 0;
+  background: var(--cb-paper);
+  color: var(--cb-ink);
+  border: 2px solid var(--cb-ink);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--cb-ink);
+  pointer-events: none;
+  font-family: var(--cb-jp);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+#crapbox-bouncy-tip[hidden] {
+  display: none !important;
+}
+
+#crapbox-bouncy-tip .cb-bouncy-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px;
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+  border-bottom: 2px solid var(--cb-ink);
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+#crapbox-bouncy-tip .cb-bouncy-body {
+  padding: 5px 7px 6px;
+}
+
+#crapbox-bouncy-tip .cb-bouncy-title {
+  margin: 0 0 2px;
+  font-family: var(--cb-display);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#crapbox-bouncy-tip .cb-bouncy-line {
+  margin: 0;
+  color: var(--cb-ink);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#crapbox-bouncy-tip.is-empty .cb-bouncy-line {
+  color: var(--cb-muted);
+}
+
+#crapbox-bouncy-tip.is-pop {
+  animation: cb-bouncy-pop 180ms steps(1, end) both;
+}
+
+@keyframes cb-bouncy-pop {
+  0% { transform: translateY(10px) scale(0.96); }
+  55% { transform: translateY(-4px) scale(1.02); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+/* ECHO：直前に見たページの残像ディレイ帯（クリックで戻る） */
+#crapbox-echo-stack {
+  position: fixed;
+  top: 52px;
+  right: 12px;
+  z-index: 880;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: min(200px, calc(100vw - 24px));
+  pointer-events: none;
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+
+#crapbox-echo-stack[hidden] {
+  display: none !important;
+}
+
+#crapbox-echo-stack .cb-echo-item {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px;
+  align-items: baseline;
+  max-width: 100%;
+  padding: 3px 7px;
+  background: var(--cb-paper);
+  color: var(--cb-ink);
+  border: 2px solid var(--cb-ink);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--cb-ink);
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background-color var(--cb-step), color var(--cb-step);
+}
+
+#crapbox-echo-stack .cb-echo-item:hover,
+#crapbox-echo-stack .cb-echo-item:focus-visible {
+  background: var(--cb-ink);
+  color: var(--cb-paper);
+}
+
+#crapbox-echo-stack .cb-echo-tag {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#crapbox-echo-stack .cb-echo-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 引き返す：一瞬のステップ反転 */
@@ -752,7 +1047,7 @@ html[data-crapbox-flash="1"] {
   filter: invert(1) !important;
 }
 
-/* ---------- 7. TOY FX ミニドック（UserScript が注入） ---------- */
+/* ---------- 7. TOY FX ミニラック（UserScript が注入） ---------- */
 #crapbox-toy-dock {
   position: fixed;
   left: 14px;
@@ -783,7 +1078,8 @@ html[data-crapbox-flash="1"] {
   -webkit-tap-highlight-color: transparent;
 }
 
-#crapbox-toy-dock button:focus-visible {
+#crapbox-toy-dock button:focus-visible,
+#crapbox-echo-stack a:focus-visible {
   outline: 3px solid var(--cb-ink);
   outline-offset: 2px;
 }
@@ -791,9 +1087,9 @@ html[data-crapbox-flash="1"] {
 #crapbox-toy-dock .cb-dock-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   height: 32px;
-  padding: 0 10px;
+  padding: 0 9px;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
   border-radius: 0;
@@ -832,6 +1128,31 @@ html[data-crapbox-flash="1"] {
   border: 1.5px solid currentColor;
 }
 
+#crapbox-toy-dock[data-keyflash="1"] .cb-dock-led {
+  background: var(--cb-paper);
+}
+
+#crapbox-toy-dock .cb-dock-ef {
+  display: block;
+  width: 36px;
+  height: 10px;
+  flex: none;
+  padding: 1px;
+  border: 2px solid currentColor;
+  background: transparent;
+}
+
+#crapbox-toy-dock .cb-dock-ef-fill {
+  display: block;
+  width: 0%;
+  height: 100%;
+  background: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-dock-toggle[aria-expanded="true"] .cb-dock-ef-fill {
+  background: var(--cb-mint);
+}
+
 #crapbox-toy-dock .cb-dock-clock {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -846,10 +1167,12 @@ html[data-crapbox-flash="1"] {
 }
 
 #crapbox-toy-dock .cb-dock-panel {
-  width: 246px;
-  max-width: 100%;
-  max-height: calc(100vh - 96px);
+  width: 288px;
+  max-width: calc(100vw - 24px);
+  max-height: 78dvh;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   padding: 10px;
   display: grid;
   gap: 8px;
@@ -863,7 +1186,7 @@ html[data-crapbox-flash="1"] {
   display: none !important;
 }
 
-#crapbox-toy-dock .cb-charm-row {
+#crapbox-toy-dock .cb-rack-top {
   display: grid;
   grid-template-columns: 76px minmax(0, 1fr);
   gap: 8px;
@@ -901,41 +1224,381 @@ html[data-crapbox-flash="1"] {
   image-rendering: pixelated;
 }
 
-#crapbox-toy-dock .cb-charm-cap {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+#crapbox-toy-dock .cb-rack-top-btns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px;
   min-width: 0;
 }
 
-#crapbox-toy-dock .cb-charm-cap strong {
+#crapbox-toy-dock .cb-mini {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 3px 5px;
+  background: var(--cb-paper);
+  border: 2px solid var(--cb-ink);
+  border-radius: 0;
+  color: var(--cb-ink);
   font-family: var(--cb-mono);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--cb-step), color var(--cb-step);
 }
 
-#crapbox-toy-dock .cb-charm-cap span {
-  font-family: var(--cb-jp);
+#crapbox-toy-dock .cb-mini:hover {
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-mini[aria-pressed="true"] {
+  background: var(--cb-ink);
+  color: var(--cb-paper);
+}
+
+#crapbox-toy-dock .cb-mini-state {
   font-size: 12px;
-  font-weight: 500;
-  line-height: 1.35;
+  font-weight: 700;
+}
+
+/* オシロスコープ（1-bit波形） */
+#crapbox-toy-dock .cb-scope {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-scope-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+#crapbox-toy-dock .cb-scope-ef {
+  padding: 0 5px;
+  background: var(--cb-ink);
+  color: var(--cb-paper);
+  font-variant-numeric: tabular-nums;
+}
+
+#crapbox-toy-dock .cb-scope-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--cb-muted);
 }
 
+#crapbox-toy-dock .cb-scope-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 1;
+  background: var(--cb-paper);
+  border: 2px solid var(--cb-ink);
+  image-rendering: pixelated;
+}
+
+/* 3タブ切替 */
+#crapbox-toy-dock .cb-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+#crapbox-toy-dock .cb-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 3px 2px;
+  background: var(--cb-paper);
+  border: 2px solid var(--cb-ink);
+  border-radius: 0;
+  color: var(--cb-ink);
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--cb-step), color var(--cb-step);
+}
+
+#crapbox-toy-dock .cb-tab:hover {
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-tab[aria-selected="true"] {
+  background: var(--cb-ink);
+  color: var(--cb-paper);
+}
+
+#crapbox-toy-dock .cb-tab-sub {
+  font-family: var(--cb-jp);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+#crapbox-toy-dock .cb-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 2px;
+  background: var(--cb-paper);
+  color: var(--cb-ink);
+  border: 2px solid var(--cb-ink);
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+#crapbox-toy-dock .cb-tab[aria-selected="true"] .cb-tab-count {
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+  border-color: var(--cb-mint);
+}
+
+#crapbox-toy-dock .cb-tab-count.is-on {
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-tabpanel {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-tabpanel[hidden] {
+  display: none !important;
+}
+
+#crapbox-toy-dock .cb-section-label {
+  margin: 0;
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+
+/* セグメント切替（ソース・FF/FB） */
+#crapbox-toy-dock .cb-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-seg.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#crapbox-toy-dock .cb-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 30px;
+  padding: 3px 2px;
+  margin-left: -2px;
+  background: var(--cb-paper);
+  border: 2px solid var(--cb-ink);
+  border-radius: 0;
+  color: var(--cb-ink);
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--cb-step), color var(--cb-step);
+}
+
+#crapbox-toy-dock .cb-seg-btn:first-child {
+  margin-left: 0;
+}
+
+#crapbox-toy-dock .cb-seg-btn:hover {
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-seg-btn[aria-pressed="true"] {
+  position: relative;
+  z-index: 1;
+  background: var(--cb-ink);
+  color: var(--cb-paper);
+}
+
+/* スライダー */
+#crapbox-toy-dock .cb-range-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+#crapbox-toy-dock .cb-range-row[data-disabled="true"] {
+  color: var(--cb-muted);
+}
+
+#crapbox-toy-dock .cb-range-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#crapbox-toy-dock .cb-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+#crapbox-toy-dock .cb-range::-webkit-slider-runnable-track {
+  height: 6px;
+  background: var(--cb-ink);
+  border: 0;
+}
+
+#crapbox-toy-dock .cb-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 18px;
+  margin-top: -6px;
+  background: var(--cb-mint);
+  border: 2px solid var(--cb-ink);
+  border-radius: 0;
+}
+
+#crapbox-toy-dock .cb-range::-moz-range-track {
+  height: 6px;
+  background: var(--cb-ink);
+  border: 0;
+}
+
+#crapbox-toy-dock .cb-range::-moz-range-thumb {
+  width: 10px;
+  height: 14px;
+  background: var(--cb-mint);
+  border: 2px solid var(--cb-ink);
+  border-radius: 0;
+}
+
+#crapbox-toy-dock .cb-range:disabled {
+  cursor: not-allowed;
+}
+
+#crapbox-toy-dock .cb-range:disabled::-webkit-slider-runnable-track {
+  background: var(--cb-muted);
+}
+
+#crapbox-toy-dock .cb-range:disabled::-webkit-slider-thumb {
+  background: var(--cb-paper);
+}
+
+/* パッチチップ */
+#crapbox-toy-dock .cb-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+#crapbox-toy-dock .cb-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 3px 6px;
+  background: var(--cb-paper);
+  border: 2px solid var(--cb-ink);
+  border-radius: 0;
+  color: var(--cb-ink);
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--cb-step), color var(--cb-step);
+}
+
+#crapbox-toy-dock .cb-chip:hover {
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-chip[aria-pressed="true"] {
+  background: var(--cb-ink);
+  color: var(--cb-paper);
+  box-shadow: 2px 2px 0 var(--cb-mint);
+}
+
+#crapbox-toy-dock .cb-chip-mark {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border: 1.5px solid currentColor;
+  background: transparent;
+}
+
+#crapbox-toy-dock .cb-chip[aria-pressed="true"] .cb-chip-mark {
+  background: var(--cb-mint);
+  border-color: var(--cb-mint);
+}
+
+/* FX スイッチ（AUDIO / MIDI タブ） */
 #crapbox-toy-dock .cb-switch {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 34px;
+  min-height: 40px;
   padding: 4px 8px;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
   border-radius: 0;
   color: var(--cb-ink);
   cursor: pointer;
+  text-align: left;
   transition: background-color var(--cb-step), color var(--cb-step);
 }
 
@@ -985,14 +1648,37 @@ html[data-crapbox-flash="1"] {
   background: var(--cb-ink);
 }
 
+#crapbox-toy-dock .cb-switch-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
 #crapbox-toy-dock .cb-switch-name {
   font-family: var(--cb-display);
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.03em;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+#crapbox-toy-dock .cb-switch-hint {
+  font-family: var(--cb-jp);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  opacity: 1;
+  color: currentColor;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#crapbox-toy-dock .cb-switch[aria-pressed="false"] .cb-switch-hint {
+  color: var(--cb-muted);
 }
 
 #crapbox-toy-dock .cb-switch-state {
@@ -1002,45 +1688,16 @@ html[data-crapbox-flash="1"] {
   letter-spacing: 0.03em;
 }
 
-#crapbox-toy-dock .cb-jump {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  min-height: 36px;
-  padding: 6px 10px;
-  background: var(--cb-mint);
+#crapbox-toy-dock .cb-tab-note {
+  margin: 0;
+  padding: 5px 7px;
+  background: var(--cb-bg);
   border: 2px solid var(--cb-ink);
-  border-radius: 0;
-  box-shadow: 2px 2px 0 var(--cb-ink);
   color: var(--cb-ink);
-  font-family: var(--cb-mono);
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: background-color var(--cb-step), color var(--cb-step), transform var(--cb-step), box-shadow var(--cb-step);
-}
-
-#crapbox-toy-dock .cb-jump:hover {
-  background: var(--cb-ink);
-  color: var(--cb-paper);
-}
-
-#crapbox-toy-dock .cb-jump:active {
-  transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--cb-ink);
-}
-
-#crapbox-toy-dock .cb-jump[disabled] {
-  cursor: progress;
-  opacity: 0.72;
-}
-
-#crapbox-toy-dock .cb-jump-arrow {
-  font-size: 14px;
-  line-height: 1;
+  font-family: var(--cb-jp);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 #crapbox-toy-dock .cb-dock-msg {
@@ -1099,17 +1756,29 @@ html[data-crapbox-flash="1"] {
   #crapbox-toy-dock {
     left: 10px;
     bottom: 12px;
+    gap: 30px;
     max-width: calc(100vw - 20px);
   }
 
   #crapbox-toy-dock .cb-dock-toggle {
     height: 34px;
-    padding: 0 9px;
+    padding: 0 8px;
     box-shadow: 2px 2px 0 var(--cb-ink);
   }
 
   #crapbox-toy-dock .cb-dock-panel {
-    width: 244px;
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+  }
+
+  #crapbox-echo-stack {
+    top: 48px;
+    right: 10px;
+    max-width: min(200px, calc(100vw - 20px));
+  }
+
+  #crapbox-bouncy-tip {
+    max-width: min(244px, calc(100vw - 16px));
   }
 }
 
@@ -1120,8 +1789,13 @@ html[data-crapbox-flash="1"] {
   html .editor .lines a.link,
   #crapbox-toy-dock button,
   #crapbox-toy-dock .cb-switch-ind::after,
-  html[data-crapbox-opacity="on"] [data-crapbox-redact="1"]::after {
+  #crapbox-echo-stack .cb-echo-item,
+  html[data-crapbox-ott="on"] .editor .lines .line.cursor-line {
     transition: none !important;
+  }
+
+  #crapbox-bouncy-tip.is-pop {
+    animation: none !important;
   }
 
   html[data-crapbox-flash="1"] {
