@@ -40,7 +40,8 @@ html[data-crapbox-theme="fors"] {
 }
 
 /* Cosense 本体のテーマ変数を上書き（html[data-project-theme] と同詳細度・後勝ち） */
-html:root {
+html:root,
+html[data-project-theme] {
   --body-bg: var(--cb-bg);
   --page-bg: var(--cb-paper);
   --page-text-color: var(--cb-ink);
@@ -620,6 +621,7 @@ html .editor .text-input.line-title {
 }
 
 /* エディタカーソル・IME入力・選択範囲（ダークテーマ設定でも墨黒で視認可能に） */
+html .cursor svg rect,
 html .editor .cursor svg rect {
   fill: var(--cb-ink) !important;
 }
