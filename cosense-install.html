@@ -363,8 +363,8 @@
     <div class="intro">
       <div class="charm-plate" role="img" aria-label="ミント緑のチャームプレート。1-bit の歩く人と脱力スマイル"><svg xmlns="http://www.w3.org/2000/svg" width="124" height="34" viewBox="0 0 124 34" aria-hidden="true" focusable="false"><rect x="1" y="1" width="122" height="32" fill="#3BC093" stroke="#151515" stroke-width="2"/><g fill="#151515"><rect x="6" y="27" width="1" height="1"/><rect x="7" y="28" width="1" height="1"/><rect x="9" y="27" width="1" height="1"/><rect x="12" y="27" width="1" height="1"/><rect x="13" y="28" width="1" height="1"/><rect x="15" y="27" width="1" height="1"/><rect x="18" y="27" width="1" height="1"/><rect x="19" y="28" width="1" height="1"/><rect x="21" y="27" width="1" height="1"/><rect x="24" y="27" width="1" height="1"/><rect x="25" y="28" width="1" height="1"/><rect x="27" y="27" width="1" height="1"/><rect x="30" y="27" width="1" height="1"/><rect x="31" y="28" width="1" height="1"/><rect x="33" y="27" width="1" height="1"/><rect x="36" y="27" width="1" height="1"/><rect x="37" y="28" width="1" height="1"/><rect x="39" y="27" width="1" height="1"/><rect x="42" y="27" width="1" height="1"/><rect x="43" y="28" width="1" height="1"/><rect x="45" y="27" width="1" height="1"/><rect x="48" y="27" width="1" height="1"/><rect x="49" y="28" width="1" height="1"/><rect x="51" y="27" width="1" height="1"/><rect x="54" y="27" width="1" height="1"/><rect x="55" y="28" width="1" height="1"/><rect x="57" y="27" width="1" height="1"/><rect x="60" y="27" width="1" height="1"/><rect x="61" y="28" width="1" height="1"/><rect x="63" y="27" width="1" height="1"/><rect x="66" y="27" width="1" height="1"/><rect x="67" y="28" width="1" height="1"/><rect x="69" y="27" width="1" height="1"/><rect x="72" y="27" width="1" height="1"/><rect x="73" y="28" width="1" height="1"/><rect x="17" y="6" width="6" height="2"/><rect x="17" y="8" width="6" height="2"/><rect x="19" y="10" width="2" height="2"/><rect x="17" y="12" width="6" height="2"/><rect x="15" y="14" width="10" height="2"/><rect x="17" y="16" width="6" height="2"/><rect x="19" y="18" width="2" height="2"/><rect x="19" y="20" width="2" height="2"/><rect x="17" y="22" width="2" height="2"/><rect x="21" y="22" width="2" height="2"/><rect x="15" y="24" width="2" height="2"/><rect x="23" y="24" width="2" height="2"/></g><text x="34" y="21" font-family="monospace" font-weight="700" font-size="11" letter-spacing="1" fill="#151515">CHARM</text><circle cx="101" cy="17" r="13" fill="#151515"/><circle cx="96.5" cy="14" r="2" fill="#F6F3EA"/><circle cx="105.5" cy="14" r="2" fill="#F6F3EA"/><path d="M93 20 C 97 26.5 105 26.5 109 20" fill="none" stroke="#F6F3EA" stroke-width="2.6" stroke-linecap="round"/></svg></div>
       <div>
-        <h1>本家 Cosense に案Cを入れる</h1>
-        <p class="lead">マスタードの盤に、生成りの紙と太い黒枠のクラシック窓。UserCSS を1行読み込むだけで、一覧と記事が「無地フープ × おもちゃ装置」に変わります。任意の UserScript を足すと、左下に TOY FX ミニドックが現れます。</p>
+        <h1>本家 Cosense に案Cを入れる（個人適用）</h1>
+        <p class="lead"><code>settings</code> は触らず、自分のユーザーページ（例：<code>kbyshwtn</code>）にだけ UserCSS と UserScript を読み込みます。他のメンバーの画面は変わらないまま、自分だけ「無地フープ × おもちゃ装置」の位相で <code>crapbox</code> を使えます。</p>
       </div>
     </div>
 
@@ -374,7 +374,7 @@
       <div class="titlebar">
         <span class="dots" aria-hidden="true">● ○ ○</span>
         <h2 id="css-title">UserCSS — crapbox-core-style</h2>
-        <span class="tag tag-all">全員に自動適用</span>
+        <span class="tag tag-all">自分だけに適用</span>
       </div>
       <div class="win-body">
         <ol class="steps">
@@ -394,14 +394,14 @@
           <li class="step">
             <span class="step-num" aria-hidden="true">2</span>
             <div class="step-body">
-              <h3><code>settings</code> の <code>style.css</code> に1行足す</h3>
-              <p><code>settings</code> ページの <code>style.css</code> コードブロックに、次の1行を追加して保存します。</p>
+              <h3>自分のページ（<code>kbyshwtn</code>）の <code>style.css</code> に1行足す</h3>
+              <p><code>settings</code> は触らず、自分のユーザーページ（例：<code>kbyshwtn</code>）の <code>style.css</code> コードブロックに次の1行を追加して保存します。ログイン中の自分の画面全体にだけ効き、他メンバーと位相をズラせます。</p>
               <div class="snippet">
                 <code id="snippet-import-css">@import '/api/code/crapbox/crapbox-core-style/style.css';</code>
                 <button type="button" class="copy-btn" data-copy-target="snippet-import-css" data-label="@import をコピー">@import をコピー</button>
               </div>
               <p class="copy-msg" role="status" aria-live="polite" data-msg-for="snippet-import-css"></p>
-              <p class="hint">既存の <code>@import '/api/code/crapbox/xx202import/style.css';</code> はそのまま残して大丈夫です。ピン留め独立表示・コード行番号・インデント縦線・箇条書き半減などと同時に効きます。</p>
+              <p class="hint">既存の <code>@import '/api/code/crapbox/xx202import/style.css';</code> はそのまま残して併用できます。他のメンバーも自分のページに同じ1行を足せば任意で参加できます。</p>
             </div>
           </li>
         </ol>
@@ -432,8 +432,8 @@
           <li class="step">
             <span class="step-num" aria-hidden="true">2</span>
             <div class="step-body">
-              <h3>自分のページの <code>script.js</code> に1行足す</h3>
-              <p>たとえば <code>kbyshwtn</code> など、自分のページの <code>script.js</code> コードブロックに次の1行を追加します。そのページを開いているときだけドックが現れます。</p>
+              <h3>自分のページ（<code>kbyshwtn</code>）の <code>script.js</code> に1行足す</h3>
+              <p>同じ自分のページ（例：<code>kbyshwtn</code>）の <code>script.js</code> コードブロックに次の1行を追加します（初回のみ Cosense 設定 → <code>Extensions</code> で UserScript を有効化）。ログイン中、プロジェクト内の全ページで左下にドックが現れます。</p>
               <div class="snippet">
                 <code id="snippet-import-js">import '/api/code/crapbox/crapbox-core-script/script.js';</code>
                 <button type="button" class="copy-btn" data-copy-target="snippet-import-js" data-label="import をコピー">import をコピー</button>
@@ -458,7 +458,7 @@
         <h2 id="revert-title">元に戻すとき</h2>
       </div>
       <div class="win-body">
-        <p><code>settings</code> の <code>style.css</code> から <code>@import '/api/code/crapbox/crapbox-core-style/style.css';</code> の1行を消すか、<code>/* … */</code> でコメントアウトして保存します。UserScript は自分のページの <code>import '/api/code/crapbox/crapbox-core-script/script.js';</code> を <code>//</code> でコメントアウトするか削除します。素材ページを消すだけでも元の見た目に戻ります。</p>
+        <p>自分のページ（例：<code>kbyshwtn</code>）の <code>style.css</code> から <code>@import '/api/code/crapbox/crapbox-core-style/style.css';</code> を消すか <code>/* … */</code> でコメントアウトします。UserScript も同じページの <code>import '/api/code/crapbox/crapbox-core-script/script.js';</code> を <code>//</code> でコメントアウトするか削除すれば元に戻ります。</p>
       </div>
     </section>
   </main>

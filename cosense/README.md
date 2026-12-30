@@ -5,26 +5,29 @@
 
 ## ファイル
 
-- `cosense/style.css` — **UserCSS 本体（必須）**。`settings` から読み込むと全員に自動適用される
-- `cosense/script.js` — **UserScript（任意）**。左下に `TOY FX` ミニドックを出す。外部ライブラリ依存なし
+- `cosense/style.css` — **UserCSS 本体**。自分のユーザーページ（例：`kbyshwtn`）から読み込むと、ログイン中の自分にだけ適用される（他メンバーの画面は変わらない）
+- `cosense/script.js` — **UserScript**。左下に `TOY FX` ミニドックを出す。外部ライブラリ依存なし
 
-## 1. UserCSS を全員に適用する（必須）
+## 1. UserCSS を自分のページだけに適用する（他メンバーと位相をズラす）
+
+`settings` ページには書かず、自分のユーザーページ（例：`kbyshwtn`）にだけ読み込みます。他のメンバーからは通常の `crapbox` のまま見え、自分だけ案Cの位相で閲覧・編集できます。
 
 1. `https://scrapbox.io/crapbox/` で **`crapbox-core-style`** ページを新規作成する。
 2. `style.css` というコードブロックを作り、`cosense/style.css` の中身をそのまま貼り付けて保存する。
-3. `settings` ページの `style.css` コードブロックに、次の1行を追加して保存する。
+3. 自分のページ（例：`kbyshwtn`）の `style.css` コードブロックに、次の1行を追加して保存する。
 
 ```css
 @import '/api/code/crapbox/crapbox-core-style/style.css';
 ```
 
-これで `crapbox` を開く全員（未ログインの訪問者を含む）に案Cの見た目が適用されます。
+これで `kbyshwtn` としてログインしている間だけ `crapbox` 内の全ページに案Cの見た目が適用されます。
 既存の `@import '/api/code/crapbox/xx202import/style.css';` はそのまま残して併用できます。
+他メンバーも自分のページに同じ1行を足せば、同じ位相に参加できます（全員に一括適用したくなった場合のみ `settings` へ移せます）。
 
-## 2. UserScript を自分のページだけに適用する（任意）
+## 2. UserScript を自分のページだけに適用する
 
 1. `crapbox-core-script` ページを新規作成し、`script.js` というコードブロックに `cosense/script.js` の中身を貼り付けて保存する。
-2. 自分のページ（例：`kbyshwtn`）の `script.js` コードブロックに、次の1行を追加して保存する。
+2. 自分のページ（例：`kbyshwtn`）の `script.js` コードブロックに、次の1行を追加して保存する（初回のみ Cosense のアカウント設定 → `Extensions` で UserScript を有効化）。
 
 ```js
 import '/api/code/crapbox/crapbox-core-script/script.js';
@@ -45,7 +48,7 @@ UserScript はページへの書き込みを一切行いません（`GET` のみ
 
 ## 元に戻す
 
-- UserCSS：`settings` の `style.css` から `@import '/api/code/crapbox/crapbox-core-style/style.css';` の1行を削除するか、`/* … */` でコメントアウトして保存する。
+- UserCSS：自分のページ（例：`kbyshwtn`）の `style.css` から `@import '/api/code/crapbox/crapbox-core-style/style.css';` の1行を削除するか、`/* … */` でコメントアウトして保存する。
 - UserScript：自分のページの `script.js` から `import '/api/code/crapbox/crapbox-core-script/script.js';` の行を削除するか、`//` でコメントアウトして保存する。
 - 素材ページ（`crapbox-core-style` / `crapbox-core-script`）を消しても元に戻る。
 

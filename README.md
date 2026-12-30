@@ -61,7 +61,7 @@ Cosense（旧 Scrapbox）プロジェクト [`crapbox`](https://scrapbox.io/crap
 
 採用された案Cを、本家 `https://scrapbox.io/crapbox/` へ直接適用できる UserCSS と UserScript に移植しています。導入手順は [`cosense/README.md`](cosense/README.md)、ワンクリックコピー付きのガイドは [`cosense-install.html`](https://kobayashihawtin.github.io/crapbox-core/cosense-install.html) です。
 
-- **`cosense/style.css`（必須・全員に自動適用）**：Google Fonts（Space Grotesk / Zen Kaku Gothic New / JetBrains Mono）、`:root` のマスタード盤と `html[data-crapbox-theme="fors"]` の FORS盤、上部ナビ（生成り紙の検索フォーム・太枠四角の新規作成ボタン）、一覧の無地生成り紙カード＋ピン留めのクラシック窓バー、記事のクラシック窓（`.page::before` に `● ○ ○   crapbox — 役を与えない場`）、関連ページ一覧を CSS だけで成立させます。
+- **`cosense/style.css`（個人適用：`kbyshwtn` 等）**：`settings` は触らず自分のユーザーページから読み込むことで、他メンバーと位相をズラしたまま自分の画面だけ案Cへ切り替えます。Google Fonts（Space Grotesk / Zen Kaku Gothic New / JetBrains Mono）、`:root` のマスタード盤と `html[data-crapbox-theme="fors"]` の FORS盤、上部ナビ（生成り紙の検索フォーム・太枠四角の新規作成ボタン）、一覧の無地生成り紙カード＋ピン留めのクラシック窓バー、記事のクラシック窓（`.page::before` に `● ○ ○   crapbox — 役を与えない場`）、関連ページ一覧を CSS だけで成立させます。
 - **`.quick-launch::after` の固有チャーム**：ミント緑 `#3BC093` のプレート＋1-bit 歩く人＋脱力スマイルの `data:image/svg+xml`。`pointer-events: none` で一覧ボタンの操作を妨げません。
 - **`cosense/script.js`（任意・自分のページだけ）**：左下固定（`left: 14px; bottom: 16px; z-index: 900`）の折りたたみ式 `TOY FX` ミニドック。右下（`right: 10px; bottom: 20px`）の既存「日記」ボタンとは重なりません。
   - 48×28 の 1-bit 歩く人チャーム Canvas（`image-rendering: pixelated`、`prefers-reduced-motion` で静止、クリックで逆走）
@@ -131,8 +131,8 @@ crapbox-core/
 ├─ legacy-usercss.html        旧 UserCSS 比較プレビュー（退避）
 ├─ preview.css / preview.js   旧比較プレビュー用
 ├─ cosense/
-│  ├─ style.css               本家 Cosense 用 UserCSS 本体（案C・全員に自動適用）
-│  ├─ script.js               本家 Cosense 用 UserScript（TOY FX ミニドック・任意導入）
+│  ├─ style.css               本家 Cosense 用 UserCSS 本体（案C・個人ページ適用で位相をズラす）
+│  ├─ script.js               本家 Cosense 用 UserScript（TOY FX ミニドック・個人ページ適用）
 │  └─ README.md               本家への導入手順・元に戻す手順
 ├─ prototypes/
 │  ├─ data.js                 共通記事データ14件・メンバー5名の8×8グリフ・日付グリフ・Bayer 4×4
@@ -147,4 +147,4 @@ crapbox-core/
 
 ## Phase 2 以降
 
-案Cが採用され、本家 `settings` に1行足せば全員へ適用できる UserCSS と、任意導入の UserScript まで用意しました。次の手順は `cosense/README.md` のとおり、`crapbox-core-style` と `crapbox-core-script` の素材ページを作り、`settings` と自分のページへ `@import` / `import` を1行ずつ追加するだけです。GitHub にコードを置いて参加者が自由に PR を出せる形は維持します。
+案Cが採用され、`settings` を触らず自分のユーザーページ（`kbyshwtn`）だけに適用して他メンバーと位相をズラせる UserCSS と UserScript を用意しました。手順は `cosense/README.md` のとおり、`crapbox-core-style` と `crapbox-core-script` の素材ページを作り、自分のページへ `@import` / `import` を1行ずつ追加するだけです。興味を持った他メンバーも自分のページへ同じ行を足せば任意で参加できます。GitHub にコードを置いて参加者が自由に PR を出せる形は維持します。
