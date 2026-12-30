@@ -44,6 +44,7 @@ html:root {
   --body-bg: var(--cb-bg);
   --page-bg: var(--cb-paper);
   --page-text-color: var(--cb-ink);
+  --cursor-color: var(--cb-ink);
   --line-title-color: var(--cb-ink);
   --page-link-color: var(--cb-ink);
   --page-link-hover-color: var(--cb-mint-ink);
@@ -616,6 +617,30 @@ html .editor .text-input.line-title {
   line-height: 1.3;
   letter-spacing: -0.02em;
   color: var(--cb-ink);
+}
+
+/* エディタカーソル・IME入力・選択範囲（ダークテーマ設定でも墨黒で視認可能に） */
+html .editor .cursor svg rect {
+  fill: var(--cb-ink) !important;
+}
+
+html .editor .text-input,
+html .editor .text-input.convert-mode {
+  color: var(--cb-ink) !important;
+  caret-color: var(--cb-ink) !important;
+}
+
+html .editor .text-input.convert-mode {
+  background-color: var(--cb-paper) !important;
+}
+
+html .editor .selections .selection {
+  background-color: var(--cb-mint) !important;
+  opacity: 0.45;
+}
+
+html .navbar .search-form .form-group input {
+  caret-color: var(--cb-ink);
 }
 
 /* 本文リンク：墨黒＋点線下線、ホバーでステップ反転 */
