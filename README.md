@@ -33,11 +33,23 @@ Cosense（旧 Scrapbox）プロジェクト [`crapbox`](https://scrapbox.io/crap
 
 ## `crapbox/settings` への適用（3 ステップ）
 
+> **CSP の注意（2026-12-30 実測）**: `https://scrapbox.io/crapbox/` の応答ヘッダは
+> `style-src 'self' fonts.googleapis.com cdnjs.cloudflare.com 'unsafe-inline' ...` で、`github.io` を許可していません。
+> そのため GitHub Pages の CSS を `@import url("https://kobayashihawtin.github.io/...")` する 1 行は、実 Cosense では CSP に拒否されます。
+> 実 Cosense で使うときは、下の各素材ファイルの**中身をそのまま** `settings` の `style.css` コードブロックへ貼ってください
+> （同梱の Google Fonts `@import` は `fonts.googleapis.com` なので許可されます）。
+> 以下の 1 行 `@import` は、CSP が許可する環境や比較プレビュー向けです。
+
 1. Cosense で `crapbox` プロジェクトの `settings` ページを開く。
-2. `style.css` のコードブロックに、使いたい素材の 1 行を貼る。
+2. `style.css` のコードブロックに、使いたい素材の CSS を貼る（実 Cosense では `themes/ceramic.css` などの中身を丸ごと。1 行 `@import` は下記のとおり CSP で止まる）。
 3. 保存してプロジェクトのトップページを開き直す。
 
-### CERAMIC（既定・マットセラミック紙）
+実 Cosense で確実に効く貼り方（現行 CSP 対応）:
+
+- `themes/ceramic.css` / `themes/aluminum.css` / `themes/oled.css` のどれか 1 ファイルの中身をそのまま `style.css` へ貼る。
+- `themes/current.css` は相対 `@import` を含むため、Cosense へ直貼りする用途では使わない（GitHub Pages 上の比較・切替用）。
+
+### CERAMIC（既定・マットセラミック紙）— GitHub Pages から 1 行で読む場合（CSP 許可環境向け）
 
 ```css
 @import url("https://kobayashihawtin.github.io/crapbox-core/themes/ceramic.css");

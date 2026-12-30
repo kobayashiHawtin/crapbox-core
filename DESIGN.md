@@ -89,6 +89,14 @@ crapbox-core は 1 つの比較プレビューと 3 つの Cosense UserCSS 素�
 - テーマは `<link id="theme-css">` の `href` を差し替えるだけで、本番と同じ CSS ファイルを読み込む。
 - プレビュー用の橋渡し（`.app` の上余白リセット、`[hidden]` 制御、空検索結果の表示）だけを `preview.css` に置く。
 
+## 配布と CSP（2026-12-30 実測）
+
+- `https://scrapbox.io/crapbox/` の CSP は `style-src 'self' fonts.googleapis.com cdnjs.cloudflare.com 'unsafe-inline' helpfeel-tweaks.helpfeel.com local.adguard.org`。`github.io` は含まれない。
+- そのため GitHub Pages の CSS を `@import url("https://kobayashihawtin.github.io/...")` する 1 行は実 Cosense で `Refused to load the stylesheet ... Content Security Policy` になる。
+- 実 Cosense へ入れるときは、`themes/<name>.css` の中身をそのまま同一オリジンの `settings` の `style.css` コードブロックへ貼る。同梱の Google Fonts `@import`（`fonts.googleapis.com`）と `fonts.gstatic.com` は CSP で許可されている。
+- 実 DOM の検証は Playwright で `themes/ceramic.css` の内容を `<style>` として注入して行った（`style-src 'unsafe-inline'` の範囲）。ログイン状態の設定変更は行っていない。
+- 記事本文の `.telomere` は隠すが、インデント表示（`.indent-mark` / `.indent` の margin）は残す。コード行内の `.indent-mark` だけ隠す。リスト説明内の `img.inline-icon` はスペック行を崩すため非表示にする。
+
 ## 禁止事項（前回却下の再発防止）
 
 1. 3 列の同サイズ箱カードグリッドを作らない（トップも関連ページも）。

@@ -25,7 +25,7 @@ Cosense プロジェクト `crapbox` の参加者と、その見た目を選ぶ�
 ## Operating Context
 
 - 利用者は比較ページで CERAMIC / ALUMINUM / OLED とトップ一覧（INDEX）・記事ページ（PAGE）を見比べる。
-- 選んだテーマの `@import url("...")` を `crapbox/settings` の `style.css` に貼る。
+- 選んだ素材を `crapbox/settings` の `style.css` に貼る。現行 Cosense の CSP は `github.io` からの `@import` を拒否するため、実サイトでは `themes/<name>.css` の中身をそのまま貼る（2026-12-30 実測）。
 - 変更は GitHub の PR で提案できる。
 
 ## Capabilities and Constraints
