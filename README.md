@@ -63,17 +63,19 @@ Cosense（旧 Scrapbox）プロジェクト [`crapbox`](https://scrapbox.io/crap
 
 - **`cosense/style.css`（個人適用：`kbyshwtn` 等）**：`settings` は触らず自分のユーザーページから読み込むことで、他メンバーと位相をズラしたまま自分の画面だけ案Cへ切り替えます。Google Fonts（Space Grotesk / Zen Kaku Gothic New / JetBrains Mono）、`:root` のマスタード盤と `html[data-crapbox-theme="fors"]` の FORS盤、上部ナビ（生成り紙の検索フォーム・太枠四角の新規作成ボタン）、一覧の無地生成り紙カード＋ピン留めのクラシック窓バー、記事のクラシック窓（`.page::before` に `● ○ ○   crapbox — 役を与えない場`）、関連ページ一覧を CSS だけで成立させます。
 - **`.quick-launch::after` の固有チャーム**：ミント緑 `#3BC093` のプレート＋1-bit 歩く人＋脱力スマイルの `data:image/svg+xml`。`pointer-events: none` で一覧ボタンの操作を妨げません。
-- **`cosense/script.js`（任意・自分のページだけ）**：左下固定（`left: 14px; bottom: 16px; z-index: 900`）の折りたたみ式 **完全無音・テキストFXラック `TOY FX`**。右下（`right: 10px; bottom: 20px`）の既存「日記」ボタンとは重なりません。Web Audio API は一切使わず（音を鳴らさず）、ページへの書き込みも一切しません（`GET` のみ）。DOM のテキストノードは1文字も書き換えません。
-  - **カーソル墨黒固定の即効保証**：起動時に `<style id="crapbox-core-cursor-fix">` を `document.head` 末尾へ注入。`html[data-project-theme="default-dark"]` が後読み・強制されても `.cursor svg rect` の実測 `fill` は `rgb(21, 21, 21)`、IME 変換背景は生成り紙、選択はミントのまま。
-  - **折りたたみ時**：`■ TOY FX` ＋ ミニレベルバー ＋ 時刻 ＋ `＋` の1行バー。**展開時**：幅 312px（モバイル `calc(100vw - 24px)`、最大高さ `86dvh`、内部スクロール、横溢れ 0px）。上部に反応レベルで歩速が変わる 48×28 の 1-bit 歩く人チャーム Canvas（クリックで逆走）＋ `FORS盤` ＋ `引き返す`。
-  - **お試しプリセット（4種＋`全部OFF`）**：開いた瞬間に使える2列グリッド（アクティブは墨黒反転）。`掠れ執筆`（操作の勢い＋`掠れ`＋`執筆圧`＋パッチ `→ 掠れ`/`→ 執筆圧`）／`濃さで反転`（文章の濃さ＋`反転`＋`掠れ`＋パッチ `→ 反転`/`→ 掠れ`）／`リンク跳ね`（`覗き見`＋`残像`＋`間引き`）／`再帰カオス`（FXの戻り＋FB 0.72＋`揺れ`＋`掠れ`＋パッチ `→ 揺れ`/`→ 掠れ`/`→ 余韻自身`）。`全部OFF` は全FX・全パッチ・FBを一括解除。
-  - **オシロスコープ＋ライブステータス**：220×44 の 1-bit 波形 Canvas の上に `反応レベル 0.42` と現在の反応元（`操作の勢い` / `文章の濃さ` / `FXの戻り·再帰`）、波形の下に「いま何が起きているか」を平易な日本語1行で示す `.cb-live-status`（例：`すべてOFF。上のプリセットか下のスイッチを押して試せます` / `実行中：掠れ・執筆圧（固定で適用中）` / `操作の勢い → 掠れ・執筆圧 を自動で動かしています` / `FXの戻り(再帰) → 揺れ・掠れ・余韻 を自動で動かしています`）。長文の説明ボックスは置かない。
-  - **2タブ（初期 `FX`）**：`FX`（ON件数バッジ）は7種を「見た目・執筆」と「リンク・探索」に分けて一覧。`連動 (EF)`（ONパッチ件数バッジ）は 1 → 2 → 3 の番号付き配線図。
-  - **FXタブの7種（日本語ラベル＋具体的な変化、1クリック即反映）**：`掠れ`（文字が白く掠れる／旧 KASURE、黒実線＋紙色スリットの2値で `--cb-kasure-amt` 0〜1）／`揺れ`（枠と文字がうねる／旧 YORE、SVG `feTurbulence`＋`feDisplacementMap`、連動時 `scale` 1.2〜8.5）／`反転`（濃い行を黒反転／旧 FOLDBACK、密度スコア超えの行だけ墨地×生成り紙）／`執筆圧`（階層圧縮＋打鍵反応／旧 OTT、`data-cb-depth` と `.cursor-line` 左バーの打鍵トランジェント）／`覗き見`（ホバーでリンク先表示／旧 BOUNCY、`GET /api/pages/v2/crapbox/<title>?followRename=true` の冒頭3行を跳ね付箋で表示）／`残像`（前ページを右上に残す／旧 ECHO、最大3件の `ECHO -1/-2/-3` 帯でクリック戻り）／`間引き`（関連カードを畳む／旧 GATE、破線＋高さ40pxスリット、ホバーで開く）。EF連動中の行には `連動` 印。
-  - **連動 (EF) タブ**：`1. 何に反応させるか`＝`文章の濃さ`（CARRIER）／`操作の勢い`（TYPING）／`FXの戻り`（POST-FX）。`2. 動きのクセ`＝`立ち上がり`（速い〜遅い、旧 RISE）／`余韻`（短い〜長い、旧 FALL）／`再帰ループ（FB）` トグル（ON時だけ `戻し量` スライダーを表示、`tanh` で 0..1 にソフトクリップ）。`3. どれを動かすか`＝`→ 掠れ` / `→ 揺れ` / `→ 反転` / `→ 執筆圧` / `→ 覗き見` / `→ 余韻自身`（出力が高いほど自分の余韻ブレーキが伸びる）。パッチONで対応FXがOFFでも自動ON、FXタブでFXをOFFにすると同パッチも自動OFF。
-  - **軽さ**：約15fps（64ms）スロットリングで、ドック閉＋全FX OFF時は rAF を止め CPU 0%。`prefers-reduced-motion` ではチャーム静止・付箋アニメ停止・オシロはイベント時のみ更新。
-  - `引き返す` は 120ms の `data-crapbox-flash="1"` 反転とチャーム逆走のあと、`GET /api/pages/crapbox?limit=100&skip=<ランダム>` で実ページを取得。初回は `count` を読み、その件数全体からランダムに1ページへ遷移します。
-  - 全設定（FORS盤・各FX・EF）は `localStorage` に永続化し、初期タブは常に `FX`。旧 `crapbox-core:opacity` キーは無視します。
+- **`cosense/script.js`（任意・自分のページだけ）**：左下固定（`left: 14px; bottom: 16px; z-index: 900`）の折りたたみ式 **完全無音・テキスト FX ミニスキフ（ユーロラック／ペダルボード構成）**。右下（`right: 10px; bottom: 20px`）の既存「日記」ボタンとは重なりません。Web Audio API は一切使わず（音を鳴らさず）、ページへの書き込みも一切しません（`GET` のみ）。DOM のテキストノードは1文字も書き換えません。タブ・一般向けの長文説明は置かず、上から下へ実機のシグナルフロー順に1枚へ収めます。
+  - **カーソル墨黒固定の即効保証**：起動時に `<style id="crapbox-core-cursor-fix">` を `document.head` 末尾へ注入。`html[data-project-theme="default-dark"]` が後読み・強制されても `.cursor svg rect` の実測 `fill` は **`rgb(21, 21, 21)`** 固定、IME 変換背景は生成り紙、選択はミントのまま。
+  - **折りたたみバー（左下固定）**：`● FX RACK`（いずれか ON でミント LED 点灯）＋ 超小型ライブ CV バー ＋ `HH:MM` ＋ `+`。
+  - **展開パネル（Mini Skiff）**：幅 **316px**（モバイル `calc(100vw - 24px)`、最大高さ **82dvh**、必要時のみ縦スクロール、横溢れ 0px）。案Cの2px墨黒枠・生成り紙・硬いオフセット影・ミント LED に、四隅ネジ `⊕`・モジュール間2px仕切り線・LED インジケータ・3.5mm ジャック風 `◎` ソケット・信号経路ラベルを追加。マスタード盤／FORS盤の両方に対応。
+  - **SKIFF TOP BAR**：左に 1-bit 歩く人チャーム Canvas **44×26**（ENV 値で歩速変化、クリックで逆走）＋ `FORS` 盤切替スイッチ ＋ `HIKIKAESU`（ランダム跳躍）。右に赤い／反転の `BYPASS`（全 FX・CV パッチ・FB を一括バイパス）。
+  - **PATCH（1行4等分のバンクボタン、選択中は墨黒反転＋ミント点）**：`01 CRUNCH`（SRC: TRIG → KASURE + OTT、CV 刺し済み）／`02 FOLD`（SRC: CARRIER → FOLDBACK + KASURE、CV 刺し済み）／`03 1-HOP`（BOUNCE + ECHO + GATE）／`04 SELF`（SRC: POST + FB 72% → EROSION + KASURE + `◎ SELF`）。
+  - **MOD // ENV FOLLOWER（Abacus / M4L Envelope Follower 風）**：ヘッダに `OUT 0.64`。全幅×38px の 1-bit オシロ（黒縦バー＝入力トランジェント、ミント階段カーブ＝包絡線）。`SRC` 3連トグルは `CARRIER`（視界テキスト密度：元 carrier）／`TRIG`（打鍵・スクロール：元 typing）／`POST`（FX 後出力：元 postfx）。`RISE` / `FALL` / `FB` の1行3列ミニフェーダー＋ `FF/FB` トグル（FF 時は FB フェーダーを無効・薄表示、FB 時は点灯）。`CV OUT ──▶` に刺さっている先を `KASURE · EROSION` のように極短表示（未接続は `UNPATCHED`）、右端の `◎ SELF` で OUT を自身の FALL へ再帰パッチ（`selfFall`）。
+  - **FX CHAIN（縦列ペダルボード）**：左端を貫く細い信号線（`MIDI → AUDIO`）に沿って7台が並ぶ（各行 30px）。各ペダルは **LED ランプ（8px丸・ON=ミント点灯／OFF=紙色消灯）＋ エフェクター名 ＋ 極短タグ ＋ 右寄せ CV メーター（CV 刺し中かつ ON のときだけミントで伸縮）** のフットスイッチと、右端に **3.5mm ジャック風 `◎ CV` ボタン**（CV IN ソケット）。
+    - `── MIDI FX (3) ──`：**`BOUNCE`** `1-HOP` ＋ `◎ CV`（旧 BOUNCY：`GET /api/pages/v2/crapbox/<title>?followRename=true` の冒頭3行を跳ね覗き）／**`ECHO`** `DELAY`（旧 ECHO：CV ジャックなし、右端に `3-TAP`。前ページ履歴を右上へ最大3件残像）／**`GATE`** `THRESH` ＋ `◎ CV`（旧 GATE：関連カードを閾値で閉じホバーで開く）。
+    - `── AUDIO FX (4) ──`：**`KASURE`** `CRUNCH` ＋ `◎ CV`（旧 KASURE：2値バーコード掠れ・`--cb-kasure-amt` 0〜1）／**`EROSION`** `WOBBLE` ＋ `◎ CV`（旧 YORE：SVG `feTurbulence`＋`feDisplacementMap`）／**`FOLDBACK`** `INVERT` ＋ `◎ CV`（旧 FOLDBACK：高密度行の墨地×紙色折り返し反転）／**`OTT`** `COMP` ＋ `◎ CV`（旧 OTT：階層ダイナミクス圧縮＋打鍵トランジェント）。
+  - **◎ CV パッチジャック**：対象は `BOUNCE / KASURE / EROSION / FOLDBACK / OTT / GATE` の6台。クリック1回で抜き差しし、ON は外枠が太黒＋中心ミント点灯。OFF のペダルに刺すと本体も自動 ON（`data-crapbox-<fx>="on"` 即反映）、ペダルを OFF にすると CV パッチも連動解除。`BYPASS` 中にジャックを刺すと BYPASS を解除して本体も点灯。
+  - **軽さ・永続化**：従来の EF エンジン（約15fps・64ms スロットリング、`tanh` ソフトクリップ）を維持し、ドック閉＋全FX OFF時は rAF を止め CPU 0%。`prefers-reduced-motion` ではチャーム静止・付箋アニメ停止・オシロはイベント時のみ更新。FORS盤・各FX・EF（CV パッチ含む）は `localStorage` に永続化。旧 `crapbox-core:opacity` キーは無視します。
+  - **HIKIKAESU**：120ms の `data-crapbox-flash="1"` 反転とチャーム逆走のあと、`GET /api/pages/crapbox?limit=100&skip=<ランダム>` で実ページを取得し、`count` 件全体からランダムに1ページへ遷移します。
 - **共存**：`xx202import` のピン留め独立表示（`.page-list > .grid > .page-list-item.pin + .page-list-item`）はそのまま効き、コード行番号・インデント縦線・箇条書き半減・外部リンク区別も維持します。外部オリジンの CSS/画像には依存せず、CSP は `fonts.googleapis.com` / `fonts.gstatic.com` / `data:` / 同一オリジンのみです。
 
 ## 1-bit ディザ図像の作り方
@@ -104,22 +106,24 @@ Cosense（旧 Scrapbox）プロジェクト [`crapbox`](https://scrapbox.io/crap
 - `impeccable detect --json index.html prototypes/a-moere.html prototypes/b-kettle-rain.html prototypes/c-hoop-toy.html`：エラー・低コントラスト・見出し飛びなし。助言（advisory）は3件のみで、いずれも設計意図によるもの（Aの草刈り閉鎖行の斜線ハッチ、Cのネオブルータリズム指定の硬いオフセット影）。
 - Playwright で4画面（`index.html` と A/B/C 単体）を PC 1440×900・モバイル 390×844 で実測：コンソールエラー0・ページエラー0、横溢れ0px、Canvas 非単色描画、本文コントラスト AA 以上、最小文字12px以上、各案の全インタラクション（A: 草刈り移動・削り深度・閉鎖行強行突破・引き返す、B: 明滅・脊髄モード・絞り込み・検索・記事展開/復帰、C: YORE・伏せ帯・FORS 盤切替・HIKIKAESU・チャンネル・ビュー切替）を確認済み。
 
-## 実サイト注入検証（2026-12-30・TOY FX UI刷新版）
+## 実サイト注入検証（2026-12-31・TOY FX ミニスキフ刷新版）
 
-Playwright（Chromium）で `https://scrapbox.io/crapbox/`（一覧）と `https://scrapbox.io/crapbox/%E7%A7%81%E3%81%AB%E5%BD%B9%E3%82%92%E4%B8%8E%E3%81%88%E3%81%AA%E3%81%84`（記事）を開き、`cosense/style.css` を同一オリジンの外部スタイルシート、`cosense/script.js` を `type="module"` として注入して実測しました（`serviceWorkers: 'block'`、ページへの書き込みなし）。
+Playwright（Chromium）で `https://scrapbox.io/crapbox/`（一覧）と `https://scrapbox.io/crapbox/%E7%A7%81%E3%81%AB%E5%BD%B9%E3%82%92%E4%B8%8E%E3%81%88%E3%81%AA%E3%81%84`（記事）を開き、`cosense/style.css` を同一オリジンの外部スタイルシート、`cosense/script.js` を `type="module"` として注入して実測しました（`serviceWorkers: 'block'`、本家への書き込み・`submitEdit` なし）。
 
-- 自動チェック **119件すべて通過**（スクリプト由来のコンソールエラー・ページエラー・CSP 違反 0。第三者の広告配信・既存 gyazo 画像の失敗のみ除外）。
-- 初期表示：展開直後は `FX` タブで、長文の説明ボックス（`.cb-tab-note` / `.cb-note`）は0件。タブは `FX` と `連動 (EF)` の2つ、FX行は7つ、プリセットは4種＋`全部OFF`。オシロは左 `反応レベル 0.00`、右に反応元を表示。
-- プリセット4種＋`全部OFF`：`掠れ執筆`（操作の勢い・`掠れ`・`執筆圧`・パッチ `→ 掠れ`/`→ 執筆圧`）／`濃さで反転`（文章の濃さ・`反転`・`掠れ`・パッチ `→ 反転`/`→ 掠れ`）／`リンク跳ね`（`覗き見`・`残像`・`間引き`）／`再帰カオス`（FXの戻り・FB 0.72・`揺れ`・`掠れ`・パッチ `→ 揺れ`/`→ 掠れ`/`→ 余韻自身`）を順に押し、FX状態・パッチ・source/mode・アクティブ反転・1行ステータス（`操作の勢い → 掠れ・執筆圧 を自動で動かしています` 等）・`連動` 印を確認。`全部OFF` で全FX・全パッチ・FBが解除され `すべてOFF。上のプリセットか下のスイッチを押して試せます` に戻る。
-- 連動 (EF)：1 → 2 → 3 の番号付き見出し、反応3択（`文章の濃さ` / `操作の勢い` / `FXの戻り`）、6パッチ（`→ 掠れ` / `→ 揺れ` / `→ 反転` / `→ 執筆圧` / `→ 覗き見` / `→ 余韻自身`）を確認。FB トグル ON のときだけ `戻し量` スライダーが表示され、OFF で非表示。
-- 自動連動：全部OFFから `→ 掠れ` を押すと `KASURE` も自動で ON（`data-crapbox-kasure="on"`、掠れ行15件付与）になり即画面が変化。逆に FX タブで `掠れ` を OFF にするとパッチも自動OFF（`aria-pressed="false"`・掠れ行0件）。`揺れ`・`反転`・`執筆圧`・`覗き見` も同様にパッチONで自動ONを確認。
-- カーソル：`html[data-project-theme="default-dark"]` を強制しても `.cursor svg rect` の computed `fill` は `rgb(21, 21, 21)`。
-- レイアウト：PC 1440×900 は幅 312px・FXタブ高さ680px／EFタブ高さ700px、モバイル 390×844 は幅 366px（`calc(100vw - 24px)`）。記事・一覧の両方で、PC／モバイルとも画面横溢れ 0px・パネル内横溢れ 0px、最小文字 12px 以上。EFタブも内部スクロールなしで全パッチが見える（`scrollHeight === clientHeight`）。折りたたみバー・展開パネルとも右下の模擬「日記」ボタンと非重複（モバイルは `gap: 30px`）。
-- スクリーンショット2枚（記事ページ PC 1440×900）：`FX` タブ＋`掠れ執筆` ON、`連動 (EF)` タブ＋`再帰カオス` ON を保存して表示崩れなしを確認（リポジトリ外）。
-- 既存エンジン（KASURE / YORE / FOLDBACK / OTT / BOUNCY / ECHO / GATE / EF / FORS盤 / 引き返す）のロジックは維持。全 FX OFF＋ドック閉で rAF 停止（`running: false`, `raf: 0`）。
-- ローカル `cosense-install.html`：PC／モバイルで横溢れ0・エラー0・最小文字12px以上、`style.css` / `script.js` のコピー内容が実ファイルと一致。
+- 自動チェック **107件すべて通過**（スクリプト由来のコンソールエラー・ページエラー・CSP 違反 0。第三者の広告配信・既存 gyazo 画像の失敗のみ除外）。
+- 1枚スキフ構成：タブ 0 件。PC 1440×900／モバイル 390×844 の記事・一覧すべてで `PATCH`・`MOD // ENV FOLLOWER`・`MIDI FX (3)`・`AUDIO FX (4)` がスクロールなしで同一画面内に視認でき、パネル高さ 600px（最大 82dvh 以内）、`scrollHeight === clientHeight`。
+- レイアウト：PC はパネル幅 **316px**、モバイルは **366px**（`calc(100vw - 24px)`）。記事・一覧の PC／モバイルすべてで画面横溢れ 0px・パネル内横溢れ 0px・最小文字 12px 以上。折りたたみバー・展開パネルとも右下の模擬「日記」ボタンと非重複。
+- 構成部品：`PATCH` 4 バンク（`01 CRUNCH` / `02 FOLD` / `03 1-HOP` / `04 SELF`）、`SRC` 3連（`CARRIER` / `TRIG` / `POST`）、`RISE` / `FALL` / `FB` スライダー＋数値、`FF/FB` トグル、`CV OUT ──▶`＋`◎ SELF`、7台のペダル名・タグ（`BOUNCE 1-HOP` / `ECHO DELAY` / `GATE THRESH` / `KASURE CRUNCH` / `EROSION WOBBLE` / `FOLDBACK INVERT` / `OTT COMP`）、`◎ CV` ジャック 6 台、ECHO 行の `3-TAP`、`LED` 8px ランプを確認。
+- プリセット切替：4種それぞれで FX 状態・CV/SELF パッチ・SRC/MODE・選択中の墨黒反転＋ミント点・`data-crapbox-*="on"` 属性を確認（`01 CRUNCH`＝TRIG / KASURE + OTT / CV `KASURE · OTT`、`02 FOLD`＝CARRIER / FOLDBACK + KASURE / CV `KASURE · FOLDBACK`、`03 1-HOP`＝BOUNCE + ECHO + GATE / CV `UNPATCHED`、`04 SELF`＝POST / FB 72% / EROSION + KASURE + SELF◎ / CV `KASURE · EROSION`）。
+- `BYPASS`：全 FX・CV パッチ・FB・DOM 属性・掠れ／反転／ゲート行を一括解除（ボタン赤反転）。BYPASS 状態から `KASURE` の `◎ CV` をクリックすると BYPASS が解除され、`KASURE` 本体 LED が自動点灯（ミント `rgb(59, 192, 147)`）し、`data-crapbox-kasure="on"`・掠れ行 15 件が即反映。ジャック中心はミント点灯＋外枠太黒。逆にペダルを OFF にすると CV パッチも連動解除（`aria-pressed="false"`・掠れ行 0）。CV メーターは ON＋CV 刺し中のみミントで伸縮（OFF／未接続は 0%）。
+- EF 操作：`◎ SELF` ON/OFF（ミント点灯＋`selfFall`）、`FF/FB` トグル（FF 時 FB スライダー `disabled`＋薄表示、FB 時 点灯＋有効）、`SRC` 3択、`RISE` / `FALL` / `FB` スライダー値と数値表示の一致を確認。
+- `FORS` 盤切替（`#DFDFE2`／`#F4F4F5`）、`HIKIKAESU`（`GET /api/pages/crapbox?limit=100&skip=…` 発火＋対象 URL へ遷移）、`BOUNCE` の v2 API 取得（実 `GET /api/pages/v2/…?followRename=true` 200・冒頭3行の付箋）、`ECHO`（一覧→記事の履歴を `ECHO -1` として右上に表示）、`GATE`（一覧カード 28/100 件が高さ40pxに閉じ、ホバーで 171px に展開）、`FOLDBACK`＋`KASURE`（記事で反転行 19 件・墨地 `rgb(21, 21, 21)`）、`EROSION`（`#crapbox-yore-filter` の `feTurbulence` 適用）を確認。
+- `OTT` 打鍵フラッシュ：記事で行をクリックしてローカル編集モードにした後、合成 keydown（文字入力なし）で `.cursor-line[data-crapbox-keyflash="1"]` とドックの `data-keyflash="1"` が点灯し、約200msで解除されることを確認。
+- カーソル：`html[data-project-theme="default-dark"]` を強制しても `.cursor svg rect` の computed `fill` は **`rgb(21, 21, 21)`**（FORS 盤でも同じ）。
+- rAF：全 FX OFF＋ドック閉で停止（`running: false`, `raf: 0`）。
+- スクリーンショット2枚（記事ページ PC 1440×900、リポジトリ外へ保存）：`fx-v5-skiff-crunch.png`（マスタード盤・`01 CRUNCH` ON・1枚スキフ展開）、`fx-v5-skiff-self.png`（FORS盤・`04 SELF` ON＝FB再帰＋EROSION＋KASURE＋SELF◎点灯）。
 - `impeccable detect --json cosense/style.css cosense-install.html`：エラー0・低コントラスト0。警告は既存指定の `Space Grotesk` に対する `overused-font` 2件、助言1件は KASURE の2値スリット用グラデーションを格子背景と判定したもの（1-bit 掠れ表現として意図）。
-- コントラスト（計算値）：墨/生成り 16.46、墨/マスタード 12.37、補助/生成り 8.77、墨/ミント 7.95、白/紫 6.08、FORS 墨/生成り 16.72。最小は白/紫の 6.08 で WCAG AA 以上。
+- コントラスト（計算値）：墨/生成り 16.46、墨/マスタード 12.37、補助/生成り 8.77、墨/ミント 7.95、白/赤 7.47、白/紫 6.08、FORS 墨/生成り 16.72。最小は白/紫の 6.08 で WCAG AA 以上。
 
 ## ローカルで見る
 
@@ -140,7 +144,7 @@ crapbox-core/
 ├─ preview.css / preview.js   旧比較プレビュー用
 ├─ cosense/
 │  ├─ style.css               本家 Cosense 用 UserCSS 本体（案C・個人ページ適用で位相をズラす）
-│  ├─ script.js               本家 Cosense 用 UserScript（TOY FX ミニドック・個人ページ適用）
+│  ├─ script.js               本家 Cosense 用 UserScript（TOY FX ミニスキフ・個人ページ適用）
 │  └─ README.md               本家への導入手順・元に戻す手順
 ├─ prototypes/
 │  ├─ data.js                 共通記事データ14件・メンバー5名の8×8グリフ・日付グリフ・Bayer 4×4

@@ -47,7 +47,7 @@ html[data-project-theme] {
   --body-bg: var(--cb-bg);
   --page-bg: var(--cb-paper);
   --page-text-color: var(--cb-ink);
-  --cursor-color: var(--cb-ink);
+  --cursor-color: #151515;
   --line-title-color: var(--cb-ink);
   --page-link-color: var(--cb-ink);
   --page-link-hover-color: var(--cb-mint-ink);
@@ -625,7 +625,7 @@ html .editor .text-input.line-title {
 /* エディタカーソル・IME入力・選択範囲（ダークテーマ設定でも墨黒で視認可能に） */
 html .cursor svg rect,
 html .editor .cursor svg rect {
-  fill: var(--cb-ink) !important;
+  fill: #151515 !important;
 }
 
 html .editor .text-input,
@@ -1047,8 +1047,10 @@ html[data-crapbox-flash="1"] {
   filter: invert(1) !important;
 }
 
-/* ---------- 7. TOY FX ミニラック（UserScript が注入） ---------- */
+/* ---------- 7. TOY FX ミニスキフ（UserScript が注入） ---------- */
 #crapbox-toy-dock {
+  --cb-red: #A3231B;
+  --cb-red-ink: #FFFFFF;
   position: fixed;
   left: 14px;
   bottom: 16px;
@@ -1059,8 +1061,8 @@ html[data-crapbox-flash="1"] {
   gap: 8px;
   max-width: calc(100vw - 28px);
   color: var(--cb-ink);
-  font-family: var(--cb-jp);
-  line-height: 1.35;
+  font-family: var(--cb-mono);
+  line-height: 1.2;
   text-align: left;
   box-sizing: border-box;
 }
@@ -1088,11 +1090,12 @@ html[data-crapbox-flash="1"] {
   outline-offset: 2px;
 }
 
+/* 折りたたみバー：● FX RACK ＋ ライブ CV バー ＋ HH:MM ＋ + */
 #crapbox-toy-dock .cb-dock-toggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: 30px;
   padding: 0 9px;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
@@ -1103,7 +1106,7 @@ html[data-crapbox-flash="1"] {
   font-size: 12px;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--cb-step), color var(--cb-step), transform var(--cb-step), box-shadow var(--cb-step);
@@ -1125,11 +1128,21 @@ html[data-crapbox-flash="1"] {
 }
 
 #crapbox-toy-dock .cb-dock-led {
+  display: block;
   width: 8px;
   height: 8px;
   flex: none;
+  border-radius: 50%;
+  background: var(--cb-paper);
+  border: 1.5px solid var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-dock-led.is-on {
   background: var(--cb-mint);
-  border: 1.5px solid currentColor;
+}
+
+#crapbox-toy-dock .cb-dock-toggle[aria-expanded="true"] .cb-dock-led {
+  border-color: var(--cb-paper);
 }
 
 #crapbox-toy-dock[data-keyflash="1"] .cb-dock-led {
@@ -1138,11 +1151,11 @@ html[data-crapbox-flash="1"] {
 
 #crapbox-toy-dock .cb-dock-ef {
   display: block;
-  width: 36px;
-  height: 10px;
+  width: 32px;
+  height: 8px;
   flex: none;
   padding: 1px;
-  border: 2px solid currentColor;
+  border: 1.5px solid currentColor;
   background: transparent;
 }
 
@@ -1150,7 +1163,7 @@ html[data-crapbox-flash="1"] {
   display: block;
   width: 0%;
   height: 100%;
-  background: var(--cb-ink);
+  background: currentColor;
 }
 
 #crapbox-toy-dock .cb-dock-toggle[aria-expanded="true"] .cb-dock-ef-fill {
@@ -1165,44 +1178,78 @@ html[data-crapbox-flash="1"] {
 
 #crapbox-toy-dock .cb-dock-caret {
   display: inline-block;
-  min-width: 10px;
+  min-width: 8px;
   text-align: center;
   font-weight: 700;
 }
 
+/* 1枚スキフ展開パネル */
 #crapbox-toy-dock .cb-dock-panel {
-  width: 312px;
+  width: 316px;
   max-width: calc(100vw - 24px);
-  max-height: 86dvh;
+  max-height: 82dvh;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  padding: 10px;
-  display: grid;
-  gap: 6px;
+  padding: 0;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
   border-radius: 0;
   box-shadow: 4px 4px 0 var(--cb-ink);
+  scrollbar-width: thin;
+  scrollbar-color: var(--cb-ink) transparent;
+}
+
+#crapbox-toy-dock .cb-dock-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+#crapbox-toy-dock .cb-dock-panel::-webkit-scrollbar-thumb {
+  background: var(--cb-ink);
 }
 
 #crapbox-toy-dock .cb-dock-panel[hidden] {
   display: none !important;
 }
 
-/* 上部：歩く人チャーム＋FORS盤＋引き返す */
-#crapbox-toy-dock .cb-rack-top {
+#crapbox-toy-dock .cb-skiff {
+  position: relative;
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
+  padding: 16px 12px;
+}
+
+#crapbox-toy-dock .cb-screw {
+  position: absolute;
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--cb-ink);
+  opacity: 0.72;
+  pointer-events: none;
+  user-select: none;
+}
+
+#crapbox-toy-dock .cb-screw-tl { top: 3px; left: 3px; }
+#crapbox-toy-dock .cb-screw-tr { top: 3px; right: 3px; }
+#crapbox-toy-dock .cb-screw-bl { bottom: 3px; left: 3px; }
+#crapbox-toy-dock .cb-screw-br { bottom: 3px; right: 3px; }
+
+/* ヘッダ：SKIFF TOP BAR */
+#crapbox-toy-dock .cb-skiff-top {
+  display: flex;
   align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 
 #crapbox-toy-dock .cb-charm {
   display: grid;
   place-items: center;
-  width: 76px;
-  height: 38px;
+  width: 48px;
+  height: 30px;
+  flex: none;
   padding: 0;
   background: var(--cb-mint);
   border: 2px solid var(--cb-ink);
@@ -1224,465 +1271,243 @@ html[data-crapbox-flash="1"] {
 
 #crapbox-toy-dock .cb-charm canvas {
   display: block;
-  width: 48px;
-  height: 28px;
+  width: 44px;
+  height: 26px;
   image-rendering: pixelated;
 }
 
-#crapbox-toy-dock .cb-rack-top-btns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 4px;
-  min-width: 0;
-}
-
-#crapbox-toy-dock .cb-mini {
-  display: flex;
+#crapbox-toy-dock .cb-tgl {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 3px;
-  width: 100%;
-  min-width: 0;
-  min-height: 34px;
-  padding: 3px 6px;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 6px;
+  flex: none;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
   border-radius: 0;
   color: var(--cb-ink);
-  font-family: var(--cb-jp);
+  font-family: var(--cb-mono);
   font-size: 12px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1;
   letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--cb-step), color var(--cb-step);
 }
 
-#crapbox-toy-dock .cb-mini:hover {
+#crapbox-toy-dock .cb-tgl:hover {
   background: var(--cb-mint);
   color: var(--cb-ink);
 }
 
-#crapbox-toy-dock .cb-mini[aria-pressed="true"] {
+#crapbox-toy-dock .cb-tgl[aria-pressed="true"] {
   background: var(--cb-ink);
   color: var(--cb-paper);
 }
 
-#crapbox-toy-dock .cb-mini-state {
+#crapbox-toy-dock .cb-tgl-led {
+  display: block;
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--cb-paper);
+  border: 1.5px solid currentColor;
+}
+
+#crapbox-toy-dock .cb-tgl[aria-pressed="true"] .cb-tgl-led {
+  background: var(--cb-mint);
+  border-color: var(--cb-mint);
+}
+
+#crapbox-toy-dock .cb-tgl:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+#crapbox-toy-dock .cb-bypass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  height: 26px;
+  padding: 0 6px;
+  flex: none;
+  background: var(--cb-paper);
+  border: 2px solid var(--cb-red);
+  border-radius: 0;
+  color: var(--cb-red);
   font-family: var(--cb-mono);
   font-size: 12px;
   font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--cb-step), color var(--cb-step), box-shadow var(--cb-step);
 }
 
-/* 1クリックお試しプリセット */
-#crapbox-toy-dock .cb-presets {
+#crapbox-toy-dock .cb-bypass:hover {
+  background: var(--cb-red);
+  color: var(--cb-red-ink);
+}
+
+#crapbox-toy-dock .cb-bypass[aria-pressed="true"] {
+  background: var(--cb-red);
+  border-color: var(--cb-red);
+  color: var(--cb-red-ink);
+  box-shadow: 2px 2px 0 var(--cb-ink);
+}
+
+/* PATCH：1行4等分のプリセットバンク */
+#crapbox-toy-dock .cb-patch {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 3px;
   min-width: 0;
 }
 
-#crapbox-toy-dock .cb-preset {
+#crapbox-toy-dock .cb-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-row-title {
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+}
+
+#crapbox-toy-dock .cb-row-sub {
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--cb-muted);
+  white-space: nowrap;
+}
+
+#crapbox-toy-dock .cb-banks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-bank {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 30px;
-  padding: 3px 6px;
+  height: 28px;
+  padding: 0 1px;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
   border-radius: 0;
   color: var(--cb-ink);
-  font-family: var(--cb-jp);
-  font-size: 12.5px;
+  font-family: var(--cb-mono);
+  font-size: 12px;
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0.01em;
+  line-height: 1;
+  letter-spacing: -0.04em;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--cb-step), color var(--cb-step), box-shadow var(--cb-step), transform var(--cb-step);
+  transition: background-color var(--cb-step), color var(--cb-step);
 }
 
-#crapbox-toy-dock .cb-preset:hover {
+#crapbox-toy-dock .cb-bank:hover {
   background: var(--cb-mint);
   color: var(--cb-ink);
 }
 
-#crapbox-toy-dock .cb-preset:active {
-  transform: translate(1px, 1px);
-}
-
-#crapbox-toy-dock .cb-preset[aria-pressed="true"] {
-  background: var(--cb-ink);
-  color: var(--cb-paper);
-  box-shadow: 2px 2px 0 var(--cb-mint);
-}
-
-#crapbox-toy-dock .cb-preset[aria-pressed="true"]:hover {
+#crapbox-toy-dock .cb-bank[aria-pressed="true"] {
   background: var(--cb-ink);
   color: var(--cb-paper);
 }
 
-#crapbox-toy-dock .cb-preset-all {
-  grid-column: 1 / -1;
-  min-height: 24px;
-  padding: 2px 6px;
-  color: var(--cb-muted);
-  font-size: 12px;
+#crapbox-toy-dock .cb-bank[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cb-mint);
 }
 
-#crapbox-toy-dock .cb-preset-all:hover {
-  background: var(--cb-ink);
-  color: var(--cb-paper);
-}
-
-/* オシロスコープ＋ライブステータス */
-#crapbox-toy-dock .cb-scope {
+/* MOD // ENV FOLLOWER */
+#crapbox-toy-dock .cb-mod {
   display: grid;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
+  padding-top: 6px;
+  border-top: 2px solid var(--cb-ink);
 }
 
-#crapbox-toy-dock .cb-scope-head {
+#crapbox-toy-dock .cb-mod-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-family: var(--cb-jp);
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-mod-title {
+  font-family: var(--cb-mono);
   font-size: 12px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
-#crapbox-toy-dock .cb-scope-ef {
+#crapbox-toy-dock .cb-mod-out {
+  flex: none;
   padding: 1px 5px;
   background: var(--cb-ink);
   color: var(--cb-paper);
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
   font-variant-numeric: tabular-nums;
-}
-
-#crapbox-toy-dock .cb-scope-meta {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--cb-muted);
+  white-space: nowrap;
 }
 
 #crapbox-toy-dock .cb-scope-canvas {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 5 / 1;
+  height: 38px;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
   image-rendering: pixelated;
 }
 
-#crapbox-toy-dock .cb-live-status {
-  margin: 0;
-  padding: 5px 8px;
-  min-height: 38px;
-  display: flex;
-  align-items: center;
-  background: var(--cb-mint);
-  color: var(--cb-ink);
-  border: 2px solid var(--cb-ink);
-  font-family: var(--cb-jp);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.4;
-  text-wrap: balance;
-}
-
-/* 2タブ切替 */
-#crapbox-toy-dock .cb-tabs {
+#crapbox-toy-dock .cb-src-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-}
-
-#crapbox-toy-dock .cb-tab {
-  display: inline-flex;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
   gap: 5px;
   min-width: 0;
-  min-height: 32px;
-  padding: 3px 4px;
-  background: var(--cb-paper);
-  border: 2px solid var(--cb-ink);
-  border-radius: 0;
-  color: var(--cb-ink);
-  font-family: var(--cb-jp);
-  font-size: 12.5px;
+}
+
+#crapbox-toy-dock .cb-mini-label {
+  font-family: var(--cb-mono);
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 0;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--cb-step), color var(--cb-step);
+  letter-spacing: 0.06em;
 }
 
-#crapbox-toy-dock .cb-tab:hover {
-  background: var(--cb-mint);
-  color: var(--cb-ink);
-}
-
-#crapbox-toy-dock .cb-tab[aria-selected="true"] {
-  background: var(--cb-ink);
-  color: var(--cb-paper);
-}
-
-#crapbox-toy-dock .cb-tab-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 2px;
-  background: var(--cb-paper);
-  color: var(--cb-ink);
-  border: 2px solid var(--cb-ink);
-  font-family: var(--cb-mono);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-#crapbox-toy-dock .cb-tab[aria-selected="true"] .cb-tab-count {
-  background: var(--cb-mint);
-  color: var(--cb-ink);
-  border-color: var(--cb-mint);
-}
-
-#crapbox-toy-dock .cb-tab-count.is-on {
-  background: var(--cb-mint);
-  color: var(--cb-ink);
-}
-
-#crapbox-toy-dock .cb-tabpanel {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-
-#crapbox-toy-dock .cb-tabpanel[hidden] {
-  display: none !important;
-}
-
-#crapbox-toy-dock .cb-section-label {
-  margin: 0;
-  font-family: var(--cb-jp);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: 0.01em;
-  color: var(--cb-muted);
-}
-
-#crapbox-toy-dock .cb-fx-group {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-/* FX 行スイッチ（FX タブ） */
-#crapbox-toy-dock .cb-switch,
-#crapbox-toy-dock .cb-fb-toggle {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-  min-height: 38px;
-  padding: 3px 7px;
-  background: var(--cb-paper);
-  border: 2px solid var(--cb-ink);
-  border-radius: 0;
-  color: var(--cb-ink);
-  cursor: pointer;
-  text-align: left;
-  transition: background-color var(--cb-step), color var(--cb-step);
-}
-
-#crapbox-toy-dock .cb-switch:hover,
-#crapbox-toy-dock .cb-fb-toggle:hover {
-  background: var(--cb-mint);
-  color: var(--cb-ink);
-}
-
-#crapbox-toy-dock .cb-switch[aria-pressed="true"],
-#crapbox-toy-dock .cb-fb-toggle[aria-pressed="true"] {
-  background: var(--cb-ink);
-  color: var(--cb-paper);
-}
-
-#crapbox-toy-dock .cb-switch[aria-pressed="true"]:hover,
-#crapbox-toy-dock .cb-fb-toggle[aria-pressed="true"]:hover {
-  background: var(--cb-ink);
-  color: var(--cb-paper);
-}
-
-#crapbox-toy-dock .cb-switch-ind,
-#crapbox-toy-dock .cb-fb-toggle .cb-switch-ind {
-  position: relative;
-  display: block;
-  width: 28px;
-  height: 16px;
-  border: 2px solid currentColor;
-  background: transparent;
-}
-
-#crapbox-toy-dock .cb-switch-ind::after,
-#crapbox-toy-dock .cb-fb-toggle .cb-switch-ind::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 8px;
-  height: 8px;
-  background: currentColor;
-  transition: left var(--cb-step);
-}
-
-#crapbox-toy-dock .cb-switch[aria-pressed="true"] .cb-switch-ind,
-#crapbox-toy-dock .cb-fb-toggle[aria-pressed="true"] .cb-switch-ind {
-  background: var(--cb-mint);
-  border-color: var(--cb-mint);
-  color: var(--cb-ink);
-}
-
-#crapbox-toy-dock .cb-switch[aria-pressed="true"] .cb-switch-ind::after,
-#crapbox-toy-dock .cb-fb-toggle[aria-pressed="true"] .cb-switch-ind::after {
-  left: 14px;
-  background: var(--cb-ink);
-}
-
-#crapbox-toy-dock .cb-switch-text,
-#crapbox-toy-dock .cb-fb-toggle .cb-switch-text {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  gap: 6px;
-  align-items: baseline;
-  min-width: 0;
-}
-
-#crapbox-toy-dock .cb-switch-name,
-#crapbox-toy-dock .cb-fb-toggle .cb-switch-name {
-  font-family: var(--cb-jp);
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-#crapbox-toy-dock .cb-switch-hint,
-#crapbox-toy-dock .cb-fb-toggle .cb-switch-hint {
-  font-family: var(--cb-jp);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--cb-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#crapbox-toy-dock .cb-switch[aria-pressed="true"] .cb-switch-hint,
-#crapbox-toy-dock .cb-fb-toggle[aria-pressed="true"] .cb-switch-hint {
-  color: var(--cb-paper);
-}
-
-#crapbox-toy-dock .cb-switch-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 18px;
-  padding: 0 4px;
-  background: var(--cb-mint);
-  color: var(--cb-ink);
-  border: 1.5px solid var(--cb-mint);
-  font-family: var(--cb-jp);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-#crapbox-toy-dock .cb-switch-state,
-#crapbox-toy-dock .cb-fb-toggle .cb-switch-state {
-  font-family: var(--cb-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-/* 連動 (EF) の配線図ステップ */
-#crapbox-toy-dock .cb-ef-flow {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-
-#crapbox-toy-dock .cb-ef-step {
-  position: relative;
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-  padding-left: 30px;
-}
-
-#crapbox-toy-dock .cb-ef-step::before {
-  content: "";
-  position: absolute;
-  left: 10px;
-  top: 24px;
-  bottom: -10px;
-  width: 2px;
-  background: var(--cb-ink);
-  pointer-events: none;
-}
-
-#crapbox-toy-dock .cb-ef-step:last-child::before {
-  display: none;
-}
-
-#crapbox-toy-dock .cb-ef-step-head {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  margin-left: -30px;
-}
-
-#crapbox-toy-dock .cb-ef-step-num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  background: var(--cb-mint);
-  color: var(--cb-ink);
-  border: 2px solid var(--cb-ink);
-  box-shadow: 2px 2px 0 var(--cb-ink);
-  font-family: var(--cb-mono);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-#crapbox-toy-dock .cb-ef-step-head .cb-section-label {
-  color: var(--cb-ink);
-  font-size: 12.5px;
-  font-weight: 700;
-}
-
-/* セグメント切替（反応ソース 3択） */
 #crapbox-toy-dock .cb-seg {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1695,17 +1520,17 @@ html[data-crapbox-flash="1"] {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 32px;
-  padding: 3px 2px;
+  height: 26px;
   margin-left: -2px;
+  padding: 0 2px;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
   border-radius: 0;
   color: var(--cb-ink);
-  font-family: var(--cb-jp);
+  font-family: var(--cb-mono);
   font-size: 12px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1;
   letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
@@ -1728,45 +1553,88 @@ html[data-crapbox-flash="1"] {
   color: var(--cb-paper);
 }
 
-/* スライダー */
-#crapbox-toy-dock .cb-range-row {
+/* ENV フェーダー：RISE / FALL / FB + FF/FB */
+#crapbox-toy-dock .cb-faders {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) 30px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-fader {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-fader-top {
+  display: flex;
   align-items: center;
-  gap: 5px;
-  min-height: 28px;
-  font-family: var(--cb-jp);
+  justify-content: space-between;
+  gap: 2px;
+  min-height: 18px;
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-fader-label {
+  font-family: var(--cb-mono);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
-}
-
-#crapbox-toy-dock .cb-range-label {
-  display: grid;
-  gap: 0;
-  min-width: 0;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
-#crapbox-toy-dock .cb-range-ends {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--cb-muted);
-}
-
-#crapbox-toy-dock .cb-range-row[data-disabled="true"] {
-  color: var(--cb-muted);
-}
-
-#crapbox-toy-dock .cb-range-value {
+#crapbox-toy-dock .cb-fader-val {
   font-family: var(--cb-mono);
-  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+#crapbox-toy-dock .cb-fader[data-disabled="true"] .cb-fader-label,
+#crapbox-toy-dock .cb-fader[data-disabled="true"] .cb-fader-val {
+  color: var(--cb-muted);
+}
+
+#crapbox-toy-dock .cb-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  padding: 0 3px;
+  background: var(--cb-paper);
+  border: 1.5px solid var(--cb-ink);
+  border-radius: 0;
+  color: var(--cb-ink);
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--cb-step), color var(--cb-step);
+}
+
+#crapbox-toy-dock .cb-mode-btn:hover {
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-mode-btn[aria-pressed="true"] {
+  background: var(--cb-ink);
+  border-color: var(--cb-ink);
+  color: var(--cb-paper);
+  box-shadow: 0 0 0 1px var(--cb-mint);
 }
 
 #crapbox-toy-dock .cb-range {
   -webkit-appearance: none;
   appearance: none;
+  display: block;
   width: 100%;
   min-width: 0;
   height: 20px;
@@ -1777,7 +1645,7 @@ html[data-crapbox-flash="1"] {
 }
 
 #crapbox-toy-dock .cb-range::-webkit-slider-runnable-track {
-  height: 6px;
+  height: 4px;
   background: var(--cb-ink);
   border: 0;
 }
@@ -1785,8 +1653,8 @@ html[data-crapbox-flash="1"] {
 #crapbox-toy-dock .cb-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 18px;
+  width: 10px;
+  height: 16px;
   margin-top: -6px;
   background: var(--cb-mint);
   border: 2px solid var(--cb-ink);
@@ -1794,13 +1662,13 @@ html[data-crapbox-flash="1"] {
 }
 
 #crapbox-toy-dock .cb-range::-moz-range-track {
-  height: 6px;
+  height: 4px;
   background: var(--cb-ink);
   border: 0;
 }
 
 #crapbox-toy-dock .cb-range::-moz-range-thumb {
-  width: 10px;
+  width: 8px;
   height: 14px;
   background: var(--cb-mint);
   border: 2px solid var(--cb-ink);
@@ -1809,78 +1677,344 @@ html[data-crapbox-flash="1"] {
 
 #crapbox-toy-dock .cb-range:disabled {
   cursor: not-allowed;
+  opacity: 0.38;
 }
 
-#crapbox-toy-dock .cb-range:disabled::-webkit-slider-runnable-track {
-  background: var(--cb-muted);
-}
-
-#crapbox-toy-dock .cb-range:disabled::-webkit-slider-thumb {
-  background: var(--cb-paper);
-}
-
-/* 再帰ループ（FB）トグル */
-#crapbox-toy-dock .cb-fb-toggle {
-  grid-template-columns: 30px minmax(0, 1fr) auto;
-  min-height: 30px;
-}
-
-#crapbox-toy-dock .cb-fb-toggle .cb-switch-text {
-  display: block;
-}
-
-/* パッチチップ（動かす対象） */
-#crapbox-toy-dock .cb-chips {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* CV OUT ──▶ パッチバー ＋ ◎ SELF */
+#crapbox-toy-dock .cb-cv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 4px;
+  min-width: 0;
+  padding-top: 5px;
+  border-top: 2px solid var(--cb-ink);
 }
 
-#crapbox-toy-dock .cb-chip {
+#crapbox-toy-dock .cb-cv-out {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+#crapbox-toy-dock .cb-cv-label {
+  flex: none;
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+#crapbox-toy-dock .cb-cv-dest {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 1px 4px;
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+  border: 1.5px solid var(--cb-ink);
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#crapbox-toy-dock .cb-cv-dest[data-empty="1"] {
+  background: var(--cb-paper);
+  color: var(--cb-muted);
+  border-style: dashed;
+}
+
+#crapbox-toy-dock .cb-self-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
+  gap: 3px;
+  height: 26px;
+  padding: 0 5px;
+  flex: none;
+  background: var(--cb-paper);
+  border: 2px solid var(--cb-ink);
+  border-radius: 999px;
+  color: var(--cb-ink);
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--cb-step), color var(--cb-step), box-shadow var(--cb-step);
+}
+
+#crapbox-toy-dock .cb-self-btn:hover {
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-self-btn[aria-pressed="true"] {
+  background: var(--cb-ink);
+  color: var(--cb-paper);
+  box-shadow: 0 0 0 1.5px var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-led {
+  display: block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--cb-paper);
+  border: 1.5px solid currentColor;
+}
+
+#crapbox-toy-dock .cb-self-btn[aria-pressed="true"] .cb-led {
+  background: var(--cb-mint);
+  border-color: var(--cb-mint);
+}
+
+/* FX CHAIN：縦列ペダルボード（MIDI FX 3 → AUDIO FX 4） */
+#crapbox-toy-dock .cb-chain {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 6px;
+  border-top: 2px solid var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-chain-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-chain-title {
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+}
+
+#crapbox-toy-dock .cb-chain-path {
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: var(--cb-muted);
+  white-space: nowrap;
+}
+
+#crapbox-toy-dock .cb-chain-sec {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 2px;
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+#crapbox-toy-dock .cb-chain-sec::before,
+#crapbox-toy-dock .cb-chain-sec::after {
+  content: "";
+  flex: 1 1 auto;
+  min-width: 8px;
+  height: 2px;
+  background: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-chain-group {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-chain-group::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--cb-ink);
+  pointer-events: none;
+}
+
+#crapbox-toy-dock .cb-pedal {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px;
+  align-items: center;
   gap: 4px;
   min-width: 0;
   min-height: 30px;
-  padding: 3px 6px;
+}
+
+#crapbox-toy-dock .cb-pedal-sw {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px 0 24px;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
   border-radius: 0;
   color: var(--cb-ink);
-  font-family: var(--cb-jp);
+  font-family: var(--cb-mono);
   font-size: 12px;
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0;
+  line-height: 1;
+  text-align: left;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--cb-step), color var(--cb-step);
 }
 
-#crapbox-toy-dock .cb-chip:hover {
+#crapbox-toy-dock .cb-pedal-sw:hover {
   background: var(--cb-mint);
   color: var(--cb-ink);
 }
 
-#crapbox-toy-dock .cb-chip[aria-pressed="true"] {
-  background: var(--cb-ink);
-  color: var(--cb-paper);
-  box-shadow: 2px 2px 0 var(--cb-mint);
-}
-
-#crapbox-toy-dock .cb-chip-mark {
-  display: inline-block;
+#crapbox-toy-dock .cb-pedal-led {
+  position: absolute;
+  left: 8px;
+  top: 50%;
   width: 8px;
   height: 8px;
-  flex: none;
-  border: 1.5px solid currentColor;
-  background: transparent;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--cb-paper);
+  border: 1.5px solid var(--cb-ink);
+  z-index: 1;
 }
 
-#crapbox-toy-dock .cb-chip[aria-pressed="true"] .cb-chip-mark {
+#crapbox-toy-dock .cb-pedal-sw[aria-pressed="true"] .cb-pedal-led {
   background: var(--cb-mint);
-  border-color: var(--cb-mint);
+}
+
+#crapbox-toy-dock .cb-pedal-name {
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+#crapbox-toy-dock .cb-pedal-tag {
+  color: var(--cb-muted);
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+#crapbox-toy-dock .cb-pedal-sw:hover .cb-pedal-tag {
+  color: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-pedal-meter {
+  display: block;
+  width: 24px;
+  height: 6px;
+  flex: none;
+  margin-left: auto;
+  border: 1.5px solid var(--cb-ink);
+  background: var(--cb-paper);
+  overflow: hidden;
+}
+
+#crapbox-toy-dock .cb-pedal[data-cb-pedal="echo"] .cb-pedal-meter {
+  display: none;
+}
+
+#crapbox-toy-dock .cb-pedal-meter-fill {
+  display: block;
+  width: 0%;
+  height: 100%;
+  background: var(--cb-mint);
+}
+
+#crapbox-toy-dock .cb-jack {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 42px;
+  height: 28px;
+  padding: 0;
+  background: var(--cb-paper);
+  border: 2px solid var(--cb-ink);
+  border-radius: 999px;
+  color: var(--cb-ink);
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--cb-step), color var(--cb-step), box-shadow var(--cb-step);
+}
+
+#crapbox-toy-dock .cb-jack:hover {
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-jack[aria-pressed="true"] {
+  background: var(--cb-ink);
+  border-color: var(--cb-ink);
+  color: var(--cb-paper);
+  box-shadow: 0 0 0 1.5px var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-jack-glyph {
+  font-size: 12px;
+  line-height: 1;
+}
+
+#crapbox-toy-dock .cb-jack[aria-pressed="true"] .cb-jack-glyph {
+  color: var(--cb-mint);
+}
+
+#crapbox-toy-dock .cb-jack-txt {
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+#crapbox-toy-dock .cb-tap {
+  display: block;
+  width: 42px;
+  text-align: right;
+  padding-right: 2px;
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--cb-muted);
+  white-space: nowrap;
 }
 
 #crapbox-toy-dock .cb-dock-msg {
@@ -1971,7 +2105,6 @@ html[data-crapbox-flash="1"] {
   html .editor .lines a.page-link,
   html .editor .lines a.link,
   #crapbox-toy-dock button,
-  #crapbox-toy-dock .cb-switch-ind::after,
   #crapbox-echo-stack .cb-echo-item,
   html[data-crapbox-ott="on"] .editor .lines .line.cursor-line {
     transition: none !important;

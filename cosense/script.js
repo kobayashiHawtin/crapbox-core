@@ -32,12 +32,23 @@
   const ECHO_HIST_KEY = 'crapbox-core:echo-hist';
   const ECHO_LAST_KEY = 'crapbox-core:echo-last';
   const JUMP_LIMIT = 100;
-  const WALK_W = 48;
-  const WALK_H = 28;
+  const WALK_W = 44;
+  const WALK_H = 26;
   const CHARM_INK = '#151515';
   const BOUNCY_CACHE_MAX = 60;
   const EF_TICK_MS = 64;
   const FOLD_BASE = 1.1;
+  const CV_KEYS = ['bouncy', 'kasure', 'yore', 'foldback', 'ott', 'gate'];
+  const ALL_MAP_KEYS = ['kasure', 'yore', 'foldback', 'ott', 'bouncy', 'gate', 'selfFall'];
+  const CV_DEST_ORDER = ['bouncy', 'gate', 'kasure', 'yore', 'foldback', 'ott'];
+  const CV_NAME = {
+    bouncy: 'BOUNCE',
+    kasure: 'KASURE',
+    yore: 'EROSION',
+    foldback: 'FOLDBACK',
+    ott: 'OTT',
+    gate: 'GATE',
+  };
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
 
@@ -50,16 +61,16 @@
     bouncy: false,
     echo: false,
     gate: false,
+    bypass: false,
     open: false,
     jumping: false,
-    tab: 'fx',
     ef: {
       source: 'carrier',
       rise: 0.55,
       fall: 0.5,
       mode: 'ff',
       fb: 0.35,
-      maps: { kasure: false, yore: false, foldback: false, ott: false, bouncy: false, selfFall: false },
+      maps: { kasure: false, yore: false, foldback: false, ott: false, bouncy: false, gate: false, selfFall: false },
     },
   };
 
@@ -231,8 +242,8 @@
 
   /* ---------- カーソル墨黒固定（CSS キャッシュ・ダークテーマ後読み対策） ---------- */
   const CURSOR_FIX_CSS = [
-    'html:root, html[data-project-theme] { --cursor-color: var(--cb-ink, #151515) !important; }',
-    'html .cursor svg rect, html .editor .cursor svg rect { fill: var(--cb-ink, #151515) !important; }',
+    'html:root, html[data-project-theme] { --cursor-color: #151515 !important; }',
+    'html .cursor svg rect, html .editor .cursor svg rect { fill: #151515 !important; }',
     'html .editor .text-input, html .editor .text-input.convert-mode { color: var(--cb-ink, #151515) !important; caret-color: var(--cb-ink, #151515) !important; }',
     'html .editor .text-input.convert-mode { background-color: var(--cb-paper, #F6F3EA) !important; }',
     'html .editor .selections .selection { background-color: var(--cb-mint, #3BC093) !important; }',
@@ -334,7 +345,7 @@
 
   function anyMapOn() {
     const m = state.ef.maps;
-    return !!(m.kasure || m.yore || m.foldback || m.ott || m.bouncy || m.selfFall);
+    return !!(m.kasure || m.yore || m.foldback || m.ott || m.bouncy || m.gate || m.selfFall);
   }
 
   function clearAttr(attr) {
@@ -347,7 +358,7 @@
   const LEGS_B = ['..#..', '..#.#', '.#..#'];
   const LEGS_STAND = ['..#..', '..#..', '.#.#.'];
 
-  const walk = { pos: 9, dir: 1, step: 0, reverseUntil: 0, acc: 0 };
+  const walk = { pos: 8, dir: 1, step: 0, reverseUntil: 0, acc: 0 };
   let walkCanvas = null;
   let walkCtx = null;
 
@@ -356,12 +367,12 @@
     walkCtx.clearRect(0, 0, WALK_W, WALK_H);
     walkCtx.fillStyle = CHARM_INK;
 
-    for (let gx = 3; gx <= 44; gx++) {
-      walkCtx.fillRect(gx, 24, 1, 1);
-      if (gx % 6 === 0) walkCtx.fillRect(gx, 25, 1, 1);
+    for (let gx = 3; gx <= 40; gx++) {
+      walkCtx.fillRect(gx, 22, 1, 1);
+      if (gx % 6 === 0) walkCtx.fillRect(gx, 23, 1, 1);
     }
-    walkCtx.fillRect(2, 23, 2, 1);
-    walkCtx.fillRect(44, 23, 2, 1);
+    walkCtx.fillRect(2, 21, 2, 1);
+    walkCtx.fillRect(40, 21, 2, 1);
 
     const reversing = performance.now() < walk.reverseUntil;
     const moving = !reduceMotion.matches || reversing;
@@ -372,7 +383,7 @@
     const fw = 5;
     const scale = 2;
     const px = Math.round(walk.pos);
-    const baseY = 24 - rows.length * scale;
+    const baseY = 22 - rows.length * scale;
 
     for (let y = 0; y < rows.length; y++) {
       const row = rows[y];
@@ -395,12 +406,12 @@
     const speed = reversing ? 3 : 1;
     walk.pos += (reversing ? -walk.dir : walk.dir) * speed;
     walk.step += 1;
-    if (walk.pos > 34) {
-      walk.pos = 34;
+    if (walk.pos > 30) {
+      walk.pos = 30;
       walk.dir = -1;
     }
-    if (walk.pos < 4) {
-      walk.pos = 4;
+    if (walk.pos < 2) {
+      walk.pos = 2;
       walk.dir = 1;
     }
     drawWalker();
@@ -436,7 +447,6 @@
   let scopeCanvas = null;
   let scopeCtx = null;
   let scopeEf = null;
-  let scopeMeta = null;
 
   function readPalette() {
     const cs = window.getComputedStyle(root);
@@ -450,38 +460,49 @@
 
   function drawScope() {
     if (!scopeCtx || !scopeCanvas) return;
-    const W = 220;
-    const H = 44;
+    const W = 288;
+    const H = 38;
+    const ground = 35;
     const paper = palette.paper;
     const ink = palette.ink;
     const mint = palette.mint;
+    const n = ef.hist.length;
+    const step = (W - 8) / n;
     scopeCtx.imageSmoothingEnabled = false;
     scopeCtx.fillStyle = paper;
     scopeCtx.fillRect(0, 0, W, H);
 
     scopeCtx.fillStyle = ink;
-    for (let x = 2; x < W; x += 6) scopeCtx.fillRect(x, 37, 2, 1);
-    scopeCtx.fillRect(2, 37, 1, 5);
-    scopeCtx.fillRect(W - 3, 37, 1, 5);
+    for (let x = 2; x < W - 2; x += 8) scopeCtx.fillRect(x, ground + 1, 2, 1);
+    scopeCtx.fillRect(2, ground, 1, 3);
+    scopeCtx.fillRect(W - 3, ground, 1, 3);
 
     for (let i = 0; i < ef.trans.length; i++) {
       const tv = ef.trans[i];
       if (tv < 0.03) continue;
-      const bh = Math.max(1, Math.round(clamp01(tv) * 16));
-      scopeCtx.fillRect(i * 5 + 1, 37 - bh, 3, bh);
+      const bh = Math.max(1, Math.round(clamp01(tv) * 14));
+      const x = Math.round(4 + i * step);
+      scopeCtx.fillRect(x, ground - bh, 3, bh);
     }
 
     scopeCtx.fillStyle = mint;
-    for (let i = 0; i < ef.hist.length; i++) {
-      const y = 37 - Math.round(clamp01(ef.hist[i]) * 33);
-      scopeCtx.fillRect(i * 5, y, 5, 2);
+    let prevY = null;
+    for (let i = 0; i < n; i++) {
+      const x0 = Math.round(4 + i * step);
+      const x1 = Math.round(4 + (i + 1) * step);
+      const y = ground - Math.round(clamp01(ef.hist[i]) * 28);
+      scopeCtx.fillRect(x0, y, Math.max(1, x1 - x0), 2);
+      if (prevY !== null && prevY !== y) {
+        scopeCtx.fillRect(x0, Math.min(prevY, y), 2, Math.abs(prevY - y) + 2);
+      }
+      prevY = y;
     }
 
-    const headY = 37 - Math.round(clamp01(ef.value) * 33);
+    const headY = ground - Math.round(clamp01(ef.value) * 28);
     scopeCtx.fillStyle = ink;
-    scopeCtx.fillRect(212, headY - 1, 6, 4);
+    scopeCtx.fillRect(W - 9, headY - 2, 5, 5);
     scopeCtx.fillStyle = mint;
-    scopeCtx.fillRect(214, headY, 2, 2);
+    scopeCtx.fillRect(W - 7, headY, 2, 2);
   }
 
   /* ---------- 行メタ・DOM テキスト非破壊の FX 適用 ---------- */
@@ -787,7 +808,7 @@
 
   function updateEfReadout() {
     if (scopeEf) {
-      const txt = '反応レベル ' + ef.value.toFixed(2);
+      const txt = 'OUT ' + ef.value.toFixed(2);
       if (scopeEf.textContent !== txt) scopeEf.textContent = txt;
     }
     const pct = Math.round(ef.value * 20) * 5;
@@ -795,6 +816,15 @@
       ef.lastBarPct = pct;
       efMiniFill.style.width = pct + '%';
     }
+    CV_KEYS.forEach((key) => {
+      const meter = pedalMeters[key];
+      if (!meter) return;
+      const active = !!state[key] && !!state.ef.maps[key];
+      const w = active ? pct : 0;
+      if (meterState[key] === w) return;
+      meterState[key] = w;
+      meter.fill.style.width = w + '%';
+    });
   }
 
   function stepEf(dt, now) {
@@ -1238,7 +1268,6 @@
 
   /* ---------- 状態の適用 ---------- */
   function saveEf() {
-    state.ef.tab = state.tab;
     savePref(STORE.ef, JSON.stringify(state.ef));
   }
 
@@ -1257,8 +1286,10 @@
   function setFx(key, on, persist) {
     if (!(key in FX_ATTR)) return;
     state[key] = !!on;
-    if (state[key]) root.setAttribute(FX_ATTR[key], 'on');
-    else root.removeAttribute(FX_ATTR[key]);
+    if (state[key]) {
+      state.bypass = false;
+      root.setAttribute(FX_ATTR[key], 'on');
+    } else root.removeAttribute(FX_ATTR[key]);
     if (!state[key] && key in state.ef.maps && state.ef.maps[key]) {
       state.ef.maps[key] = false;
       saveEf();
@@ -1399,7 +1430,7 @@
       target = await chooseJumpTarget();
     } catch (_err) {
       finishJumping();
-      setMessage('ページを取得できませんでした。少し待って、もう一度押してください。');
+      setMessage('HIKIKAESU: GET 失敗（再試行）');
       return;
     }
 
@@ -1410,60 +1441,37 @@
     }, remain);
   }
 
-  /* ---------- TOY FX ミニラック ---------- */
-  const FX_ORDER = ['kasure', 'yore', 'foldback', 'ott', 'bouncy', 'echo', 'gate'];
-  const FX_JP = {
-    kasure: '掠れ',
-    yore: '揺れ',
-    foldback: '反転',
-    ott: '執筆圧',
-    bouncy: '覗き見',
-    echo: '残像',
-    gate: '間引き',
-  };
-  const SOURCE_JP = {
-    carrier: '文章の濃さ',
-    typing: '操作の勢い',
-    postfx: 'FXの戻り',
-  };
-  const PATCH_ORDER = ['kasure', 'yore', 'foldback', 'ott', 'bouncy', 'selfFall'];
-  const STATUS_ORDER = ['yore', 'foldback', 'kasure', 'ott', 'bouncy', 'selfFall'];
-  const PATCH_JP = {
-    kasure: '掠れ',
-    yore: '揺れ',
-    foldback: '反転',
-    ott: '執筆圧',
-    bouncy: '覗き見',
-    selfFall: '余韻自身',
-  };
+  /* ---------- TOY FX ミニスキフ（ユーロラック／ペダルボード） ---------- */
+  const FX_ORDER = ['bouncy', 'echo', 'gate', 'kasure', 'yore', 'foldback', 'ott'];
+  const SOURCE_LABEL = { carrier: 'CARRIER', typing: 'TRIG', postfx: 'POST' };
   const PRESETS = [
     {
-      id: 'kasure-ott',
-      label: '掠れ執筆',
+      id: 'crunch',
+      label: '01 CRUNCH',
       fx: ['kasure', 'ott'],
       maps: ['kasure', 'ott'],
       source: 'typing',
       mode: 'ff',
     },
     {
-      id: 'foldback',
-      label: '濃さで反転',
+      id: 'fold',
+      label: '02 FOLD',
       fx: ['foldback', 'kasure'],
       maps: ['foldback', 'kasure'],
       source: 'carrier',
       mode: 'ff',
     },
     {
-      id: 'bouncy',
-      label: 'リンク跳ね',
+      id: '1hop',
+      label: '03 1-HOP',
       fx: ['bouncy', 'echo', 'gate'],
       maps: [],
       source: 'carrier',
       mode: 'ff',
     },
     {
-      id: 'chaos',
-      label: '再帰カオス',
+      id: 'self',
+      label: '04 SELF',
       fx: ['yore', 'kasure'],
       maps: ['yore', 'kasure', 'selfFall'],
       source: 'postfx',
@@ -1471,9 +1479,11 @@
       fb: 0.72,
     },
   ];
+  const PRESET_ALIAS = { 'kasure-ott': 'crunch', foldback: 'fold', bouncy: '1hop', chaos: 'self' };
 
   let dock = null;
   let toggleBtn = null;
+  let toggleLed = null;
   let panelEl = null;
   let clockEl = null;
   let caretEl = null;
@@ -1481,20 +1491,20 @@
   let charmBtn = null;
   let messageEl = null;
   let jumpBtn = null;
-  let liveStatusEl = null;
-  let fbToggleBtn = null;
-  let fbToggleState = null;
+  let bypassBtn = null;
+  let modeBtn = null;
+  let selfBtn = null;
+  let cvOutEl = null;
+  let fbRow = null;
+  let fbInput = null;
   const controls = {};
   const sourceBtns = {};
   const rangeInputs = {};
   const rangeOuts = {};
-  const mapChips = {};
-  const tabBtns = {};
-  const tabPanels = {};
-  const tabCounts = {};
+  const cvBtns = {};
   const presetBtns = {};
-  let fbRow = null;
-  let fbInput = null;
+  const pedalMeters = {};
+  const meterState = {};
 
   function setMessage(text) {
     if (!messageEl) return;
@@ -1507,31 +1517,8 @@
     }
   }
 
-  function sourceJp(src) {
-    return SOURCE_JP[src] || SOURCE_JP.carrier;
-  }
-
-  function patchNames(keys, selfLabel) {
-    return STATUS_ORDER.filter((k) => keys.includes(k)).map((k) => (k === 'selfFall' ? selfLabel : PATCH_JP[k])).join('・');
-  }
-
-  function updateLiveStatus() {
-    if (!liveStatusEl) return;
-    const onFx = FX_ORDER.filter((k) => state[k]);
-    const onMaps = PATCH_ORDER.filter((k) => state.ef.maps[k]);
-    let text;
-    if (state.ef.mode === 'fb') {
-      text = onMaps.length
-        ? 'FXの戻り(再帰) → ' + patchNames(onMaps, '余韻') + ' を自動で動かしています'
-        : 'FXの戻り(再帰) がON。動かす先を選ぶと自動で動かします';
-    } else if (onMaps.length) {
-      text = sourceJp(state.ef.source) + ' → ' + patchNames(onMaps, '余韻') + ' を自動で動かしています';
-    } else if (onFx.length) {
-      text = '実行中：' + onFx.map((k) => FX_JP[k]).join('・') + '（固定で適用中）';
-    } else {
-      text = 'すべてOFF。上のプリセットか下のスイッチを押して試せます';
-    }
-    if (liveStatusEl.textContent !== text) liveStatusEl.textContent = text;
+  function cvDestNames() {
+    return CV_DEST_ORDER.filter((k) => state.ef.maps[k]).map((k) => CV_NAME[k]);
   }
 
   function activePresetId() {
@@ -1545,7 +1532,7 @@
         }
       }
       if (match) {
-        for (const k of PATCH_ORDER) {
+        for (const k of ALL_MAP_KEYS) {
           if (!!state.ef.maps[k] !== p.maps.includes(k)) {
             match = false;
             break;
@@ -1558,16 +1545,17 @@
   }
 
   function applyPreset(id) {
-    const preset = PRESETS.find((p) => p.id === id);
+    const preset = PRESETS.find((p) => p.id === (PRESET_ALIAS[id] || id));
     if (!preset) return;
-    PATCH_ORDER.forEach((k) => {
+    state.bypass = false;
+    ALL_MAP_KEYS.forEach((k) => {
       state.ef.maps[k] = false;
     });
-    Object.keys(FX_ATTR).forEach((k) => {
+    FX_ORDER.forEach((k) => {
       setFx(k, preset.fx.includes(k), true);
     });
-    PATCH_ORDER.forEach((k) => {
-      state.ef.maps[k] = preset.maps.includes(k);
+    preset.maps.forEach((k) => {
+      state.ef.maps[k] = true;
     });
     state.ef.source = preset.source;
     state.ef.mode = preset.mode;
@@ -1581,10 +1569,11 @@
   }
 
   function allOff() {
-    Object.keys(FX_ATTR).forEach((k) => {
+    state.bypass = false;
+    FX_ORDER.forEach((k) => {
       setFx(k, false, true);
     });
-    PATCH_ORDER.forEach((k) => {
+    ALL_MAP_KEYS.forEach((k) => {
       state.ef.maps[k] = false;
     });
     state.ef.mode = 'ff';
@@ -1595,80 +1584,54 @@
     syncUi();
   }
 
+  function setBypass(on) {
+    if (!on) {
+      state.bypass = false;
+      syncUi();
+      return;
+    }
+    state.bypass = true;
+    FX_ORDER.forEach((k) => {
+      setFx(k, false, true);
+    });
+    ALL_MAP_KEYS.forEach((k) => {
+      state.ef.maps[k] = false;
+    });
+    state.ef.mode = 'ff';
+    hideBouncy();
+    saveEf();
+    applyEfMaps();
+    ef.dirty = true;
+    updateLoop();
+    syncUi();
+  }
+
   function setMap(key, on) {
     if (!(key in state.ef.maps)) return;
     state.ef.maps[key] = !!on;
-    if (state.ef.maps[key] && key !== 'selfFall' && !state[key]) {
-      setFx(key, true, true);
+    if (state.ef.maps[key]) {
+      state.bypass = false;
+      if (key !== 'selfFall' && !state[key]) {
+        setFx(key, true, true);
+      }
     }
     saveEf();
     handleMapChange(key);
   }
 
-  function makeFxRow(key, name, desc) {
-    const btn = makeEl('button', 'cb-switch');
-    btn.type = 'button';
-    btn.setAttribute('data-cb-switch', key);
-    btn.setAttribute('aria-pressed', 'false');
-    btn.setAttribute('aria-label', name + '：' + desc);
-    btn.title = name + '：' + desc;
-    const ind = makeEl('span', 'cb-switch-ind');
-    ind.setAttribute('aria-hidden', 'true');
-    const textWrap = makeEl('span', 'cb-switch-text');
-    textWrap.appendChild(makeEl('span', 'cb-switch-name', name));
-    textWrap.appendChild(makeEl('span', 'cb-switch-hint', desc));
-    const link = makeEl('span', 'cb-switch-link', '連動');
-    link.hidden = true;
-    const value = makeEl('span', 'cb-switch-state', 'OFF');
-    btn.appendChild(ind);
-    btn.appendChild(textWrap);
-    btn.appendChild(link);
-    btn.appendChild(value);
-    btn.addEventListener('click', () => setFx(key, !state[key], true));
-    controls[key] = { btn, value, link };
-    return btn;
-  }
-
-  function makeRange(key, label, value, ends) {
-    const row = makeEl('div', 'cb-range-row');
-    row.setAttribute('data-range-row', key);
-    const lab = makeEl('span', 'cb-range-label');
-    lab.appendChild(makeEl('span', '', label));
-    if (ends) lab.appendChild(makeEl('span', 'cb-range-ends', ends));
-    const input = document.createElement('input');
-    input.type = 'range';
-    input.className = 'cb-range';
-    input.min = '0';
-    input.max = '100';
-    input.step = '1';
-    input.setAttribute('data-cb-range', key);
-    const aria = ends ? label + '（' + ends + '）' : label;
-    input.setAttribute('aria-label', aria);
-    input.title = aria;
-    input.value = String(Math.round(value * 100));
-    const out = makeEl('span', 'cb-range-value', String(Math.round(value * 100)));
-    row.appendChild(lab);
-    row.appendChild(input);
-    row.appendChild(out);
-    rangeInputs[key] = input;
-    rangeOuts[key] = out;
-    return row;
-  }
-
-  function makeChip(key, label, ariaLabel) {
-    const btn = makeEl('button', 'cb-chip');
-    btn.type = 'button';
-    btn.setAttribute('data-cb-map', key);
-    btn.setAttribute('aria-pressed', 'false');
-    btn.setAttribute('aria-label', ariaLabel);
-    btn.title = ariaLabel;
-    const mark = makeEl('span', 'cb-chip-mark');
-    mark.setAttribute('aria-hidden', 'true');
-    btn.appendChild(mark);
-    btn.appendChild(document.createTextNode('→ ' + label));
-    btn.addEventListener('click', () => setMap(key, !state.ef.maps[key]));
-    mapChips[key] = btn;
-    return btn;
+  function toggleCvJack(key) {
+    if (!(key in state.ef.maps)) return;
+    if (state.ef.maps[key]) {
+      setMap(key, false);
+      return;
+    }
+    state.bypass = false;
+    state.ef.maps[key] = true;
+    if (!state[key]) {
+      setFx(key, true, true);
+    }
+    saveEf();
+    handleMapChange(key);
   }
 
   function makeSegButton(attr, value, label, title, store) {
@@ -1682,43 +1645,32 @@
     return btn;
   }
 
-  function makeTab(id, label) {
-    const btn = makeEl('button', 'cb-tab');
-    btn.type = 'button';
-    btn.id = 'crapbox-tab-' + id;
-    btn.setAttribute('role', 'tab');
-    btn.setAttribute('data-cb-tab', id);
-    btn.setAttribute('aria-controls', 'crapbox-panel-' + id);
-    btn.appendChild(document.createTextNode(label));
-    const count = makeEl('span', 'cb-tab-count', '0');
-    count.setAttribute('aria-hidden', 'true');
-    btn.appendChild(count);
-    btn.addEventListener('click', () => setTab(id));
-    btn.addEventListener('keydown', (ev) => {
-      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
-      ev.preventDefault();
-      const order = ['fx', 'ef'];
-      const idx = order.indexOf(state.tab);
-      const nextIdx = (idx + (ev.key === 'ArrowRight' ? 1 : 1)) % order.length;
-      setTab(order[nextIdx]);
-      const next = tabBtns[order[nextIdx]];
-      if (next) next.focus();
-    });
-    tabBtns[id] = btn;
-    tabCounts[id] = count;
-    return btn;
+  function makeFaderInput(key, aria, value) {
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.className = 'cb-range';
+    input.min = '0';
+    input.max = '100';
+    input.step = '1';
+    input.setAttribute('data-cb-range', key);
+    input.setAttribute('aria-label', aria);
+    input.title = aria;
+    input.value = String(Math.round(value * 100));
+    rangeInputs[key] = input;
+    return input;
   }
 
-  function buildEfStep(num, title) {
-    const sec = makeEl('section', 'cb-ef-step');
-    const head = makeEl('div', 'cb-ef-step-head');
-    const numEl = makeEl('span', 'cb-ef-step-num', String(num));
-    numEl.setAttribute('aria-hidden', 'true');
-    const heading = makeEl('h4', 'cb-section-label', title);
-    head.appendChild(numEl);
-    head.appendChild(heading);
-    sec.appendChild(head);
-    return sec;
+  function makeFader(key, label, value) {
+    const col = makeEl('div', 'cb-fader');
+    col.setAttribute('data-range-row', key);
+    const top = makeEl('div', 'cb-fader-top');
+    top.appendChild(makeEl('span', 'cb-fader-label', label));
+    const out = makeEl('span', 'cb-fader-val', String(Math.round(value * 100)));
+    top.appendChild(out);
+    col.appendChild(top);
+    col.appendChild(makeFaderInput(key, label + ' エンベロープ', value));
+    rangeOuts[key] = out;
+    return col;
   }
 
   function updateClock() {
@@ -1729,31 +1681,39 @@
     clockEl.textContent = hh + ':' + mm;
   }
 
-  function setTab(tab) {
-    const next = tab === 'ef' ? 'ef' : 'fx';
-    state.tab = next;
-    syncUi();
-    if (state.open) {
-      ef.dirty = true;
-      drawScope();
-    }
-  }
-
   function syncUi() {
     if (!toggleBtn) return;
     const isFors = state.theme === 'fors';
     controls.theme.btn.setAttribute('aria-pressed', isFors ? 'true' : 'false');
-    controls.theme.value.textContent = isFors ? 'ON' : 'OFF';
 
     FX_ORDER.forEach((key) => {
       const c = controls[key];
       if (!c) return;
       const on = !!state[key];
-      const linked = !!(on && state.ef.maps[key]);
       c.btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      c.value.textContent = on ? 'ON' : 'OFF';
-      if (c.link) c.link.hidden = !linked;
+      const pm = pedalMeters[key];
+      if (pm) {
+        const active = on && !!state.ef.maps[key];
+        pm.row.setAttribute('data-cv-active', active ? '1' : '0');
+        if (!active && meterState[key] !== 0) {
+          meterState[key] = 0;
+          pm.fill.style.width = '0%';
+        }
+      }
     });
+
+    CV_KEYS.forEach((k) => {
+      if (cvBtns[k]) cvBtns[k].setAttribute('aria-pressed', state.ef.maps[k] ? 'true' : 'false');
+    });
+    if (selfBtn) selfBtn.setAttribute('aria-pressed', state.ef.maps.selfFall ? 'true' : 'false');
+
+    const dests = cvDestNames();
+    if (cvOutEl) {
+      const txt = dests.length ? dests.join(' · ') : 'UNPATCHED';
+      if (cvOutEl.textContent !== txt) cvOutEl.textContent = txt;
+      cvOutEl.title = txt;
+      cvOutEl.setAttribute('data-empty', dests.length ? '0' : '1');
+    }
 
     const activePreset = activePresetId();
     Object.keys(presetBtns).forEach((id) => {
@@ -1765,50 +1725,32 @@
     });
 
     const fbOn = state.ef.mode === 'fb';
-    if (fbToggleBtn) fbToggleBtn.setAttribute('aria-pressed', fbOn ? 'true' : 'false');
-    if (fbToggleState) fbToggleState.textContent = fbOn ? 'ON' : 'OFF';
+    if (modeBtn) {
+      modeBtn.setAttribute('aria-pressed', fbOn ? 'true' : 'false');
+      modeBtn.setAttribute('data-mode', fbOn ? 'fb' : 'ff');
+    }
 
     ['rise', 'fall', 'fb'].forEach((key) => {
       const v = Math.round(state.ef[key] * 100);
       if (rangeInputs[key]) rangeInputs[key].value = String(v);
       if (rangeOuts[key]) rangeOuts[key].textContent = String(v);
     });
-    if (fbRow) fbRow.hidden = !fbOn;
+    if (fbRow) fbRow.setAttribute('data-disabled', fbOn ? 'false' : 'true');
     if (fbInput) fbInput.disabled = !fbOn;
 
-    Object.keys(mapChips).forEach((k) => {
-      mapChips[k].setAttribute('aria-pressed', state.ef.maps[k] ? 'true' : 'false');
-    });
+    if (bypassBtn) bypassBtn.setAttribute('aria-pressed', state.bypass ? 'true' : 'false');
 
-    const order = ['fx', 'ef'];
-    order.forEach((id) => {
-      const selected = state.tab === id;
-      tabBtns[id].setAttribute('aria-selected', selected ? 'true' : 'false');
-      tabBtns[id].tabIndex = selected ? 0 : -1;
-      tabPanels[id].hidden = !selected;
-    });
-
-    const counts = {
-      fx: FX_ORDER.filter((k) => state[k]).length,
-      ef: PATCH_ORDER.filter((k) => state.ef.maps[k]).length,
-    };
-    order.forEach((id) => {
-      tabCounts[id].textContent = String(counts[id]);
-      tabCounts[id].classList.toggle('is-on', counts[id] > 0);
-    });
-
-    if (scopeMeta) {
-      scopeMeta.textContent = sourceJp(state.ef.source) + (fbOn ? '·再帰' : '');
-    }
-    updateLiveStatus();
-
+    const anyOn = FX_ORDER.some((k) => state[k]) || !!state.ef.maps.selfFall;
+    if (toggleLed) toggleLed.classList.toggle('is-on', anyOn);
+    toggleBtn.setAttribute('data-any-on', anyOn ? '1' : '0');
     toggleBtn.setAttribute('aria-expanded', state.open ? 'true' : 'false');
-    toggleBtn.setAttribute('aria-label', state.open ? 'TOY FX ドックを閉じる' : 'TOY FX ドックを開く');
-    caretEl.textContent = state.open ? '−' : '＋';
+    toggleBtn.setAttribute('aria-label', state.open ? 'FX RACK を閉じる' : 'FX RACK を開く');
+    caretEl.textContent = state.open ? '−' : '+';
     if (panelEl) panelEl.hidden = !state.open;
 
     jumpBtn.disabled = state.jumping;
     jumpBtn.setAttribute('aria-busy', state.jumping ? 'true' : 'false');
+    updateEfReadout();
   }
 
   function setOpen(open) {
@@ -1832,24 +1774,24 @@
     dock = makeEl('div', '');
     dock.id = 'crapbox-toy-dock';
     dock.setAttribute('role', 'region');
-    dock.setAttribute('aria-label', 'TOY FX ミニラック');
+    dock.setAttribute('aria-label', 'FX RACK');
 
     toggleBtn = makeEl('button', 'cb-dock-toggle');
     toggleBtn.type = 'button';
     toggleBtn.setAttribute('aria-controls', 'crapbox-toy-panel');
     toggleBtn.setAttribute('aria-expanded', 'false');
-    const led = makeEl('span', 'cb-dock-led');
-    led.setAttribute('aria-hidden', 'true');
-    const title = makeEl('span', 'cb-dock-title', 'TOY FX');
+    toggleLed = makeEl('span', 'cb-dock-led');
+    toggleLed.setAttribute('aria-hidden', 'true');
+    const title = makeEl('span', 'cb-dock-title', 'FX RACK');
     const efMini = makeEl('span', 'cb-dock-ef');
     efMini.setAttribute('aria-hidden', 'true');
     efMiniFill = makeEl('span', 'cb-dock-ef-fill');
     efMini.appendChild(efMiniFill);
     clockEl = makeEl('span', 'cb-dock-clock', '--:--');
     clockEl.setAttribute('aria-label', '現在時刻');
-    caretEl = makeEl('span', 'cb-dock-caret', '＋');
+    caretEl = makeEl('span', 'cb-dock-caret', '+');
     caretEl.setAttribute('aria-hidden', 'true');
-    toggleBtn.appendChild(led);
+    toggleBtn.appendChild(toggleLed);
     toggleBtn.appendChild(title);
     toggleBtn.appendChild(efMini);
     toggleBtn.appendChild(clockEl);
@@ -1860,12 +1802,19 @@
     panelEl.id = 'crapbox-toy-panel';
     panelEl.hidden = true;
 
-    /* 上部：歩く人チャーム＋FORS盤＋引き返す */
-    const rackTop = makeEl('div', 'cb-rack-top');
+    const skiff = makeEl('div', 'cb-skiff');
+    ['tl', 'tr', 'bl', 'br'].forEach((pos) => {
+      const screw = makeEl('span', 'cb-screw cb-screw-' + pos, '⊕');
+      screw.setAttribute('aria-hidden', 'true');
+      skiff.appendChild(screw);
+    });
+
+    /* スキッフトップバー：歩行チャーム＋FORS＋HIKIKAESU＋BYPASS */
+    const top = makeEl('div', 'cb-skiff-top');
     charmBtn = makeEl('button', 'cb-charm');
     charmBtn.type = 'button';
-    charmBtn.setAttribute('aria-label', '1-bit の歩く人。反応レベルで歩速が変わり、クリックで逆走');
-    charmBtn.title = 'クリックで逆走（反応レベルで歩速変化）';
+    charmBtn.setAttribute('aria-label', '1-bit 歩行チャーム（クリックで逆走）');
+    charmBtn.title = '歩行チャーム：クリックで逆走（ENV 値で歩速変化）';
     walkCanvas = document.createElement('canvas');
     walkCanvas.width = WALK_W;
     walkCanvas.height = WALK_H;
@@ -1874,136 +1823,95 @@
     charmBtn.appendChild(walkCanvas);
     charmBtn.addEventListener('click', () => reverseCharm());
 
-    const topBtns = makeEl('div', 'cb-rack-top-btns');
-    const themeBtn = makeEl('button', 'cb-mini');
+    const themeBtn = makeEl('button', 'cb-tgl cb-fors');
     themeBtn.type = 'button';
     themeBtn.setAttribute('data-cb-switch', 'theme');
     themeBtn.setAttribute('aria-pressed', 'false');
-    themeBtn.setAttribute('aria-label', 'FORS盤に切り替える（マスタード盤 ⇄ FORS盤）');
-    themeBtn.title = 'FORS盤に切り替える（マスタード盤 ⇄ FORS盤）';
-    themeBtn.appendChild(document.createTextNode('FORS盤'));
-    const themeState = makeEl('span', 'cb-mini-state', 'OFF');
-    themeBtn.appendChild(themeState);
-    controls.theme = { btn: themeBtn, value: themeState };
+    themeBtn.setAttribute('aria-label', 'FORS 盤へ切替');
+    themeBtn.title = 'FORS 盤（マスタード盤 ⇄ アルミ灰盤）';
+    const themeLed = makeEl('span', 'cb-tgl-led');
+    themeLed.setAttribute('aria-hidden', 'true');
+    themeBtn.appendChild(themeLed);
+    themeBtn.appendChild(document.createTextNode('FORS'));
+    controls.theme = { btn: themeBtn };
     themeBtn.addEventListener('click', () => setTheme(state.theme === 'fors' ? 'manila' : 'fors', true));
 
-    jumpBtn = makeEl('button', 'cb-mini cb-jump');
+    jumpBtn = makeEl('button', 'cb-tgl cb-jump', 'HIKIKAESU');
     jumpBtn.type = 'button';
-    jumpBtn.setAttribute('aria-label', '引き返す：ランダムなページへ移動');
-    jumpBtn.title = '引き返す：ランダムなページへ移動';
-    jumpBtn.appendChild(document.createTextNode('引き返す'));
-    const jumpArrow = makeEl('span', 'cb-jump-arrow', '↺');
-    jumpArrow.setAttribute('aria-hidden', 'true');
-    jumpBtn.appendChild(jumpArrow);
+    jumpBtn.setAttribute('aria-label', 'HIKIKAESU：ランダムなページへ跳躍');
+    jumpBtn.title = 'HIKIKAESU：実ページへランダム跳躍';
     jumpBtn.addEventListener('click', () => {
       jump();
     });
 
-    topBtns.appendChild(themeBtn);
-    topBtns.appendChild(jumpBtn);
-    rackTop.appendChild(charmBtn);
-    rackTop.appendChild(topBtns);
-    panelEl.appendChild(rackTop);
+    bypassBtn = makeEl('button', 'cb-bypass', 'BYPASS');
+    bypassBtn.type = 'button';
+    bypassBtn.setAttribute('data-cb-bypass', '1');
+    bypassBtn.setAttribute('aria-pressed', 'false');
+    bypassBtn.setAttribute('aria-label', 'BYPASS：全 FX・CV パッチ・FB を一括バイパス');
+    bypassBtn.title = 'BYPASS：全 FX・CV パッチ・FB を一括バイパス';
+    bypassBtn.addEventListener('click', () => {
+      if (state.bypass) setBypass(false);
+      else setBypass(true);
+    });
 
-    /* 1クリックお試しプリセット */
-    const presets = makeEl('div', 'cb-presets');
-    presets.setAttribute('role', 'group');
-    presets.setAttribute('aria-label', '1クリックお試しプリセット');
+    top.appendChild(charmBtn);
+    top.appendChild(themeBtn);
+    top.appendChild(jumpBtn);
+    top.appendChild(bypassBtn);
+    skiff.appendChild(top);
+
+    /* PATCH：1クリック・プリセット4連 */
+    const patch = makeEl('section', 'cb-patch');
+    patch.setAttribute('aria-label', 'PATCH');
+    const patchHead = makeEl('div', 'cb-row-head');
+    patchHead.appendChild(makeEl('span', 'cb-row-title', 'PATCH'));
+    patchHead.appendChild(makeEl('span', 'cb-row-sub', 'BANK 01–04'));
+    patch.appendChild(patchHead);
+    const banks = makeEl('div', 'cb-banks');
+    banks.setAttribute('role', 'group');
+    banks.setAttribute('aria-label', 'PATCH プリセット');
     PRESETS.forEach((p) => {
-      const b = makeEl('button', 'cb-preset', p.label);
+      const b = makeEl('button', 'cb-bank', p.label);
       b.type = 'button';
       b.setAttribute('data-cb-preset', p.id);
       b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('aria-label', p.label + ' パッチ');
+      b.title = p.label + '：' + SOURCE_LABEL[p.source] + ' → ' + p.fx.map((k) => k.toUpperCase()).join(' + ');
       b.addEventListener('click', () => applyPreset(p.id));
       presetBtns[p.id] = b;
-      presets.appendChild(b);
+      banks.appendChild(b);
     });
-    const allOffBtn = makeEl('button', 'cb-preset cb-preset-all', '全部OFF');
-    allOffBtn.type = 'button';
-    allOffBtn.setAttribute('data-cb-preset', 'off');
-    allOffBtn.setAttribute('aria-label', 'すべてのFXと連動をOFFにする');
-    allOffBtn.addEventListener('click', () => allOff());
-    presets.appendChild(allOffBtn);
-    panelEl.appendChild(presets);
+    patch.appendChild(banks);
+    skiff.appendChild(patch);
 
-    /* オシロスコープ＋ライブステータス（常時表示） */
-    const scopeBox = makeEl('div', 'cb-scope');
-    const scopeHead = makeEl('div', 'cb-scope-head');
-    scopeEf = makeEl('span', 'cb-scope-ef', '反応レベル 0.00');
-    scopeMeta = makeEl('span', 'cb-scope-meta', '文章の濃さ');
-    scopeHead.appendChild(scopeEf);
-    scopeHead.appendChild(scopeMeta);
+    /* MOD // ENV FOLLOWER */
+    const mod = makeEl('section', 'cb-mod');
+    mod.setAttribute('aria-label', 'MOD // ENV FOLLOWER');
+    const modHead = makeEl('div', 'cb-mod-head');
+    modHead.appendChild(makeEl('span', 'cb-mod-title', 'MOD // ENV FOLLOWER'));
+    scopeEf = makeEl('span', 'cb-mod-out', 'OUT 0.00');
+    modHead.appendChild(scopeEf);
+    mod.appendChild(modHead);
+
     scopeCanvas = document.createElement('canvas');
     scopeCanvas.className = 'cb-scope-canvas';
     scopeCanvas.id = 'crapbox-ef-scope';
-    scopeCanvas.width = 220;
-    scopeCanvas.height = 44;
+    scopeCanvas.width = 288;
+    scopeCanvas.height = 38;
     scopeCanvas.setAttribute('role', 'img');
-    scopeCanvas.setAttribute('aria-label', '反応レベルの 1-bit オシロスコープ');
-    scopeBox.appendChild(scopeHead);
-    scopeBox.appendChild(scopeCanvas);
-    panelEl.appendChild(scopeBox);
+    scopeCanvas.setAttribute('aria-label', 'CV OUT の 1-bit オシロスコープ');
+    mod.appendChild(scopeCanvas);
 
-    liveStatusEl = makeEl('p', 'cb-live-status', '');
-    liveStatusEl.id = 'crapbox-live-status';
-    liveStatusEl.setAttribute('role', 'status');
-    liveStatusEl.setAttribute('aria-live', 'polite');
-    panelEl.appendChild(liveStatusEl);
-
-    /* 2タブ：FX / 連動 (EF) */
-    const tabs = makeEl('div', 'cb-tabs');
-    tabs.setAttribute('role', 'tablist');
-    tabs.setAttribute('aria-label', 'TOY FX セクション切替');
-    tabs.appendChild(makeTab('fx', 'FX'));
-    tabs.appendChild(makeTab('ef', '連動 (EF)'));
-    panelEl.appendChild(tabs);
-
-    /* FX パネル（7つのFXを2グループで一覧） */
-    const fxPanel = makeEl('div', 'cb-tabpanel');
-    fxPanel.id = 'crapbox-panel-fx';
-    fxPanel.setAttribute('role', 'tabpanel');
-    fxPanel.setAttribute('data-cb-panel', 'fx');
-    fxPanel.setAttribute('aria-labelledby', 'crapbox-tab-fx');
-    fxPanel.appendChild(makeEl('p', 'cb-section-label', '見た目・執筆'));
-    const fxGroupA = makeEl('div', 'cb-fx-group');
-    [
-      ['kasure', '掠れ', '文字が白く掠れる'],
-      ['yore', '揺れ', '枠と文字がうねる'],
-      ['foldback', '反転', '濃い行を黒反転'],
-      ['ott', '執筆圧', '階層圧縮＋打鍵反応'],
-    ].forEach(([key, name, desc]) => {
-      fxGroupA.appendChild(makeFxRow(key, name, desc));
-    });
-    fxPanel.appendChild(fxGroupA);
-    fxPanel.appendChild(makeEl('p', 'cb-section-label', 'リンク・探索'));
-    const fxGroupB = makeEl('div', 'cb-fx-group');
-    [
-      ['bouncy', '覗き見', 'ホバーでリンク先表示'],
-      ['echo', '残像', '前ページを右上に残す'],
-      ['gate', '間引き', '関連カードを畳む'],
-    ].forEach(([key, name, desc]) => {
-      fxGroupB.appendChild(makeFxRow(key, name, desc));
-    });
-    fxPanel.appendChild(fxGroupB);
-    panelEl.appendChild(fxPanel);
-    tabPanels.fx = fxPanel;
-
-    /* 連動 (EF) パネル：1 → 2 → 3 の配線図 */
-    const efPanel = makeEl('div', 'cb-tabpanel');
-    efPanel.id = 'crapbox-panel-ef';
-    efPanel.setAttribute('role', 'tabpanel');
-    efPanel.setAttribute('data-cb-panel', 'ef');
-    efPanel.setAttribute('aria-labelledby', 'crapbox-tab-ef');
-    const flow = makeEl('div', 'cb-ef-flow');
-
-    const step1 = buildEfStep(1, '何に反応させるか');
+    const srcRow = makeEl('div', 'cb-src-row');
+    srcRow.appendChild(makeEl('span', 'cb-mini-label', 'SRC'));
     const srcSeg = makeEl('div', 'cb-seg');
     srcSeg.setAttribute('role', 'group');
-    srcSeg.setAttribute('aria-label', '何に反応させるか');
+    srcSeg.setAttribute('aria-label', 'SRC');
     [
-      ['carrier', '文章の濃さ', '文章の濃さ：見えている文章の密度・リンク・字下げに反応'],
-      ['typing', '操作の勢い', '操作の勢い：打鍵・スクロール・マウス移動に反応'],
-      ['postfx', 'FXの戻り', 'FXの戻り：適用中のFX出力を戻して反応'],
+      ['carrier', 'CARRIER', 'CARRIER：視界テキストの密度'],
+      ['typing', 'TRIG', 'TRIG：打鍵・スクロール'],
+      ['postfx', 'POST', 'POST：FX 後の出力'],
     ].forEach(([key, label, title]) => {
       const b = makeSegButton('data-cb-source', key, label, title, sourceBtns);
       b.addEventListener('click', () => {
@@ -2014,72 +1922,148 @@
       });
       srcSeg.appendChild(b);
     });
-    step1.appendChild(srcSeg);
-    flow.appendChild(step1);
+    srcRow.appendChild(srcSeg);
+    mod.appendChild(srcRow);
 
-    const step2 = buildEfStep(2, '動きのクセ');
-    step2.appendChild(makeRange('rise', '立ち上がり', state.ef.rise, '速い〜遅い'));
-    step2.appendChild(makeRange('fall', '余韻', state.ef.fall, '短い〜長い'));
+    const faders = makeEl('div', 'cb-faders');
+    faders.setAttribute('role', 'group');
+    faders.setAttribute('aria-label', 'ENV');
+    faders.appendChild(makeFader('rise', 'RISE', state.ef.rise));
+    faders.appendChild(makeFader('fall', 'FALL', state.ef.fall));
 
-    fbToggleBtn = makeEl('button', 'cb-fb-toggle');
-    fbToggleBtn.type = 'button';
-    fbToggleBtn.setAttribute('aria-pressed', 'false');
-    fbToggleBtn.setAttribute('aria-label', '再帰ループ（FB）：出力を戻して自動で揺らし続ける');
-    fbToggleBtn.title = '再帰ループ（FB）：出力を戻して自動で揺らし続ける';
-    const fbInd = makeEl('span', 'cb-switch-ind');
-    fbInd.setAttribute('aria-hidden', 'true');
-    const fbText = makeEl('span', 'cb-switch-text');
-    fbText.appendChild(makeEl('span', 'cb-switch-name', '再帰ループ（FB）'));
-    fbToggleState = makeEl('span', 'cb-switch-state', 'OFF');
-    fbToggleBtn.appendChild(fbInd);
-    fbToggleBtn.appendChild(fbText);
-    fbToggleBtn.appendChild(fbToggleState);
-    fbToggleBtn.addEventListener('click', () => {
+    fbRow = makeEl('div', 'cb-fader');
+    fbRow.setAttribute('data-range-row', 'fb');
+    const fbTop = makeEl('div', 'cb-fader-top');
+    fbTop.appendChild(makeEl('span', 'cb-fader-label', 'FB'));
+    modeBtn = makeEl('button', 'cb-mode-btn', 'FF/FB');
+    modeBtn.type = 'button';
+    modeBtn.setAttribute('data-cb-mode', '1');
+    modeBtn.setAttribute('aria-pressed', 'false');
+    modeBtn.setAttribute('aria-label', 'FF / FB トグル：FB で OUT を FALL へ再帰');
+    modeBtn.title = 'FF / FB トグル：FB で OUT を FALL へ再帰';
+    modeBtn.addEventListener('click', () => {
       state.ef.mode = state.ef.mode === 'fb' ? 'ff' : 'fb';
       saveEf();
       ef.dirty = true;
       updateLoop();
       syncUi();
     });
-    step2.appendChild(fbToggleBtn);
+    fbTop.appendChild(modeBtn);
+    const fbOut = makeEl('span', 'cb-fader-val', String(Math.round(state.ef.fb * 100)));
+    fbTop.appendChild(fbOut);
+    fbRow.appendChild(fbTop);
+    fbInput = makeFaderInput('fb', 'FB フィードバック量', state.ef.fb);
+    fbRow.appendChild(fbInput);
+    rangeOuts.fb = fbOut;
+    faders.appendChild(fbRow);
+    mod.appendChild(faders);
 
-    fbRow = makeRange('fb', '戻し量', state.ef.fb);
-    fbInput = rangeInputs.fb;
-    step2.appendChild(fbRow);
-    flow.appendChild(step2);
-
-    const step3 = buildEfStep(3, 'どれを動かすか');
-    const chips = makeEl('div', 'cb-chips');
-    chips.setAttribute('role', 'group');
-    chips.setAttribute('aria-label', 'どれを動かすか（複数ON可）');
-    [
-      ['kasure', '掠れ', '→ 掠れ：反応に合わせて文字の掠れ方を動かす'],
-      ['yore', '揺れ', '→ 揺れ：反応に合わせて枠と文字の揺れを動かす'],
-      ['foldback', '反転', '→ 反転：反応に合わせて黒反転する行を増減させる'],
-      ['ott', '執筆圧', '→ 執筆圧：反応に合わせて階層圧縮の強さを動かす'],
-      ['bouncy', '覗き見', '→ 覗き見：反応に合わせて付箋の出やすさと速さを動かす'],
-      ['selfFall', '余韻自身', '→ 余韻自身：反応が高いほど余韻のブレーキを伸ばす'],
-    ].forEach(([key, label, aria]) => {
-      chips.appendChild(makeChip(key, label, aria));
+    const cvRow = makeEl('div', 'cb-cv-row');
+    const cvOut = makeEl('div', 'cb-cv-out');
+    cvOut.appendChild(makeEl('span', 'cb-cv-label', 'CV OUT ──▶'));
+    cvOutEl = makeEl('span', 'cb-cv-dest', 'UNPATCHED');
+    cvOutEl.setAttribute('data-empty', '1');
+    cvOut.appendChild(cvOutEl);
+    selfBtn = makeEl('button', 'cb-self-btn');
+    selfBtn.type = 'button';
+    selfBtn.setAttribute('data-cb-self', '1');
+    selfBtn.setAttribute('aria-pressed', 'false');
+    selfBtn.setAttribute('aria-label', 'SELF：OUT を自身の FALL へ再帰パッチ');
+    selfBtn.title = 'SELF：OUT を自身の FALL へ再帰パッチ';
+    const selfLed = makeEl('span', 'cb-led');
+    selfLed.setAttribute('aria-hidden', 'true');
+    selfBtn.appendChild(selfLed);
+    selfBtn.appendChild(makeEl('span', '', '◎ SELF'));
+    selfBtn.addEventListener('click', () => {
+      setMap('selfFall', !state.ef.maps.selfFall);
     });
-    step3.appendChild(chips);
-    flow.appendChild(step3);
+    cvRow.appendChild(cvOut);
+    cvRow.appendChild(selfBtn);
+    mod.appendChild(cvRow);
+    skiff.appendChild(mod);
 
-    efPanel.appendChild(flow);
-    panelEl.appendChild(efPanel);
-    tabPanels.ef = efPanel;
+    /* FX CHAIN：MIDI FX (3) → AUDIO FX (4) の縦列ペダルボード */
+    const chain = makeEl('section', 'cb-chain');
+    chain.setAttribute('aria-label', 'FX CHAIN');
+    const chainHead = makeEl('div', 'cb-chain-head');
+    chainHead.appendChild(makeEl('span', 'cb-chain-title', 'FX CHAIN'));
+    chainHead.appendChild(makeEl('span', 'cb-chain-path', 'MIDI → AUDIO'));
+    chain.appendChild(chainHead);
+
+    const addGroup = (label, defs) => {
+      chain.appendChild(makeEl('div', 'cb-chain-sec', label));
+      const group = makeEl('div', 'cb-chain-group');
+      defs.forEach(([key, name, tag, hasCv]) => {
+        const row = makeEl('div', 'cb-pedal');
+        row.setAttribute('data-cb-pedal', key);
+        const sw = makeEl('button', 'cb-pedal-sw');
+        sw.type = 'button';
+        sw.setAttribute('data-cb-switch', key);
+        sw.setAttribute('aria-pressed', 'false');
+        sw.setAttribute('aria-label', name + ' / ' + tag + ' ペダル ON/OFF');
+        sw.title = name + ' / ' + tag;
+        const ledEl = makeEl('span', 'cb-pedal-led');
+        ledEl.setAttribute('aria-hidden', 'true');
+        sw.appendChild(ledEl);
+        sw.appendChild(makeEl('span', 'cb-pedal-name', name));
+        sw.appendChild(makeEl('span', 'cb-pedal-tag', tag));
+        const meter = makeEl('span', 'cb-pedal-meter');
+        meter.setAttribute('aria-hidden', 'true');
+        const fill = makeEl('span', 'cb-pedal-meter-fill');
+        meter.appendChild(fill);
+        sw.appendChild(meter);
+        sw.addEventListener('click', () => {
+          state.bypass = false;
+          setFx(key, !state[key], true);
+        });
+        row.appendChild(sw);
+        if (hasCv) {
+          const jack = makeEl('button', 'cb-jack');
+          jack.type = 'button';
+          jack.setAttribute('data-cb-cv', key);
+          jack.setAttribute('aria-pressed', 'false');
+          jack.setAttribute('aria-label', name + ' CV IN ジャック');
+          jack.title = 'CV IN ── ' + name + '（クリックでパッチ／解除）';
+          const glyph = makeEl('span', 'cb-jack-glyph', '◎');
+          glyph.setAttribute('aria-hidden', 'true');
+          jack.appendChild(glyph);
+          jack.appendChild(makeEl('span', 'cb-jack-txt', 'CV'));
+          jack.addEventListener('click', () => toggleCvJack(key));
+          row.appendChild(jack);
+          cvBtns[key] = jack;
+        } else {
+          const tap = makeEl('span', 'cb-tap', '3-TAP');
+          tap.setAttribute('aria-hidden', 'true');
+          row.appendChild(tap);
+        }
+        pedalMeters[key] = { row, fill };
+        controls[key] = { btn: sw };
+        group.appendChild(row);
+      });
+      chain.appendChild(group);
+    };
+    addGroup('MIDI FX (3)', [
+      ['bouncy', 'BOUNCE', '1-HOP', true],
+      ['echo', 'ECHO', 'DELAY', false],
+      ['gate', 'GATE', 'THRESH', true],
+    ]);
+    addGroup('AUDIO FX (4)', [
+      ['kasure', 'KASURE', 'CRUNCH', true],
+      ['yore', 'EROSION', 'WOBBLE', true],
+      ['foldback', 'FOLDBACK', 'INVERT', true],
+      ['ott', 'OTT', 'COMP', true],
+    ]);
+    skiff.appendChild(chain);
 
     messageEl = makeEl('p', 'cb-dock-msg', '');
     messageEl.setAttribute('role', 'status');
     messageEl.setAttribute('aria-live', 'polite');
     messageEl.hidden = true;
-    panelEl.appendChild(messageEl);
+    skiff.appendChild(messageEl);
 
-    dock.appendChild(toggleBtn);
-    dock.appendChild(panelEl);
-    document.body.appendChild(dock);
+    panelEl.appendChild(skiff);
 
-    /* イベント */
+    /* イベント（ENV フェーダー） */
     ['rise', 'fall', 'fb'].forEach((key) => {
       rangeInputs[key].addEventListener('input', () => {
         const v = Number(rangeInputs[key].value);
@@ -2101,6 +2085,10 @@
         toggleBtn.focus();
       }
     });
+
+    dock.appendChild(toggleBtn);
+    dock.appendChild(panelEl);
+    document.body.appendChild(dock);
 
     walkCtx = walkCanvas.getContext('2d');
     if (scopeCanvas) scopeCtx = scopeCanvas.getContext('2d');
@@ -2153,7 +2141,7 @@
       fall: 0.5,
       mode: 'ff',
       fb: 0.35,
-      maps: { kasure: false, yore: false, foldback: false, ott: false, bouncy: false, selfFall: false },
+      maps: { kasure: false, yore: false, foldback: false, ott: false, bouncy: false, gate: false, selfFall: false },
     };
     let saved = null;
     try {
@@ -2174,7 +2162,6 @@
       }
     }
     state.ef = next;
-    state.tab = 'fx';
   }
 
   function init() {
@@ -2220,16 +2207,20 @@
   }
 
   window.__crapboxCoreToy = {
-    version: '3.0.0',
+    version: '5.0.0',
     jump,
     applyAllDom,
     applyPreset,
     allOff,
-    setTab,
+    setBypass,
+    setTab: () => {},
     setOpen,
     setFx,
     setMap,
-    getStatus: () => (liveStatusEl ? liveStatusEl.textContent : ''),
+    getStatus: () => {
+      const dests = cvDestNames();
+      return 'OUT ' + ef.value.toFixed(2) + ' → ' + (dests.length ? dests.join(' · ') : 'UNPATCHED');
+    },
     getState: () => ({
       theme: state.theme,
       yore: state.yore,
@@ -2239,9 +2230,10 @@
       bouncy: state.bouncy,
       echo: state.echo,
       gate: state.gate,
+      bypass: state.bypass,
       open: state.open,
       jumping: state.jumping,
-      tab: state.tab,
+      maps: Object.assign({}, state.ef.maps),
     }),
     getEf: () => ({
       value: Math.round(ef.value * 1000) / 1000,
