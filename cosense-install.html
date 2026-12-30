@@ -368,7 +368,7 @@
       </div>
     </div>
 
-    <p class="note">対象は <code>https://scrapbox.io/crapbox/</code>。既存の <code>xx202import</code> と併用でき、外部オリジンの CSS・画像・フォントファイル以外の読み込みは足しません（Google Fonts・<code>data:image/svg+xml</code>・同一オリジンの <code>/api/pages/…</code> のみ使用）。UserScript は完全無音のテキストツール用 FX ラックで、<b>音（Web Audio API）は一切鳴らさず</b>、ページへも書き込まず <code>GET</code> だけで完結します。従来の黒帯で伏せる方式は廃止し、黒実線と紙色スリットの2値掠れ <code>KASURE</code> へ差し替えました。</p>
+    <p class="note">対象は <code>https://scrapbox.io/crapbox/</code>。既存の <code>xx202import</code> と併用でき、外部オリジンの CSS・画像・フォントファイル以外の読み込みは足しません（Google Fonts・<code>data:image/svg+xml</code>・同一オリジンの <code>/api/pages/…</code> のみ使用）。UserScript は完全無音のテキストツール用 FX ラックで、<b>音（Web Audio API）は一切鳴らさず</b>、ページへも書き込まず <code>GET</code> だけで完結します。開いたらまず上部の<b>お試しプリセット4種</b>（掠れ執筆 / 濃さで反転 / リンク跳ね / 再帰カオス）を1クリック。細かい調整は <b>FX</b> と <b>連動 (EF)</b> の2タブに整理しています。</p>
 
     <section class="win" aria-labelledby="css-title" data-impeccable-ignore="hard-offset-shadow">
       <div class="titlebar">
@@ -444,15 +444,12 @@
           </li>
         </ol>
         <ul class="fx-list" aria-label="TOY FX テキストFXラックでできること">
+          <li><strong>プリセット</strong>開いてすぐ1クリックで体感できる4種＋<code>全部OFF</code>。<code>掠れ執筆</code>（操作の勢い→掠れ・執筆圧）/ <code>濃さで反転</code>（文章の濃さ→反転・掠れ）/ <code>リンク跳ね</code>（覗き見・残像・間引き）/ <code>再帰カオス</code>（FXの戻り＋FB 0.72→揺れ・掠れ・余韻自身）。</li>
           <li><strong>FORS盤</strong>地色を灰へ。ピン留めカードの帯は紫に切り替わります。</li>
-          <li><strong>YORE</strong>窓枠・カード・ナビを SVG フィルター（<code>feTurbulence</code>＋<code>feDisplacementMap</code>）で揺らします。EF パッチ時は <code>scale</code> が 1.2〜8.5 で変動します。</li>
-          <li><strong>KASURE</strong>黒100%の実線と紙色100%の抜けだけによる2値バーコード掠れ。半透明・グレーは使わず、編集中行とホバー行は実線へ戻ります。</li>
-          <li><strong>FOLDBACK</strong>文字数・インデントの密度スコアが閾値を超えた行だけ、墨黒背景×生成り文字へパキッと反転折り返しします。</li>
-          <li><strong>OTT</strong>深いインデント行を大きく墨黒へ引き上げ、浅い行とタイトルを引き締める階層圧縮＋打鍵に左バーで応答するトランジェント。</li>
-          <li><strong>BOUNCY</strong>記事内リンクにホバーすると、1-hop 先のページを <code>GET</code> で覗き、冒頭3行を跳ねる付箋で表示します。</li>
-          <li><strong>ECHO</strong>直前に見たページのタイトル＋冒頭1行を最大3ステップの残像帯として残し、クリックで戻れます。</li>
-          <li><strong>GATE</strong>関連ページ・一覧カードを破線枠の極細スリットへ閉じます（ホバーで開く）。</li>
-          <li><strong>EF・再帰</strong>CARRIER / TYPING / POST-FX の3ソース、RISE / FALL、FF / FB 再帰、1-bit オシロ波形、6つのパッチ先（<code>→ KASURE / YORE / FOLDBACK / OTT / BOUNCY / SELF(FALL)</code>）。全FX OFFかつドックを閉じると rAF は停止します。</li>
+          <li><strong>FXタブ（7種）</strong>見た目・執筆＝<code>掠れ</code>（文字が白く掠れる）/ <code>揺れ</code>（枠と文字がうねる）/ <code>反転</code>（濃い行を黒反転）/ <code>執筆圧</code>（階層圧縮＋打鍵反応）。リンク・探索＝<code>覗き見</code>（ホバーでリンク先表示）/ <code>残像</code>（前ページを右上に残す）/ <code>間引き</code>（関連カードを畳む）。連動中の行には <code>連動</code> 印。</li>
+          <li><strong>連動 (EF)タブ</strong>1. 何に反応させるか（<code>文章の濃さ</code> / <code>操作の勢い</code> / <code>FXの戻り</code>）→ 2. 動きのクセ（<code>立ち上がり</code>・<code>余韻</code>・<code>再帰ループ（FB）</code>＋ON時だけ<code>戻し量</code>）→ 3. どれを動かすか（<code>→ 掠れ / 揺れ / 反転 / 執筆圧 / 覗き見 / 余韻自身</code>）。パッチをONにすると対応FXは自動でON、FXをOFFにするとパッチも自動でOFFになります。</li>
+          <li><strong>ライブ表示</strong>オシロ波形には <code>反応レベル 0.42</code> と現在の反応元（<code>操作の勢い</code> / <code>文章の濃さ</code> / <code>FXの戻り·再帰</code>）を表示。波形の下の1行ステータスが「いま何が起きているか」を説明します。</li>
+          <li><strong>エンジン</strong>掠れは黒100%実線＋紙色100%抜けだけの2値、反転は密度スコア超えの行だけ墨地×生成り紙、執筆圧は階層圧縮＋打鍵トランジェント、覗き見は <code>GET</code> で冒頭3行を跳ね付箋表示、残像は直前ページを右上に最大3件、間引きは関連カードを破線スリットへ（ホバーで開く）。全FX OFFかつドックを閉じると rAF は停止します。</li>
           <li><strong>引き返す</strong>一瞬反転して、3,800件超の実ページからランダムに1枚へ移動します。</li>
         </ul>
       </div>

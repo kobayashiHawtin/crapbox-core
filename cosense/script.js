@@ -52,7 +52,7 @@
     gate: false,
     open: false,
     jumping: false,
-    tab: 'ef',
+    tab: 'fx',
     ef: {
       source: 'carrier',
       rise: 0.55,
@@ -60,7 +60,6 @@
       mode: 'ff',
       fb: 0.35,
       maps: { kasure: false, yore: false, foldback: false, ott: false, bouncy: false, selfFall: false },
-      tab: 'ef',
     },
   };
 
@@ -788,7 +787,7 @@
 
   function updateEfReadout() {
     if (scopeEf) {
-      const txt = 'EF ' + ef.value.toFixed(2);
+      const txt = '反応レベル ' + ef.value.toFixed(2);
       if (scopeEf.textContent !== txt) scopeEf.textContent = txt;
     }
     const pct = Math.round(ef.value * 20) * 5;
@@ -1260,6 +1259,10 @@
     state[key] = !!on;
     if (state[key]) root.setAttribute(FX_ATTR[key], 'on');
     else root.removeAttribute(FX_ATTR[key]);
+    if (!state[key] && key in state.ef.maps && state.ef.maps[key]) {
+      state.ef.maps[key] = false;
+      saveEf();
+    }
     if (persist) savePref(STORE[key], state[key] ? 'on' : 'off');
 
     if (key === 'kasure') {
@@ -1314,6 +1317,7 @@
     if (key === 'foldback' && !maps.foldback && state.foldback) applyFoldback(FOLD_BASE);
     if (key === 'ott' && !maps.ott) clearOttAmt();
     if (key === 'bouncy' && !maps.bouncy) hideBouncy();
+    if (maps[key]) applyEfMaps();
     ef.dirty = true;
     updateLoop();
     syncUi();
@@ -1407,6 +1411,67 @@
   }
 
   /* ---------- TOY FX ミニラック ---------- */
+  const FX_ORDER = ['kasure', 'yore', 'foldback', 'ott', 'bouncy', 'echo', 'gate'];
+  const FX_JP = {
+    kasure: '掠れ',
+    yore: '揺れ',
+    foldback: '反転',
+    ott: '執筆圧',
+    bouncy: '覗き見',
+    echo: '残像',
+    gate: '間引き',
+  };
+  const SOURCE_JP = {
+    carrier: '文章の濃さ',
+    typing: '操作の勢い',
+    postfx: 'FXの戻り',
+  };
+  const PATCH_ORDER = ['kasure', 'yore', 'foldback', 'ott', 'bouncy', 'selfFall'];
+  const STATUS_ORDER = ['yore', 'foldback', 'kasure', 'ott', 'bouncy', 'selfFall'];
+  const PATCH_JP = {
+    kasure: '掠れ',
+    yore: '揺れ',
+    foldback: '反転',
+    ott: '執筆圧',
+    bouncy: '覗き見',
+    selfFall: '余韻自身',
+  };
+  const PRESETS = [
+    {
+      id: 'kasure-ott',
+      label: '掠れ執筆',
+      fx: ['kasure', 'ott'],
+      maps: ['kasure', 'ott'],
+      source: 'typing',
+      mode: 'ff',
+    },
+    {
+      id: 'foldback',
+      label: '濃さで反転',
+      fx: ['foldback', 'kasure'],
+      maps: ['foldback', 'kasure'],
+      source: 'carrier',
+      mode: 'ff',
+    },
+    {
+      id: 'bouncy',
+      label: 'リンク跳ね',
+      fx: ['bouncy', 'echo', 'gate'],
+      maps: [],
+      source: 'carrier',
+      mode: 'ff',
+    },
+    {
+      id: 'chaos',
+      label: '再帰カオス',
+      fx: ['yore', 'kasure'],
+      maps: ['yore', 'kasure', 'selfFall'],
+      source: 'postfx',
+      mode: 'fb',
+      fb: 0.72,
+    },
+  ];
+
   let dock = null;
   let toggleBtn = null;
   let panelEl = null;
@@ -1416,15 +1481,18 @@
   let charmBtn = null;
   let messageEl = null;
   let jumpBtn = null;
+  let liveStatusEl = null;
+  let fbToggleBtn = null;
+  let fbToggleState = null;
   const controls = {};
   const sourceBtns = {};
-  const modeBtns = {};
   const rangeInputs = {};
   const rangeOuts = {};
   const mapChips = {};
   const tabBtns = {};
   const tabPanels = {};
   const tabCounts = {};
+  const presetBtns = {};
   let fbRow = null;
   let fbInput = null;
 
@@ -1439,30 +1507,134 @@
     }
   }
 
-  function makeSwitch(key, name, hintText, ariaLabel) {
+  function sourceJp(src) {
+    return SOURCE_JP[src] || SOURCE_JP.carrier;
+  }
+
+  function patchNames(keys, selfLabel) {
+    return STATUS_ORDER.filter((k) => keys.includes(k)).map((k) => (k === 'selfFall' ? selfLabel : PATCH_JP[k])).join('・');
+  }
+
+  function updateLiveStatus() {
+    if (!liveStatusEl) return;
+    const onFx = FX_ORDER.filter((k) => state[k]);
+    const onMaps = PATCH_ORDER.filter((k) => state.ef.maps[k]);
+    let text;
+    if (state.ef.mode === 'fb') {
+      text = onMaps.length
+        ? 'FXの戻り(再帰) → ' + patchNames(onMaps, '余韻') + ' を自動で動かしています'
+        : 'FXの戻り(再帰) がON。動かす先を選ぶと自動で動かします';
+    } else if (onMaps.length) {
+      text = sourceJp(state.ef.source) + ' → ' + patchNames(onMaps, '余韻') + ' を自動で動かしています';
+    } else if (onFx.length) {
+      text = '実行中：' + onFx.map((k) => FX_JP[k]).join('・') + '（固定で適用中）';
+    } else {
+      text = 'すべてOFF。上のプリセットか下のスイッチを押して試せます';
+    }
+    if (liveStatusEl.textContent !== text) liveStatusEl.textContent = text;
+  }
+
+  function activePresetId() {
+    for (const p of PRESETS) {
+      if (state.ef.source !== p.source || state.ef.mode !== p.mode) continue;
+      let match = true;
+      for (const k of FX_ORDER) {
+        if (!!state[k] !== p.fx.includes(k)) {
+          match = false;
+          break;
+        }
+      }
+      if (match) {
+        for (const k of PATCH_ORDER) {
+          if (!!state.ef.maps[k] !== p.maps.includes(k)) {
+            match = false;
+            break;
+          }
+        }
+      }
+      if (match) return p.id;
+    }
+    return '';
+  }
+
+  function applyPreset(id) {
+    const preset = PRESETS.find((p) => p.id === id);
+    if (!preset) return;
+    PATCH_ORDER.forEach((k) => {
+      state.ef.maps[k] = false;
+    });
+    Object.keys(FX_ATTR).forEach((k) => {
+      setFx(k, preset.fx.includes(k), true);
+    });
+    PATCH_ORDER.forEach((k) => {
+      state.ef.maps[k] = preset.maps.includes(k);
+    });
+    state.ef.source = preset.source;
+    state.ef.mode = preset.mode;
+    if (typeof preset.fb === 'number') state.ef.fb = preset.fb;
+    if (!state.ef.maps.bouncy) hideBouncy();
+    saveEf();
+    applyEfMaps();
+    ef.dirty = true;
+    updateLoop();
+    syncUi();
+  }
+
+  function allOff() {
+    Object.keys(FX_ATTR).forEach((k) => {
+      setFx(k, false, true);
+    });
+    PATCH_ORDER.forEach((k) => {
+      state.ef.maps[k] = false;
+    });
+    state.ef.mode = 'ff';
+    saveEf();
+    applyEfMaps();
+    ef.dirty = true;
+    updateLoop();
+    syncUi();
+  }
+
+  function setMap(key, on) {
+    if (!(key in state.ef.maps)) return;
+    state.ef.maps[key] = !!on;
+    if (state.ef.maps[key] && key !== 'selfFall' && !state[key]) {
+      setFx(key, true, true);
+    }
+    saveEf();
+    handleMapChange(key);
+  }
+
+  function makeFxRow(key, name, desc) {
     const btn = makeEl('button', 'cb-switch');
     btn.type = 'button';
     btn.setAttribute('data-cb-switch', key);
     btn.setAttribute('aria-pressed', 'false');
-    btn.setAttribute('aria-label', ariaLabel || name + '：' + hintText);
-    btn.title = ariaLabel || name + '：' + hintText;
+    btn.setAttribute('aria-label', name + '：' + desc);
+    btn.title = name + '：' + desc;
     const ind = makeEl('span', 'cb-switch-ind');
     ind.setAttribute('aria-hidden', 'true');
     const textWrap = makeEl('span', 'cb-switch-text');
     textWrap.appendChild(makeEl('span', 'cb-switch-name', name));
-    if (hintText) textWrap.appendChild(makeEl('span', 'cb-switch-hint', hintText));
+    textWrap.appendChild(makeEl('span', 'cb-switch-hint', desc));
+    const link = makeEl('span', 'cb-switch-link', '連動');
+    link.hidden = true;
     const value = makeEl('span', 'cb-switch-state', 'OFF');
     btn.appendChild(ind);
     btn.appendChild(textWrap);
+    btn.appendChild(link);
     btn.appendChild(value);
-    controls[key] = { btn, value };
+    btn.addEventListener('click', () => setFx(key, !state[key], true));
+    controls[key] = { btn, value, link };
     return btn;
   }
 
-  function makeRange(key, label, value) {
+  function makeRange(key, label, value, ends) {
     const row = makeEl('div', 'cb-range-row');
     row.setAttribute('data-range-row', key);
-    const lab = makeEl('span', '', label);
+    const lab = makeEl('span', 'cb-range-label');
+    lab.appendChild(makeEl('span', '', label));
+    if (ends) lab.appendChild(makeEl('span', 'cb-range-ends', ends));
     const input = document.createElement('input');
     input.type = 'range';
     input.className = 'cb-range';
@@ -1470,7 +1642,9 @@
     input.max = '100';
     input.step = '1';
     input.setAttribute('data-cb-range', key);
-    input.setAttribute('aria-label', label);
+    const aria = ends ? label + '（' + ends + '）' : label;
+    input.setAttribute('aria-label', aria);
+    input.title = aria;
     input.value = String(Math.round(value * 100));
     const out = makeEl('span', 'cb-range-value', String(Math.round(value * 100)));
     row.appendChild(lab);
@@ -1492,6 +1666,7 @@
     mark.setAttribute('aria-hidden', 'true');
     btn.appendChild(mark);
     btn.appendChild(document.createTextNode('→ ' + label));
+    btn.addEventListener('click', () => setMap(key, !state.ef.maps[key]));
     mapChips[key] = btn;
     return btn;
   }
@@ -1507,7 +1682,7 @@
     return btn;
   }
 
-  function makeTab(id, label, sub) {
+  function makeTab(id, label) {
     const btn = makeEl('button', 'cb-tab');
     btn.type = 'button';
     btn.id = 'crapbox-tab-' + id;
@@ -1515,7 +1690,6 @@
     btn.setAttribute('data-cb-tab', id);
     btn.setAttribute('aria-controls', 'crapbox-panel-' + id);
     btn.appendChild(document.createTextNode(label));
-    if (sub) btn.appendChild(makeEl('span', 'cb-tab-sub', sub));
     const count = makeEl('span', 'cb-tab-count', '0');
     count.setAttribute('aria-hidden', 'true');
     btn.appendChild(count);
@@ -1523,16 +1697,28 @@
     btn.addEventListener('keydown', (ev) => {
       if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
       ev.preventDefault();
-      const order = ['ef', 'audio', 'midi'];
-      let idx = order.indexOf(state.tab);
-      idx = (idx + (ev.key === 'ArrowRight' ? 1 : 2)) % 3;
-      setTab(order[idx]);
-      const next = tabBtns[order[idx]];
+      const order = ['fx', 'ef'];
+      const idx = order.indexOf(state.tab);
+      const nextIdx = (idx + (ev.key === 'ArrowRight' ? 1 : 1)) % order.length;
+      setTab(order[nextIdx]);
+      const next = tabBtns[order[nextIdx]];
       if (next) next.focus();
     });
     tabBtns[id] = btn;
     tabCounts[id] = count;
     return btn;
+  }
+
+  function buildEfStep(num, title) {
+    const sec = makeEl('section', 'cb-ef-step');
+    const head = makeEl('div', 'cb-ef-step-head');
+    const numEl = makeEl('span', 'cb-ef-step-num', String(num));
+    numEl.setAttribute('aria-hidden', 'true');
+    const heading = makeEl('h4', 'cb-section-label', title);
+    head.appendChild(numEl);
+    head.appendChild(heading);
+    sec.appendChild(head);
+    return sec;
   }
 
   function updateClock() {
@@ -1543,22 +1729,14 @@
     clockEl.textContent = hh + ':' + mm;
   }
 
-  function setTab(tab, persist) {
-    const next = tab === 'audio' || tab === 'midi' ? tab : 'ef';
+  function setTab(tab) {
+    const next = tab === 'ef' ? 'ef' : 'fx';
     state.tab = next;
-    state.ef.tab = next;
-    if (persist !== false) saveEf();
     syncUi();
     if (state.open) {
       ef.dirty = true;
       drawScope();
     }
-  }
-
-  function sourceLabel(src) {
-    if (src === 'typing') return 'TYPING';
-    if (src === 'postfx') return 'POST-FX';
-    return 'CARRIER';
   }
 
   function syncUi() {
@@ -1567,36 +1745,42 @@
     controls.theme.btn.setAttribute('aria-pressed', isFors ? 'true' : 'false');
     controls.theme.value.textContent = isFors ? 'ON' : 'OFF';
 
-    ['yore', 'kasure', 'foldback', 'ott', 'bouncy', 'echo', 'gate'].forEach((key) => {
+    FX_ORDER.forEach((key) => {
       const c = controls[key];
       if (!c) return;
-      c.btn.setAttribute('aria-pressed', state[key] ? 'true' : 'false');
-      c.value.textContent = state[key] ? 'ON' : 'OFF';
+      const on = !!state[key];
+      const linked = !!(on && state.ef.maps[key]);
+      c.btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      c.value.textContent = on ? 'ON' : 'OFF';
+      if (c.link) c.link.hidden = !linked;
+    });
+
+    const activePreset = activePresetId();
+    Object.keys(presetBtns).forEach((id) => {
+      presetBtns[id].setAttribute('aria-pressed', id === activePreset ? 'true' : 'false');
     });
 
     Object.keys(sourceBtns).forEach((k) => {
-      const on = state.ef.source === k;
-      sourceBtns[k].setAttribute('aria-pressed', on ? 'true' : 'false');
+      sourceBtns[k].setAttribute('aria-pressed', state.ef.source === k ? 'true' : 'false');
     });
-    Object.keys(modeBtns).forEach((k) => {
-      const on = state.ef.mode === k;
-      modeBtns[k].setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
+
+    const fbOn = state.ef.mode === 'fb';
+    if (fbToggleBtn) fbToggleBtn.setAttribute('aria-pressed', fbOn ? 'true' : 'false');
+    if (fbToggleState) fbToggleState.textContent = fbOn ? 'ON' : 'OFF';
 
     ['rise', 'fall', 'fb'].forEach((key) => {
       const v = Math.round(state.ef[key] * 100);
       if (rangeInputs[key]) rangeInputs[key].value = String(v);
       if (rangeOuts[key]) rangeOuts[key].textContent = String(v);
     });
-    const fbOff = state.ef.mode === 'ff';
-    if (fbRow) fbRow.setAttribute('data-disabled', fbOff ? 'true' : 'false');
-    if (fbInput) fbInput.disabled = fbOff;
+    if (fbRow) fbRow.hidden = !fbOn;
+    if (fbInput) fbInput.disabled = !fbOn;
 
     Object.keys(mapChips).forEach((k) => {
       mapChips[k].setAttribute('aria-pressed', state.ef.maps[k] ? 'true' : 'false');
     });
 
-    const order = ['ef', 'audio', 'midi'];
+    const order = ['fx', 'ef'];
     order.forEach((id) => {
       const selected = state.tab === id;
       tabBtns[id].setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -1605,9 +1789,8 @@
     });
 
     const counts = {
-      ef: Object.keys(state.ef.maps).filter((k) => state.ef.maps[k]).length,
-      audio: ['yore', 'kasure', 'foldback', 'ott'].filter((k) => state[k]).length,
-      midi: ['bouncy', 'echo', 'gate'].filter((k) => state[k]).length,
+      fx: FX_ORDER.filter((k) => state[k]).length,
+      ef: PATCH_ORDER.filter((k) => state.ef.maps[k]).length,
     };
     order.forEach((id) => {
       tabCounts[id].textContent = String(counts[id]);
@@ -1615,9 +1798,9 @@
     });
 
     if (scopeMeta) {
-      scopeMeta.textContent =
-        sourceLabel(state.ef.source) + ' · ' + state.ef.mode.toUpperCase() + (state.ef.maps.selfFall ? ' · SELF' : '');
+      scopeMeta.textContent = sourceJp(state.ef.source) + (fbOn ? '·再帰' : '');
     }
+    updateLiveStatus();
 
     toggleBtn.setAttribute('aria-expanded', state.open ? 'true' : 'false');
     toggleBtn.setAttribute('aria-label', state.open ? 'TOY FX ドックを閉じる' : 'TOY FX ドックを開く');
@@ -1681,8 +1864,8 @@
     const rackTop = makeEl('div', 'cb-rack-top');
     charmBtn = makeEl('button', 'cb-charm');
     charmBtn.type = 'button';
-    charmBtn.setAttribute('aria-label', '1-bit の歩く人。EF 値で歩速が変わり、クリックで逆走');
-    charmBtn.title = 'クリックで逆走（EF 値で歩速変化）';
+    charmBtn.setAttribute('aria-label', '1-bit の歩く人。反応レベルで歩速が変わり、クリックで逆走');
+    charmBtn.title = 'クリックで逆走（反応レベルで歩速変化）';
     walkCanvas = document.createElement('canvas');
     walkCanvas.width = WALK_W;
     walkCanvas.height = WALK_H;
@@ -1722,11 +1905,32 @@
     rackTop.appendChild(topBtns);
     panelEl.appendChild(rackTop);
 
-    /* オシロスコープ（常時表示） */
+    /* 1クリックお試しプリセット */
+    const presets = makeEl('div', 'cb-presets');
+    presets.setAttribute('role', 'group');
+    presets.setAttribute('aria-label', '1クリックお試しプリセット');
+    PRESETS.forEach((p) => {
+      const b = makeEl('button', 'cb-preset', p.label);
+      b.type = 'button';
+      b.setAttribute('data-cb-preset', p.id);
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => applyPreset(p.id));
+      presetBtns[p.id] = b;
+      presets.appendChild(b);
+    });
+    const allOffBtn = makeEl('button', 'cb-preset cb-preset-all', '全部OFF');
+    allOffBtn.type = 'button';
+    allOffBtn.setAttribute('data-cb-preset', 'off');
+    allOffBtn.setAttribute('aria-label', 'すべてのFXと連動をOFFにする');
+    allOffBtn.addEventListener('click', () => allOff());
+    presets.appendChild(allOffBtn);
+    panelEl.appendChild(presets);
+
+    /* オシロスコープ＋ライブステータス（常時表示） */
     const scopeBox = makeEl('div', 'cb-scope');
     const scopeHead = makeEl('div', 'cb-scope-head');
-    scopeEf = makeEl('span', 'cb-scope-ef', 'EF 0.00');
-    scopeMeta = makeEl('span', 'cb-scope-meta', 'CARRIER · FF');
+    scopeEf = makeEl('span', 'cb-scope-ef', '反応レベル 0.00');
+    scopeMeta = makeEl('span', 'cb-scope-meta', '文章の濃さ');
     scopeHead.appendChild(scopeEf);
     scopeHead.appendChild(scopeMeta);
     scopeCanvas = document.createElement('canvas');
@@ -1735,35 +1939,72 @@
     scopeCanvas.width = 220;
     scopeCanvas.height = 44;
     scopeCanvas.setAttribute('role', 'img');
-    scopeCanvas.setAttribute('aria-label', 'EF エンベロープの 1-bit オシロスコープ');
+    scopeCanvas.setAttribute('aria-label', '反応レベルの 1-bit オシロスコープ');
     scopeBox.appendChild(scopeHead);
     scopeBox.appendChild(scopeCanvas);
     panelEl.appendChild(scopeBox);
 
-    /* 3タブ */
+    liveStatusEl = makeEl('p', 'cb-live-status', '');
+    liveStatusEl.id = 'crapbox-live-status';
+    liveStatusEl.setAttribute('role', 'status');
+    liveStatusEl.setAttribute('aria-live', 'polite');
+    panelEl.appendChild(liveStatusEl);
+
+    /* 2タブ：FX / 連動 (EF) */
     const tabs = makeEl('div', 'cb-tabs');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'TOY FX セクション切替');
-    tabs.appendChild(makeTab('ef', 'EF・再帰'));
-    tabs.appendChild(makeTab('audio', 'AUDIO', '質感'));
-    tabs.appendChild(makeTab('midi', 'MIDI', '構造'));
+    tabs.appendChild(makeTab('fx', 'FX'));
+    tabs.appendChild(makeTab('ef', '連動 (EF)'));
     panelEl.appendChild(tabs);
 
-    /* EF・再帰 パネル */
+    /* FX パネル（7つのFXを2グループで一覧） */
+    const fxPanel = makeEl('div', 'cb-tabpanel');
+    fxPanel.id = 'crapbox-panel-fx';
+    fxPanel.setAttribute('role', 'tabpanel');
+    fxPanel.setAttribute('data-cb-panel', 'fx');
+    fxPanel.setAttribute('aria-labelledby', 'crapbox-tab-fx');
+    fxPanel.appendChild(makeEl('p', 'cb-section-label', '見た目・執筆'));
+    const fxGroupA = makeEl('div', 'cb-fx-group');
+    [
+      ['kasure', '掠れ', '文字が白く掠れる'],
+      ['yore', '揺れ', '枠と文字がうねる'],
+      ['foldback', '反転', '濃い行を黒反転'],
+      ['ott', '執筆圧', '階層圧縮＋打鍵反応'],
+    ].forEach(([key, name, desc]) => {
+      fxGroupA.appendChild(makeFxRow(key, name, desc));
+    });
+    fxPanel.appendChild(fxGroupA);
+    fxPanel.appendChild(makeEl('p', 'cb-section-label', 'リンク・探索'));
+    const fxGroupB = makeEl('div', 'cb-fx-group');
+    [
+      ['bouncy', '覗き見', 'ホバーでリンク先表示'],
+      ['echo', '残像', '前ページを右上に残す'],
+      ['gate', '間引き', '関連カードを畳む'],
+    ].forEach(([key, name, desc]) => {
+      fxGroupB.appendChild(makeFxRow(key, name, desc));
+    });
+    fxPanel.appendChild(fxGroupB);
+    panelEl.appendChild(fxPanel);
+    tabPanels.fx = fxPanel;
+
+    /* 連動 (EF) パネル：1 → 2 → 3 の配線図 */
     const efPanel = makeEl('div', 'cb-tabpanel');
     efPanel.id = 'crapbox-panel-ef';
     efPanel.setAttribute('role', 'tabpanel');
     efPanel.setAttribute('data-cb-panel', 'ef');
-    efPanel.appendChild(makeEl('p', 'cb-section-label', '信号ソース（3択）'));
+    efPanel.setAttribute('aria-labelledby', 'crapbox-tab-ef');
+    const flow = makeEl('div', 'cb-ef-flow');
+
+    const step1 = buildEfStep(1, '何に反応させるか');
     const srcSeg = makeEl('div', 'cb-seg');
     srcSeg.setAttribute('role', 'group');
-    srcSeg.setAttribute('aria-label', 'EF 信号ソース');
-    const srcDefs = [
-      ['carrier', 'CARRIER', 'CARRIER：ビューポート内の文章密度・リンク密度・インデント深さ'],
-      ['typing', 'TYPING', 'TYPING：打鍵頻度・スクロール速度・マウス移動の操作トランジェント'],
-      ['postfx', 'POST-FX', 'POST-FX：適用中 FX の総出力を戻す純フィードバック信号'],
-    ];
-    srcDefs.forEach(([key, label, title]) => {
+    srcSeg.setAttribute('aria-label', '何に反応させるか');
+    [
+      ['carrier', '文章の濃さ', '文章の濃さ：見えている文章の密度・リンク・字下げに反応'],
+      ['typing', '操作の勢い', '操作の勢い：打鍵・スクロール・マウス移動に反応'],
+      ['postfx', 'FXの戻り', 'FXの戻り：適用中のFX出力を戻して反応'],
+    ].forEach(([key, label, title]) => {
       const b = makeSegButton('data-cb-source', key, label, title, sourceBtns);
       b.addEventListener('click', () => {
         state.ef.source = key;
@@ -1773,99 +2014,60 @@
       });
       srcSeg.appendChild(b);
     });
-    efPanel.appendChild(srcSeg);
-    efPanel.appendChild(makeRange('rise', 'RISE', state.ef.rise));
-    efPanel.appendChild(makeRange('fall', 'FALL', state.ef.fall));
+    step1.appendChild(srcSeg);
+    flow.appendChild(step1);
 
-    efPanel.appendChild(makeEl('p', 'cb-section-label', 'フィードバック（FF / FB）'));
-    const modeSeg = makeEl('div', 'cb-seg is-two');
-    modeSeg.setAttribute('role', 'group');
-    modeSeg.setAttribute('aria-label', 'EF フィードバックモード');
-    [['ff', 'FF', 'FF：素直なフィードフォワード追従'], ['fb', 'FB', 'FB：EF 出力とポスト FX 出力を掛け合わせる再帰モード']].forEach(
-      ([key, label, title]) => {
-        const b = makeSegButton('data-cb-mode', key, label, title, modeBtns);
-        b.addEventListener('click', () => {
-          state.ef.mode = key;
-          saveEf();
-          ef.dirty = true;
-          syncUi();
-        });
-        modeSeg.appendChild(b);
-      }
-    );
-    efPanel.appendChild(modeSeg);
-    fbRow = makeRange('fb', 'FB量', state.ef.fb);
+    const step2 = buildEfStep(2, '動きのクセ');
+    step2.appendChild(makeRange('rise', '立ち上がり', state.ef.rise, '速い〜遅い'));
+    step2.appendChild(makeRange('fall', '余韻', state.ef.fall, '短い〜長い'));
+
+    fbToggleBtn = makeEl('button', 'cb-fb-toggle');
+    fbToggleBtn.type = 'button';
+    fbToggleBtn.setAttribute('aria-pressed', 'false');
+    fbToggleBtn.setAttribute('aria-label', '再帰ループ（FB）：出力を戻して自動で揺らし続ける');
+    fbToggleBtn.title = '再帰ループ（FB）：出力を戻して自動で揺らし続ける';
+    const fbInd = makeEl('span', 'cb-switch-ind');
+    fbInd.setAttribute('aria-hidden', 'true');
+    const fbText = makeEl('span', 'cb-switch-text');
+    fbText.appendChild(makeEl('span', 'cb-switch-name', '再帰ループ（FB）'));
+    fbToggleState = makeEl('span', 'cb-switch-state', 'OFF');
+    fbToggleBtn.appendChild(fbInd);
+    fbToggleBtn.appendChild(fbText);
+    fbToggleBtn.appendChild(fbToggleState);
+    fbToggleBtn.addEventListener('click', () => {
+      state.ef.mode = state.ef.mode === 'fb' ? 'ff' : 'fb';
+      saveEf();
+      ef.dirty = true;
+      updateLoop();
+      syncUi();
+    });
+    step2.appendChild(fbToggleBtn);
+
+    fbRow = makeRange('fb', '戻し量', state.ef.fb);
     fbInput = rangeInputs.fb;
-    efPanel.appendChild(fbRow);
+    step2.appendChild(fbRow);
+    flow.appendChild(step2);
 
-    efPanel.appendChild(makeEl('p', 'cb-section-label', 'パッチ先（複数同時 ON 可）'));
+    const step3 = buildEfStep(3, 'どれを動かすか');
     const chips = makeEl('div', 'cb-chips');
     chips.setAttribute('role', 'group');
-    chips.setAttribute('aria-label', 'EF パッチ先');
-    const mapDefs = [
-      ['kasure', 'KASURE', 'KASURE へパッチ：EF 値で掠れスリット幅を変える'],
-      ['yore', 'YORE', 'YORE へパッチ：EF 値で feDisplacementMap の scale を 1.2〜8.5 に変える'],
-      ['foldback', 'FOLDBACK', 'FOLDBACK へパッチ：EF 値で反転閾値を下げる'],
-      ['ott', 'OTT', 'OTT へパッチ：EF 値で階層圧縮の強さを変える'],
-      ['bouncy', 'BOUNCY', 'BOUNCY へパッチ：EF 値で付箋の遅延と出現率を変える'],
-      ['selfFall', 'SELF(FALL)', 'SELF(FALL)：EF 出力が高いほど自分の FALL ブレーキが伸びる自己再帰'],
-    ];
-    mapDefs.forEach(([key, label, aria]) => {
-      const chip = makeChip(key, label, aria);
-      chip.addEventListener('click', () => {
-        state.ef.maps[key] = !state.ef.maps[key];
-        saveEf();
-        handleMapChange(key);
-      });
-      chips.appendChild(chip);
+    chips.setAttribute('aria-label', 'どれを動かすか（複数ON可）');
+    [
+      ['kasure', '掠れ', '→ 掠れ：反応に合わせて文字の掠れ方を動かす'],
+      ['yore', '揺れ', '→ 揺れ：反応に合わせて枠と文字の揺れを動かす'],
+      ['foldback', '反転', '→ 反転：反応に合わせて黒反転する行を増減させる'],
+      ['ott', '執筆圧', '→ 執筆圧：反応に合わせて階層圧縮の強さを動かす'],
+      ['bouncy', '覗き見', '→ 覗き見：反応に合わせて付箋の出やすさと速さを動かす'],
+      ['selfFall', '余韻自身', '→ 余韻自身：反応が高いほど余韻のブレーキを伸ばす'],
+    ].forEach(([key, label, aria]) => {
+      chips.appendChild(makeChip(key, label, aria));
     });
-    efPanel.appendChild(chips);
-    efPanel.appendChild(
-      makeEl(
-        'p',
-        'cb-tab-note',
-        'CARRIER は見えている文章の密度、TYPING は打鍵・スクロール・マウス、POST-FX は FX 出力の戻し。RISE は速いほどトランジェント、FALL は長いほど余韻。SELF(FALL) は出力が高いほどブレーキが伸びます。'
-      )
-    );
+    step3.appendChild(chips);
+    flow.appendChild(step3);
+
+    efPanel.appendChild(flow);
     panelEl.appendChild(efPanel);
     tabPanels.ef = efPanel;
-
-    /* AUDIO パネル */
-    const audioPanel = makeEl('div', 'cb-tabpanel');
-    audioPanel.id = 'crapbox-panel-audio';
-    audioPanel.setAttribute('role', 'tabpanel');
-    audioPanel.setAttribute('data-cb-panel', 'audio');
-    audioPanel.appendChild(makeSwitch('yore', 'YORE', '線のヨレ・襞化', 'YORE：線のヨレ・襞化を切り替える'));
-    audioPanel.appendChild(makeSwitch('kasure', 'KASURE', '2値バーコードの掠れ', 'KASURE：実線と紙色スリットの2値掠れを切り替える'));
-    audioPanel.appendChild(makeSwitch('foldback', 'FOLDBACK', '濃い行を墨地へ反転', 'FOLDBACK：密度の高い行を墨地×生成り紙へ折り返し反転する'));
-    audioPanel.appendChild(makeSwitch('ott', 'OTT', '階層圧縮＋打鍵応答', 'OTT：階層ダイナミクス圧縮と打鍵トランジェントを切り替える'));
-    audioPanel.appendChild(
-      makeEl(
-        'p',
-        'cb-tab-note',
-        'KASURE は黒実線と紙色スリットの2値のみ（グレーなし）。編集中・ホバー行は実線へ戻る。FOLDBACK は墨地×紙色、《OTT》は階層の圧を均して打鍵に左バーでパシッと応答。'
-      )
-    );
-    panelEl.appendChild(audioPanel);
-    tabPanels.audio = audioPanel;
-
-    /* MIDI パネル */
-    const midiPanel = makeEl('div', 'cb-tabpanel');
-    midiPanel.id = 'crapbox-panel-midi';
-    midiPanel.setAttribute('role', 'tabpanel');
-    midiPanel.setAttribute('data-cb-panel', 'midi');
-    midiPanel.appendChild(makeSwitch('bouncy', 'BOUNCY', 'リンク先を1-hop覗き', 'BOUNCY：内部リンクにホバーすると1-hop先の冒頭3行を跳ね付箋で覗く'));
-    midiPanel.appendChild(makeSwitch('echo', 'ECHO', '前ページの残像帯', 'ECHO：直前に見たページを最大3ステップの残像帯として残す'));
-    midiPanel.appendChild(makeSwitch('gate', 'GATE', '関連カードを間引き', 'GATE：関連ページ・一覧カードを破線スリットへ閉じる（ホバーで開く）'));
-    midiPanel.appendChild(
-      makeEl(
-        'p',
-        'cb-tab-note',
-        'BOUNCY は読み取り専用 GET で冒頭3行だけを覗く。ECHO の帯はクリックで戻れる。GATE の閉じたカードはホバー／フォーカスでゲートが開きます。'
-      )
-    );
-    panelEl.appendChild(midiPanel);
-    tabPanels.midi = midiPanel;
 
     messageEl = makeEl('p', 'cb-dock-msg', '');
     messageEl.setAttribute('role', 'status');
@@ -1878,14 +2080,6 @@
     document.body.appendChild(dock);
 
     /* イベント */
-    controls.yore.btn.addEventListener('click', () => setFx('yore', !state.yore, true));
-    controls.kasure.btn.addEventListener('click', () => setFx('kasure', !state.kasure, true));
-    controls.foldback.btn.addEventListener('click', () => setFx('foldback', !state.foldback, true));
-    controls.ott.btn.addEventListener('click', () => setFx('ott', !state.ott, true));
-    controls.bouncy.btn.addEventListener('click', () => setFx('bouncy', !state.bouncy, true));
-    controls.echo.btn.addEventListener('click', () => setFx('echo', !state.echo, true));
-    controls.gate.btn.addEventListener('click', () => setFx('gate', !state.gate, true));
-
     ['rise', 'fall', 'fb'].forEach((key) => {
       rangeInputs[key].addEventListener('input', () => {
         const v = Number(rangeInputs[key].value);
@@ -1894,9 +2088,6 @@
         if (rangeOuts[key]) rangeOuts[key].textContent = String(Math.round(state.ef[key] * 100));
         saveEf();
         ef.dirty = true;
-        if (key === 'fb' && state.ef.mode === 'ff') {
-          /* FF 中は値だけ保持 */
-        }
       });
       rangeInputs[key].addEventListener('change', () => {
         saveEf();
@@ -1963,7 +2154,6 @@
       mode: 'ff',
       fb: 0.35,
       maps: { kasure: false, yore: false, foldback: false, ott: false, bouncy: false, selfFall: false },
-      tab: 'ef',
     };
     let saved = null;
     try {
@@ -1982,10 +2172,9 @@
           next.maps[k] = !!saved.maps[k];
         });
       }
-      if (saved.tab === 'ef' || saved.tab === 'audio' || saved.tab === 'midi') next.tab = saved.tab;
     }
     state.ef = next;
-    state.tab = next.tab;
+    state.tab = 'fx';
   }
 
   function init() {
@@ -2031,12 +2220,16 @@
   }
 
   window.__crapboxCoreToy = {
-    version: '2.0.0',
+    version: '3.0.0',
     jump,
     applyAllDom,
+    applyPreset,
+    allOff,
     setTab,
     setOpen,
     setFx,
+    setMap,
+    getStatus: () => (liveStatusEl ? liveStatusEl.textContent : ''),
     getState: () => ({
       theme: state.theme,
       yore: state.yore,

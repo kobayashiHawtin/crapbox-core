@@ -1059,7 +1059,7 @@ html[data-crapbox-flash="1"] {
   gap: 8px;
   max-width: calc(100vw - 28px);
   color: var(--cb-ink);
-  font-family: var(--cb-mono);
+  font-family: var(--cb-jp);
   line-height: 1.35;
   text-align: left;
   box-sizing: border-box;
@@ -1069,6 +1069,10 @@ html[data-crapbox-flash="1"] {
 #crapbox-toy-dock *::before,
 #crapbox-toy-dock *::after {
   box-sizing: border-box;
+}
+
+#crapbox-toy-dock [hidden] {
+  display: none !important;
 }
 
 #crapbox-toy-dock button {
@@ -1167,15 +1171,15 @@ html[data-crapbox-flash="1"] {
 }
 
 #crapbox-toy-dock .cb-dock-panel {
-  width: 288px;
+  width: 312px;
   max-width: calc(100vw - 24px);
-  max-height: 78dvh;
+  max-height: 86dvh;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
   padding: 10px;
   display: grid;
-  gap: 8px;
+  gap: 6px;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
   border-radius: 0;
@@ -1186,6 +1190,7 @@ html[data-crapbox-flash="1"] {
   display: none !important;
 }
 
+/* 上部：歩く人チャーム＋FORS盤＋引き返す */
 #crapbox-toy-dock .cb-rack-top {
   display: grid;
   grid-template-columns: 76px minmax(0, 1fr);
@@ -1239,12 +1244,12 @@ html[data-crapbox-flash="1"] {
   width: 100%;
   min-width: 0;
   min-height: 34px;
-  padding: 3px 5px;
+  padding: 3px 6px;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
   border-radius: 0;
   color: var(--cb-ink);
-  font-family: var(--cb-mono);
+  font-family: var(--cb-jp);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
@@ -1265,11 +1270,74 @@ html[data-crapbox-flash="1"] {
 }
 
 #crapbox-toy-dock .cb-mini-state {
+  font-family: var(--cb-mono);
   font-size: 12px;
   font-weight: 700;
 }
 
-/* オシロスコープ（1-bit波形） */
+/* 1クリックお試しプリセット */
+#crapbox-toy-dock .cb-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-preset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 30px;
+  padding: 3px 6px;
+  background: var(--cb-paper);
+  border: 2px solid var(--cb-ink);
+  border-radius: 0;
+  color: var(--cb-ink);
+  font-family: var(--cb-jp);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--cb-step), color var(--cb-step), box-shadow var(--cb-step), transform var(--cb-step);
+}
+
+#crapbox-toy-dock .cb-preset:hover {
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-preset:active {
+  transform: translate(1px, 1px);
+}
+
+#crapbox-toy-dock .cb-preset[aria-pressed="true"] {
+  background: var(--cb-ink);
+  color: var(--cb-paper);
+  box-shadow: 2px 2px 0 var(--cb-mint);
+}
+
+#crapbox-toy-dock .cb-preset[aria-pressed="true"]:hover {
+  background: var(--cb-ink);
+  color: var(--cb-paper);
+}
+
+#crapbox-toy-dock .cb-preset-all {
+  grid-column: 1 / -1;
+  min-height: 24px;
+  padding: 2px 6px;
+  color: var(--cb-muted);
+  font-size: 12px;
+}
+
+#crapbox-toy-dock .cb-preset-all:hover {
+  background: var(--cb-ink);
+  color: var(--cb-paper);
+}
+
+/* オシロスコープ＋ライブステータス */
 #crapbox-toy-dock .cb-scope {
   display: grid;
   gap: 4px;
@@ -1281,7 +1349,7 @@ html[data-crapbox-flash="1"] {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-family: var(--cb-mono);
+  font-family: var(--cb-jp);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
@@ -1289,7 +1357,7 @@ html[data-crapbox-flash="1"] {
 }
 
 #crapbox-toy-dock .cb-scope-ef {
-  padding: 0 5px;
+  padding: 1px 5px;
   background: var(--cb-ink);
   color: var(--cb-paper);
   font-variant-numeric: tabular-nums;
@@ -1312,10 +1380,26 @@ html[data-crapbox-flash="1"] {
   image-rendering: pixelated;
 }
 
-/* 3タブ切替 */
+#crapbox-toy-dock .cb-live-status {
+  margin: 0;
+  padding: 5px 8px;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+  border: 2px solid var(--cb-ink);
+  font-family: var(--cb-jp);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* 2タブ切替 */
 #crapbox-toy-dock .cb-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
 }
 
@@ -1323,16 +1407,16 @@ html[data-crapbox-flash="1"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
   min-height: 32px;
-  padding: 3px 2px;
+  padding: 3px 4px;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
   border-radius: 0;
   color: var(--cb-ink);
-  font-family: var(--cb-mono);
-  font-size: 12px;
+  font-family: var(--cb-jp);
+  font-size: 12.5px;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0;
@@ -1349,12 +1433,6 @@ html[data-crapbox-flash="1"] {
 #crapbox-toy-dock .cb-tab[aria-selected="true"] {
   background: var(--cb-ink);
   color: var(--cb-paper);
-}
-
-#crapbox-toy-dock .cb-tab-sub {
-  font-family: var(--cb-jp);
-  font-size: 12px;
-  font-weight: 500;
 }
 
 #crapbox-toy-dock .cb-tab-count {
@@ -1386,7 +1464,7 @@ html[data-crapbox-flash="1"] {
 
 #crapbox-toy-dock .cb-tabpanel {
   display: grid;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -1396,14 +1474,215 @@ html[data-crapbox-flash="1"] {
 
 #crapbox-toy-dock .cb-section-label {
   margin: 0;
-  font-family: var(--cb-mono);
+  font-family: var(--cb-jp);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
+  letter-spacing: 0.01em;
+  color: var(--cb-muted);
+}
+
+#crapbox-toy-dock .cb-fx-group {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* FX 行スイッチ（FX タブ） */
+#crapbox-toy-dock .cb-switch,
+#crapbox-toy-dock .cb-fb-toggle {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 3px 7px;
+  background: var(--cb-paper);
+  border: 2px solid var(--cb-ink);
+  border-radius: 0;
+  color: var(--cb-ink);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--cb-step), color var(--cb-step);
+}
+
+#crapbox-toy-dock .cb-switch:hover,
+#crapbox-toy-dock .cb-fb-toggle:hover {
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-switch[aria-pressed="true"],
+#crapbox-toy-dock .cb-fb-toggle[aria-pressed="true"] {
+  background: var(--cb-ink);
+  color: var(--cb-paper);
+}
+
+#crapbox-toy-dock .cb-switch[aria-pressed="true"]:hover,
+#crapbox-toy-dock .cb-fb-toggle[aria-pressed="true"]:hover {
+  background: var(--cb-ink);
+  color: var(--cb-paper);
+}
+
+#crapbox-toy-dock .cb-switch-ind,
+#crapbox-toy-dock .cb-fb-toggle .cb-switch-ind {
+  position: relative;
+  display: block;
+  width: 28px;
+  height: 16px;
+  border: 2px solid currentColor;
+  background: transparent;
+}
+
+#crapbox-toy-dock .cb-switch-ind::after,
+#crapbox-toy-dock .cb-fb-toggle .cb-switch-ind::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  transition: left var(--cb-step);
+}
+
+#crapbox-toy-dock .cb-switch[aria-pressed="true"] .cb-switch-ind,
+#crapbox-toy-dock .cb-fb-toggle[aria-pressed="true"] .cb-switch-ind {
+  background: var(--cb-mint);
+  border-color: var(--cb-mint);
+  color: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-switch[aria-pressed="true"] .cb-switch-ind::after,
+#crapbox-toy-dock .cb-fb-toggle[aria-pressed="true"] .cb-switch-ind::after {
+  left: 14px;
+  background: var(--cb-ink);
+}
+
+#crapbox-toy-dock .cb-switch-text,
+#crapbox-toy-dock .cb-fb-toggle .cb-switch-text {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-switch-name,
+#crapbox-toy-dock .cb-fb-toggle .cb-switch-name {
+  font-family: var(--cb-jp);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+#crapbox-toy-dock .cb-switch-hint,
+#crapbox-toy-dock .cb-fb-toggle .cb-switch-hint {
+  font-family: var(--cb-jp);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--cb-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#crapbox-toy-dock .cb-switch[aria-pressed="true"] .cb-switch-hint,
+#crapbox-toy-dock .cb-fb-toggle[aria-pressed="true"] .cb-switch-hint {
+  color: var(--cb-paper);
+}
+
+#crapbox-toy-dock .cb-switch-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  padding: 0 4px;
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+  border: 1.5px solid var(--cb-mint);
+  font-family: var(--cb-jp);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+#crapbox-toy-dock .cb-switch-state,
+#crapbox-toy-dock .cb-fb-toggle .cb-switch-state {
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 
-/* セグメント切替（ソース・FF/FB） */
+/* 連動 (EF) の配線図ステップ */
+#crapbox-toy-dock .cb-ef-flow {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+#crapbox-toy-dock .cb-ef-step {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding-left: 30px;
+}
+
+#crapbox-toy-dock .cb-ef-step::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 24px;
+  bottom: -10px;
+  width: 2px;
+  background: var(--cb-ink);
+  pointer-events: none;
+}
+
+#crapbox-toy-dock .cb-ef-step:last-child::before {
+  display: none;
+}
+
+#crapbox-toy-dock .cb-ef-step-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin-left: -30px;
+}
+
+#crapbox-toy-dock .cb-ef-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: var(--cb-mint);
+  color: var(--cb-ink);
+  border: 2px solid var(--cb-ink);
+  box-shadow: 2px 2px 0 var(--cb-ink);
+  font-family: var(--cb-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+#crapbox-toy-dock .cb-ef-step-head .cb-section-label {
+  color: var(--cb-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+/* セグメント切替（反応ソース 3択） */
 #crapbox-toy-dock .cb-seg {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1411,23 +1690,19 @@ html[data-crapbox-flash="1"] {
   min-width: 0;
 }
 
-#crapbox-toy-dock .cb-seg.is-two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 #crapbox-toy-dock .cb-seg-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 30px;
+  min-height: 32px;
   padding: 3px 2px;
   margin-left: -2px;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
   border-radius: 0;
   color: var(--cb-ink);
-  font-family: var(--cb-mono);
+  font-family: var(--cb-jp);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
@@ -1456,14 +1731,27 @@ html[data-crapbox-flash="1"] {
 /* スライダー */
 #crapbox-toy-dock .cb-range-row {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr) 34px;
+  grid-template-columns: 62px minmax(0, 1fr) 30px;
   align-items: center;
-  gap: 6px;
-  min-height: 26px;
-  font-family: var(--cb-mono);
+  gap: 5px;
+  min-height: 28px;
+  font-family: var(--cb-jp);
   font-size: 12px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.2;
+}
+
+#crapbox-toy-dock .cb-range-label {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+#crapbox-toy-dock .cb-range-ends {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--cb-muted);
 }
 
 #crapbox-toy-dock .cb-range-row[data-disabled="true"] {
@@ -1471,6 +1759,7 @@ html[data-crapbox-flash="1"] {
 }
 
 #crapbox-toy-dock .cb-range-value {
+  font-family: var(--cb-mono);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -1530,7 +1819,17 @@ html[data-crapbox-flash="1"] {
   background: var(--cb-paper);
 }
 
-/* パッチチップ */
+/* 再帰ループ（FB）トグル */
+#crapbox-toy-dock .cb-fb-toggle {
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  min-height: 30px;
+}
+
+#crapbox-toy-dock .cb-fb-toggle .cb-switch-text {
+  display: block;
+}
+
+/* パッチチップ（動かす対象） */
 #crapbox-toy-dock .cb-chips {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1549,7 +1848,7 @@ html[data-crapbox-flash="1"] {
   border: 2px solid var(--cb-ink);
   border-radius: 0;
   color: var(--cb-ink);
-  font-family: var(--cb-mono);
+  font-family: var(--cb-jp);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
@@ -1584,126 +1883,10 @@ html[data-crapbox-flash="1"] {
   border-color: var(--cb-mint);
 }
 
-/* FX スイッチ（AUDIO / MIDI タブ） */
-#crapbox-toy-dock .cb-switch {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 40px;
-  padding: 4px 8px;
-  background: var(--cb-paper);
-  border: 2px solid var(--cb-ink);
-  border-radius: 0;
-  color: var(--cb-ink);
-  cursor: pointer;
-  text-align: left;
-  transition: background-color var(--cb-step), color var(--cb-step);
-}
-
-#crapbox-toy-dock .cb-switch:hover {
-  background: var(--cb-mint);
-  color: var(--cb-ink);
-}
-
-#crapbox-toy-dock .cb-switch[aria-pressed="true"] {
-  background: var(--cb-ink);
-  color: var(--cb-paper);
-}
-
-#crapbox-toy-dock .cb-switch[aria-pressed="true"]:hover {
-  background: var(--cb-ink);
-  color: var(--cb-paper);
-}
-
-#crapbox-toy-dock .cb-switch-ind {
-  position: relative;
-  display: block;
-  width: 28px;
-  height: 16px;
-  border: 2px solid currentColor;
-  background: transparent;
-}
-
-#crapbox-toy-dock .cb-switch-ind::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 8px;
-  height: 8px;
-  background: currentColor;
-  transition: left var(--cb-step);
-}
-
-#crapbox-toy-dock .cb-switch[aria-pressed="true"] .cb-switch-ind {
-  background: var(--cb-mint);
-  border-color: var(--cb-mint);
-  color: var(--cb-ink);
-}
-
-#crapbox-toy-dock .cb-switch[aria-pressed="true"] .cb-switch-ind::after {
-  left: 14px;
-  background: var(--cb-ink);
-}
-
-#crapbox-toy-dock .cb-switch-text {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-
-#crapbox-toy-dock .cb-switch-name {
-  font-family: var(--cb-display);
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#crapbox-toy-dock .cb-switch-hint {
-  font-family: var(--cb-jp);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.3;
-  opacity: 1;
-  color: currentColor;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#crapbox-toy-dock .cb-switch[aria-pressed="false"] .cb-switch-hint {
-  color: var(--cb-muted);
-}
-
-#crapbox-toy-dock .cb-switch-state {
-  font-family: var(--cb-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-
-#crapbox-toy-dock .cb-tab-note {
-  margin: 0;
-  padding: 5px 7px;
-  background: var(--cb-bg);
-  border: 2px solid var(--cb-ink);
-  color: var(--cb-ink);
-  font-family: var(--cb-jp);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
 #crapbox-toy-dock .cb-dock-msg {
   margin: 0;
   padding: 5px 7px;
-  background: var(--cb-bg);
+  background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
   color: var(--cb-ink);
   font-family: var(--cb-jp);
