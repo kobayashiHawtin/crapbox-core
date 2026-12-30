@@ -3,60 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>crapbox-core — テーマ比較プレビュー</title>
-  <meta name="description" content="Cosense プロジェクト crapbox のブログコア化 Phase 1。A / B / C の UserCSS テーマを、実物の CSS で切り替えて比較できるプレビュー。">
+  <title>crapbox-core — CERAMIC / Patch-Bank Spec Sheet</title>
+  <meta name="description" content="Cosense プロジェクト crapbox のブログコア化 Phase 1。1枚の計器スペック表として整えた UserCSS 3素材（CERAMIC / ALUMINUM / OLED）を、実物の CSS で切り替えて比較できるプレビュー。">
+  <!-- impeccable-disable low-contrast, cramped-padding -- static analysis misses runtime CSS custom properties, :not(.pin) LCD inversion, and nested grid/list padding; verified in browser at 3 palettes -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link id="theme-css" rel="stylesheet" href="themes/b-hybrid.css">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+  <link id="theme-css" rel="stylesheet" href="themes/ceramic.css">
   <link rel="stylesheet" href="preview.css">
   <script src="preview.js" defer></script>
-  <!-- impeccable-disable cream-palette: Theme B background #F5F3EC is explicitly pinned by the brief -->
 </head>
 <body>
   <div id="theme-switcher" role="region" aria-label="テーマ比較スイッチャー">
     <div class="sw-inner">
-      <div class="sw-brand">
-        <span class="sw-mark" aria-hidden="true">
-          <svg viewBox="0 0 14 14" focusable="false">
-            <rect x="1" y="1" width="5" height="5" fill="currentColor"></rect>
-            <rect x="8" y="1" width="5" height="5" fill="currentColor"></rect>
-            <rect x="1" y="8" width="5" height="5" fill="currentColor"></rect>
-            <rect x="8" y="8" width="5" height="5" fill="currentColor" opacity="0.45"></rect>
-          </svg>
-        </span>
-        <span class="sw-name">CRAPBOX CORE</span>
-        <span class="sw-sub">THEME LAB</span>
+      <span class="sw-brand">CRAPBOX-CORE</span>
+
+      <div class="sw-group sw-group-theme" role="group" aria-label="筐体素材を選ぶ">
+        <button type="button" data-theme="ceramic" aria-pressed="true">CERAMIC</button>
+        <button type="button" data-theme="aluminum" aria-pressed="false">ALUMINUM</button>
+        <button type="button" data-theme="oled" aria-pressed="false">OLED</button>
       </div>
 
-      <div class="sw-group sw-group-theme" role="group" aria-label="テーマを選ぶ">
-        <button type="button" data-theme="a" aria-pressed="false">
-          <span class="sw-key" aria-hidden="true">A</span><span class="sw-label">計器ミニマル</span>
-        </button>
-        <button type="button" data-theme="b" aria-pressed="true">
-          <span class="sw-key" aria-hidden="true">B</span><span class="sw-label">レトロ窓×計器</span>
-        </button>
-        <button type="button" data-theme="c" aria-pressed="false">
-          <span class="sw-key" aria-hidden="true">C</span><span class="sw-label">強レトロOS</span>
+      <div class="sw-group sw-group-view" role="group" aria-label="表示画面を選ぶ">
+        <button type="button" data-view="top" aria-pressed="true">INDEX</button>
+        <button type="button" data-view="article" aria-pressed="false">PAGE</button>
+      </div>
+
+      <div class="sw-group sw-group-copy">
+        <button id="copy-import" class="sw-copy" type="button" title="@import をコピー">
+          <span class="sw-copy-text">@import COPY</span>
         </button>
       </div>
 
-      <div class="sw-group sw-group-view" role="group" aria-label="見るページを選ぶ">
-        <button type="button" data-view="top" aria-pressed="true">トップ一覧</button>
-        <button type="button" data-view="article" aria-pressed="false">記事ページ</button>
-      </div>
-
-      <button id="copy-import" class="sw-copy" type="button" title="@import をコピー">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <rect x="5.5" y="5.5" width="8" height="8" rx="1.2"></rect>
-          <path d="M10.5 5.5V3.7c0-.66-.54-1.2-1.2-1.2H3.7c-.66 0-1.2.54-1.2 1.2v5.6c0 .66.54 1.2 1.2 1.2h1.8"></path>
-        </svg>
-        <span class="sw-copy-text">@import をコピー</span>
-      </button>
-
-      <code id="current-import-url" class="sw-url" title="読み込み中のテーマ CSS">themes/b-hybrid.css</code>
+      <code id="current-import-url" class="sw-url" title="読み込み中のテーマ CSS">themes/ceramic.css</code>
+      <span id="sw-live" class="sr-only" role="status" aria-live="polite"></span>
     </div>
-    <span id="sw-live" class="sr-only" role="status" aria-live="polite"></span>
   </div>
 
   <div id="app-container">
@@ -115,7 +96,6 @@
                   <div class="content">
                     <div class="header pinned"><div class="title">about</div></div>
                     <div class="description">crapbox の成り立ちと、共同日記として使うための緩やかな約束。</div>
-                    <div class="icon"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231F43B8'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='%23FCFBF7' stroke-width='3'/%3E%3Cpath d='M32 11v10M32 43v10M11 32h10M43 32h10' stroke='%23E8F03A' stroke-width='3'/%3E%3C/svg%3E" alt="" width="64" height="64" loading="lazy"></div>
                   </div>
                 </a>
               </li>
@@ -127,7 +107,6 @@
                   <div class="content">
                     <div class="header pinned"><div class="title">crapboxのmember</div></div>
                     <div class="description">音楽制作、写真、文章。日々の気づきを持ち寄る参加者のページ。</div>
-                    <div class="icon"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%233E5C3A'/%3E%3Cpath d='M14 42h36M18 34h28M24 26h16' stroke='%23F4F6F0' stroke-width='3'/%3E%3Ccircle cx='32' cy='16' r='3' fill='%23E8F03A'/%3E%3C/svg%3E" alt="" width="64" height="64" loading="lazy"></div>
                   </div>
                 </a>
               </li>
@@ -221,6 +200,56 @@
                   </div>
                 </a>
               </li>
+
+              <li class="page-list-item grid-style-item" data-page-title="録音機材メモ">
+                <a href="https://scrapbox.io/crapbox/%E9%8C%B2%E9%9F%B3%E6%A9%9F%E6%9D%90%E3%83%A1%E3%83%A2" rel="route">
+                  <div class="hover"></div>
+                  <div class="content">
+                    <div class="header"><div class="title">録音機材メモ</div></div>
+                    <div class="description">マイク、プリアンプ、オーディオインターフェースの試聴記録。</div>
+                  </div>
+                </a>
+              </li>
+
+              <li class="page-list-item grid-style-item" data-page-title="机の上のもの">
+                <a href="https://scrapbox.io/crapbox/%E6%9C%BA%E3%81%AE%E4%B8%8A%E3%81%AE%E3%82%82%E3%81%AE" rel="route">
+                  <div class="hover"></div>
+                  <div class="content">
+                    <div class="header"><div class="title">机の上のもの</div></div>
+                    <div class="description">文房具、ケーブル、コーヒーの道具。毎日触るものだけを残す。</div>
+                  </div>
+                </a>
+              </li>
+
+              <li class="page-list-item grid-style-item" data-page-title="音楽制作の締切">
+                <a href="https://scrapbox.io/crapbox/%E9%9F%B3%E6%A5%BD%E5%88%B6%E4%BD%9C%E3%81%AE%E7%B7%A0%E5%88%87" rel="route">
+                  <div class="hover"></div>
+                  <div class="content">
+                    <div class="header"><div class="title">音楽制作の締切</div></div>
+                    <div class="description">月末までにミックスを終えるための逆算リスト。</div>
+                  </div>
+                </a>
+              </li>
+
+              <li class="page-list-item grid-style-item" data-page-title="読んだ本 2026">
+                <a href="https://scrapbox.io/crapbox/%E8%AA%AD%E3%82%93%E3%81%A0%E6%9C%AC%202026" rel="route">
+                  <div class="hover"></div>
+                  <div class="content">
+                    <div class="header"><div class="title">読んだ本 2026</div></div>
+                    <div class="description">技術書、エッセイ、小説。印象に残った一節と一緒に。</div>
+                  </div>
+                </a>
+              </li>
+
+              <li class="page-list-item grid-style-item" data-page-title="夜の散歩">
+                <a href="https://scrapbox.io/crapbox/%E5%A4%9C%E3%81%AE%E6%95%A3%E6%AD%A9" rel="route">
+                  <div class="hover"></div>
+                  <div class="content">
+                    <div class="header"><div class="title">夜の散歩</div></div>
+                    <div class="description">街の音、看板の文字、帰り道で見つけたもの。</div>
+                  </div>
+                </a>
+              </li>
             </ul>
           </div>
           <p id="filter-empty" hidden>一致するページがありません。検索語を短くして試してください。</p>
@@ -249,16 +278,14 @@
                       <div class="line section-0"><span class="text">記録は書いた日のためだけにあるのではない。半年後の誰かが読み返したとき、その日の空気まで一緒に立ち上がるように言葉を選ぶ。</span></div>
                       <div class="line section-0"><span class="text"></span></div>
 
-                      <!-- impeccable-disable-next-line cramped-padding: every theme gives code lines an 18px inline inset via CSS -->
-                      <div class="line section-0 code-line code-line-start" style="padding-inline: 18px;"><span class="text code-block start"><span class="indent-mark" style="width: 0em;"></span><span class="indent" style="margin-left: 0em;"><code class="code-start"><span class="code-block-start">css / style.css</span></code></span></span></div>
-                      <!-- impeccable-disable-next-line cramped-padding: every theme gives code lines an 18px inline inset via CSS -->
-                      <div class="line section-0 code-line" style="padding-inline: 18px;"><span class="text code-block"><span class="indent-mark" style="width: 0em;"></span><span class="indent" style="margin-left: 0em;"><code class="code-body">@import url("https://kobayashihawtin.github.io/crapbox-core/themes/current.css");</code></span></span></div>
+                      <div class="line section-0 code-line code-line-start"><span class="text code-block start"><span class="indent-mark" style="width: 0em;"></span><span class="indent" style="margin-left: 0em;"><code class="code-start"><span class="code-block-start">css / style.css</span></code></span></span></div>
+                      <div class="line section-0 code-line"><span class="text code-block"><span class="indent-mark" style="width: 0em;"></span><span class="indent" style="margin-left: 0em;"><code class="code-body">@import url("https://kobayashihawtin.github.io/crapbox-core/themes/current.css");</code></span></span></div>
                       <div class="line section-0"><span class="text"></span></div>
 
-                      <div class="line section-0"><span class="text">テーマは CSS の読み込み先を差し替えるだけ。A / B / C を見比べて、好きなものを <a type="link" class="page-link" href="https://scrapbox.io/crapbox/settings" target="_blank" rel="noopener noreferrer">settings</a> の style.css に貼れば、crapbox の見た目がまるごと変わる。</span></div>
+                      <div class="line section-0"><span class="text">テーマは CSS の読み込み先を差し替えるだけ。CERAMIC / ALUMINUM / OLED を見比べて、好きなものを <a type="link" class="page-link" href="https://scrapbox.io/crapbox/settings" target="_blank" rel="noopener noreferrer">settings</a> の style.css に貼れば、crapbox の見た目がまるごと変わる。</span></div>
                       <div class="line section-0"><span class="text"></span></div>
 
-                      <div class="line section-0"><span class="text">次は、日々のページを束ねて読むための目次や、別館フロントの設計へ。まずはこの 3 案から、残す空気を選ぼう。</span></div>
+                      <div class="line section-0"><span class="text">次は、日々のページを束ねて読むための目次や、別館フロントの設計へ。まずはこの 3 素材から、机に置く筐体を選ぼう。</span></div>
                     </div>
                   </div>
                 </main>
@@ -273,44 +300,48 @@
                     </div>
                   </div>
                 </div>
-                <ul class="grid">
-                  <li class="page-list-item grid-style-item" data-page-title="日記の書き方">
-                    <a href="https://scrapbox.io/crapbox/%E6%97%A5%E8%A8%98%E3%81%AE%E6%9B%B8%E3%81%8D%E6%96%B9" rel="noopener noreferrer" target="_blank">
-                      <div class="hover"></div>
-                      <div class="content">
-                        <div class="header"><div class="title">日記の書き方</div></div>
-                        <div class="description">結論を急がない。その日のノイズをそのまま残すための覚え書き。</div>
-                      </div>
-                    </a>
-                  </li>
-                  <li class="page-list-item grid-style-item" data-page-title="音響計器と道具感">
-                    <a href="https://scrapbox.io/crapbox/%E9%9F%B3%E9%9F%BF%E8%A8%88%E5%99%A8%E3%81%A8%E9%81%93%E5%85%B7%E6%84%9F" rel="noopener noreferrer" target="_blank">
-                      <div class="hover"></div>
-                      <div class="content">
-                        <div class="header"><div class="title">音響計器と道具感</div></div>
-                        <div class="description">つまみと目盛りが教えてくれること。道具の手触りをめぐる断章。</div>
-                      </div>
-                    </a>
-                  </li>
-                  <li class="page-list-item grid-style-item" data-page-title="リトルネロ">
-                    <a href="https://scrapbox.io/crapbox/%E3%83%AA%E3%83%88%E3%83%AB%E3%83%8D%E3%83%AD" rel="noopener noreferrer" target="_blank">
-                      <div class="hover"></div>
-                      <div class="content">
-                        <div class="header"><div class="title">リトルネロ</div></div>
-                        <div class="description">同じ旋律が、少しずつ姿を変えて戻ってくる。</div>
-                      </div>
-                    </a>
-                  </li>
-                  <li class="page-list-item grid-style-item" data-page-title="2026/12/30">
-                    <a href="https://scrapbox.io/crapbox/2026%2F12%2F30" rel="noopener noreferrer" target="_blank">
-                      <div class="hover"></div>
-                      <div class="content">
-                        <div class="header"><div class="title">2026/12/30</div></div>
-                        <div class="description">音響計器と道具感 / リトルネロ / 日記の書き方</div>
-                      </div>
-                    </a>
-                  </li>
-                </ul>
+                <div class="links-container">
+                  <div class="links-1-hop">
+                    <ul class="grid">
+                      <li class="page-list-item grid-style-item" data-page-title="日記の書き方">
+                        <a href="https://scrapbox.io/crapbox/%E6%97%A5%E8%A8%98%E3%81%AE%E6%9B%B8%E3%81%8D%E6%96%B9" rel="noopener noreferrer" target="_blank">
+                          <div class="hover"></div>
+                          <div class="content">
+                            <div class="header"><div class="title">日記の書き方</div></div>
+                            <div class="description">結論を急がない。その日のノイズをそのまま残すための覚え書き。</div>
+                          </div>
+                        </a>
+                      </li>
+                      <li class="page-list-item grid-style-item" data-page-title="音響計器と道具感">
+                        <a href="https://scrapbox.io/crapbox/%E9%9F%B3%E9%9F%BF%E8%A8%88%E5%99%A8%E3%81%A8%E9%81%93%E5%85%B7%E6%84%9F" rel="noopener noreferrer" target="_blank">
+                          <div class="hover"></div>
+                          <div class="content">
+                            <div class="header"><div class="title">音響計器と道具感</div></div>
+                            <div class="description">つまみと目盛りが教えてくれること。道具の手触りをめぐる断章。</div>
+                          </div>
+                        </a>
+                      </li>
+                      <li class="page-list-item grid-style-item" data-page-title="リトルネロ">
+                        <a href="https://scrapbox.io/crapbox/%E3%83%AA%E3%83%88%E3%83%AB%E3%83%8D%E3%83%AD" rel="noopener noreferrer" target="_blank">
+                          <div class="hover"></div>
+                          <div class="content">
+                            <div class="header"><div class="title">リトルネロ</div></div>
+                            <div class="description">同じ旋律が、少しずつ姿を変えて戻ってくる。</div>
+                          </div>
+                        </a>
+                      </li>
+                      <li class="page-list-item grid-style-item" data-page-title="2026/12/30">
+                        <a href="https://scrapbox.io/crapbox/2026%2F12%2F30" rel="noopener noreferrer" target="_blank">
+                          <div class="hover"></div>
+                          <div class="content">
+                            <div class="header"><div class="title">2026/12/30</div></div>
+                            <div class="description">音響計器と道具感 / リトルネロ / 日記の書き方</div>
+                          </div>
+                        </a>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
               </section>
             </div>
           </div>

@@ -1,4 +1,4 @@
-/* Preview chrome and theme switcher. Kept separate from Cosense UserCSS themes. */
+/* Preview chrome and the one-line theme switcher. Kept separate from Cosense UserCSS themes. */
 
 html {
   scroll-behavior: smooth;
@@ -16,22 +16,20 @@ body {
   width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
-  background: #151613 !important;
-  color: #F4F1E6 !important;
-  border-top: 0 !important;
-  border-right: 0 !important;
-  border-bottom: 1px solid #34372E !important;
-  border-left: 0 !important;
+  background: #101110 !important;
+  color: #E7EAE2 !important;
+  border: 0 !important;
+  border-bottom: 1px solid #2A2C29 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  font-family: "Chivo Mono", "Cascadia Mono", Consolas, monospace !important;
-  font-size: 13px !important;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-size: 11px !important;
   font-weight: 500 !important;
   font-style: normal !important;
-  line-height: 1.3 !important;
-  letter-spacing: 0 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.08em !important;
   text-align: left !important;
-  text-transform: none !important;
+  text-transform: uppercase !important;
   isolation: isolate;
 }
 
@@ -43,70 +41,36 @@ body {
 
 #theme-switcher .sw-inner {
   display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: 10px 12px !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
   width: 100% !important;
-  max-width: 1440px !important;
-  min-height: 58px !important;
+  height: 42px !important;
   margin: 0 auto !important;
-  padding: 10px 20px !important;
+  padding: 8px 10px !important;
 }
 
 #theme-switcher .sw-brand {
   display: inline-flex !important;
   align-items: center !important;
   flex: 0 0 auto !important;
-  gap: 8px !important;
-  margin: 0 6px 0 0 !important;
-  padding: 0 !important;
-  color: #F4F1E6 !important;
-  font-family: "Chivo Mono", "Cascadia Mono", Consolas, monospace !important;
+  margin: 0 !important;
+  padding: 0 14px 0 4px !important;
+  color: #E7EAE2 !important;
+  font-family: inherit !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em !important;
   white-space: nowrap !important;
-}
-
-#theme-switcher .sw-mark {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  flex: 0 0 auto !important;
-  width: 20px !important;
-  height: 20px !important;
-  color: #151613 !important;
-  background: #E8F03A !important;
-  border-radius: 3px !important;
-}
-
-#theme-switcher .sw-mark svg {
-  display: block !important;
-  width: 14px !important;
-  height: 14px !important;
-}
-
-#theme-switcher .sw-name {
-  color: #F4F1E6 !important;
-  font-size: 13px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.06em !important;
-}
-
-#theme-switcher .sw-sub {
-  color: #B8B5A8 !important;
-  font-size: 12px !important;
-  font-weight: 400 !important;
-  letter-spacing: 0.04em !important;
 }
 
 #theme-switcher .sw-group {
   display: inline-flex !important;
-  align-items: center !important;
-  flex: 0 1 auto !important;
-  gap: 4px !important;
+  align-items: stretch !important;
+  flex: 0 0 auto !important;
+  gap: 0 !important;
   margin: 0 !important;
-  padding: 3px !important;
-  background: #1D1F1A !important;
-  border: 1px solid #34372E !important;
-  border-radius: 9px !important;
+  padding: 0 !important;
+  border-left: 1px solid #2A2C29 !important;
 }
 
 #theme-switcher button {
@@ -115,130 +79,75 @@ body {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 6px !important;
-  min-height: 32px !important;
+  flex: 0 0 auto !important;
+  height: 26px !important;
   margin: 0 !important;
-  padding: 6px 10px !important;
-  color: #F4F1E6 !important;
+  padding: 0 10px !important;
+  color: #A7ADA2 !important;
   background: transparent !important;
-  border: 1px solid transparent !important;
-  border-radius: 6px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
-  font-family: "Chivo Mono", "Cascadia Mono", Consolas, monospace !important;
-  font-size: 13px !important;
+  font-family: inherit !important;
+  font-size: 11px !important;
   font-weight: 500 !important;
   font-style: normal !important;
-  line-height: 1.2 !important;
-  letter-spacing: 0 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.08em !important;
   text-decoration: none !important;
-  text-transform: none !important;
+  text-transform: uppercase !important;
   white-space: nowrap !important;
   cursor: pointer !important;
-  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 #theme-switcher button:hover {
-  background: #2A2D25 !important;
-  border-color: #4A4E42 !important;
-}
-
-#theme-switcher button:active {
-  transform: translateY(1px) !important;
+  color: #E7EAE2 !important;
 }
 
 #theme-switcher button:focus-visible {
-  outline: 2px solid #FFFFFF !important;
-  outline-offset: 2px !important;
+  outline: 2px solid #E7EAE2 !important;
+  outline-offset: -3px !important;
 }
 
 #theme-switcher button[aria-pressed="true"] {
-  background: #F4F1E6 !important;
-  color: #151613 !important;
-  border-color: #F4F1E6 !important;
-}
-
-#theme-switcher .sw-group-theme button[aria-pressed="true"] {
-  background: #E8F03A !important;
-  color: #151613 !important;
-  border-color: #E8F03A !important;
-}
-
-#theme-switcher .sw-key {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  flex: 0 0 auto !important;
-  width: 18px !important;
-  height: 18px !important;
-  color: inherit !important;
-  background: rgba(244, 241, 230, 0.12) !important;
-  border-radius: 4px !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  line-height: 1 !important;
-}
-
-#theme-switcher button[aria-pressed="true"] .sw-key {
-  background: rgba(21, 22, 19, 0.12) !important;
-}
-
-#theme-switcher .sw-label {
-  display: inline-block !important;
-  color: inherit !important;
+  background: #E7EAE2 !important;
+  color: #101110 !important;
 }
 
 #theme-switcher .sw-copy {
-  flex: 0 0 auto !important;
-  min-width: 140px !important;
-  padding: 7px 12px !important;
-  background: #1D1F1A !important;
-  border: 1px solid #4A4E42 !important;
-  border-radius: 7px !important;
-  color: #F4F1E6 !important;
+  color: #E7EAE2 !important;
 }
 
 #theme-switcher .sw-copy:hover {
-  background: #2A2D25 !important;
-  border-color: #F4F1E6 !important;
-}
-
-#theme-switcher .sw-copy svg {
-  display: block !important;
-  flex: 0 0 auto !important;
-  width: 15px !important;
-  height: 15px !important;
-  color: currentColor !important;
+  background: #E7EAE2 !important;
+  color: #101110 !important;
 }
 
 #theme-switcher .sw-copy.is-copied {
-  background: #E8F03A !important;
-  color: #151613 !important;
-  border-color: #E8F03A !important;
+  background: #E7EAE2 !important;
+  color: #101110 !important;
 }
 
 #theme-switcher .sw-url {
-  display: inline-block !important;
-  flex: 1 1 160px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  flex: 1 1 0 !important;
+  justify-content: flex-end !important;
   min-width: 0 !important;
   margin: 0 !important;
-  padding: 0 !important;
+  padding: 0 4px 0 14px !important;
   overflow: hidden !important;
-  color: #B8B5A8 !important;
+  color: #7F857B !important;
   background: transparent !important;
   border: 0 !important;
-  font-family: "Chivo Mono", "Cascadia Mono", Consolas, monospace !important;
-  font-size: 12px !important;
+  font-family: inherit !important;
+  font-size: 11px !important;
   font-weight: 400 !important;
-  line-height: 1.4 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.04em !important;
   text-overflow: ellipsis !important;
+  text-transform: none !important;
   white-space: nowrap !important;
-}
-
-#theme-switcher .sw-url::before {
-  content: "URL  ";
-  color: #E8F03A !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.06em !important;
 }
 
 #theme-switcher .sr-only {
@@ -258,13 +167,6 @@ body {
 
 #app-container .app {
   padding-top: 0 !important;
-}
-
-#app-container .navbar {
-  position: relative !important;
-  top: auto !important;
-  right: auto !important;
-  left: auto !important;
 }
 
 #app-container .preview-view[hidden],
@@ -288,33 +190,42 @@ body {
 
 #filter-empty {
   box-sizing: border-box;
-  max-width: 1160px;
-  margin: -44px auto 64px;
-  padding: 20px 24px;
-  color: #1A1D18;
-  background: #F4F6F0;
-  border: 1px dashed #4A5144;
-  border-radius: 8px;
-  font-family: "Zen Kaku Gothic New", sans-serif;
+  width: min(1080px, calc(100% - 64px));
+  margin: 0 auto 64px;
+  padding: 18px 20px;
+  color: var(--cb-ink, #161816);
+  background: var(--cb-bg, #ECEFE7);
+  border: 1px solid var(--cb-ink, #161816);
+  border-radius: 0;
+  font-family: var(--cb-read, sans-serif);
   font-size: 14px;
   line-height: 1.7;
-  text-align: center;
+  text-align: left;
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 1100px) {
   #theme-switcher .sw-url {
     display: none !important;
   }
 }
 
-@media (max-width: 960px) {
+@media (max-width: 720px) {
   #theme-switcher .sw-inner {
-    gap: 8px !important;
-    padding: 9px 16px !important;
+    padding: 8px 4px !important;
   }
 
-  #theme-switcher .sw-sub {
+  #theme-switcher .sw-brand {
     display: none !important;
+  }
+
+  #theme-switcher .sw-group:first-of-type {
+    border-left: 0 !important;
+  }
+
+  #theme-switcher button {
+    padding: 0 6px !important;
+    font-size: 10px !important;
+    letter-spacing: 0.05em !important;
   }
 
   #theme-switcher .sw-copy {
@@ -322,88 +233,16 @@ body {
   }
 }
 
-@media (max-width: 720px) {
-  #theme-switcher .sw-inner {
-    align-items: stretch !important;
-  }
-
-  #theme-switcher .sw-brand {
-    flex: 1 1 100% !important;
-    height: 22px !important;
-  }
-
-  #theme-switcher .sw-group-theme {
-    flex: 1 1 100% !important;
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-
-  #theme-switcher .sw-group-theme button {
-    padding: 7px 6px !important;
-    font-size: 12px !important;
-  }
-
-  #theme-switcher .sw-group-view {
-    flex: 1 1 auto !important;
-  }
-
-  #theme-switcher .sw-copy {
-    flex: 0 0 auto !important;
-    min-width: 0 !important;
-    margin-left: 0 !important;
-    padding: 7px 10px !important;
-    font-size: 12px !important;
-  }
-
-  #theme-switcher .sw-copy-text {
-    max-width: 112px !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-}
-
-@media (max-width: 480px) {
-  #theme-switcher .sw-inner {
-    padding: 8px 12px !important;
-  }
-
-  #theme-switcher .sw-group-theme {
-    gap: 2px !important;
-  }
-
-  #theme-switcher .sw-group-theme button {
-    gap: 4px !important;
-    padding: 7px 4px !important;
-    font-size: 12px !important;
-  }
-
-  #theme-switcher .sw-key {
-    width: 16px !important;
-    height: 16px !important;
-    font-size: 11px !important;
-  }
-
-  #theme-switcher .sw-group-view button {
-    padding: 6px 8px !important;
-    font-size: 12px !important;
-  }
-
-  #theme-switcher .sw-copy {
-    font-size: 12px !important;
-  }
-
-  #filter-empty {
-    margin: -28px 16px 48px;
+@media (max-width: 380px) {
+  #theme-switcher button {
+    padding: 0 4px !important;
+    font-size: 9.5px !important;
+    letter-spacing: 0.03em !important;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-
-  #theme-switcher button,
-  #theme-switcher .sw-copy {
-    transition: none !important;
   }
 }

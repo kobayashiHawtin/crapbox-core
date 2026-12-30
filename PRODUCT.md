@@ -24,36 +24,37 @@ Cosense プロジェクト `crapbox` の参加者と、その見た目を選ぶ�
 
 ## Operating Context
 
-- 利用者は比較ページで A / B / C とトップ一覧・記事ページを見比べる。
+- 利用者は比較ページで CERAMIC / ALUMINUM / OLED とトップ一覧（INDEX）・記事ページ（PAGE）を見比べる。
 - 選んだテーマの `@import url("...")` を `crapbox/settings` の `style.css` に貼る。
 - 変更は GitHub の PR で提案できる。
 
 ## Capabilities and Constraints
 
-- `themes/a-instrument.css`: 計器ミニマル。
-- `themes/b-hybrid.css`: レトロ窓 × 計器ミックス（推奨）。
-- `themes/c-retro-os.css`: 強レトロ OS。
-- `themes/current.css`: 初期状態で B を読み込む切替用 1 行ファイル。
+- `themes/ceramic.css`: マットセラミック紙（既定）。
+- `themes/aluminum.css`: 冷たいアルミ筐体。
+- `themes/oled.css`: 暗室計器のマット黒。
+- `themes/current.css`: 既定の CERAMIC を読み込む切替用 1 行ファイル。
+- 3 素材は構造が同一の「1 枚の計器スペック表（Patch-Bank Spec Sheet）」で、各ファイルが自己完結している。
 - プレビューは `themes/*.css` を `<link id="theme-css">` で直接切り替える。
 - 外部ビルド・秘密情報・個人情報は置かない。サンプル本文は公開情報の雰囲気をもとにした架空テキスト。
 
 ## Brand Commitments
 
-- 参照する空気感: `Aeonik Fono` / `fors.fm` / `tfukuo.com`、Classic Mac OS、Neobrutalism、`CRAFT, ENGINEERED.` のサーマル帯。
-- 指定書体: A は JetBrains Mono + Zen Kaku Gothic New、B は Chivo Mono + Zen Kaku Gothic New、C は Fragment Mono + M PLUS 1p。
-- 指定色: A は `#ECEFE7` / `#F4F6F0` / `#E3E7DC` / `#1A1D18` / `#4A5144` / `#3E5C3A`、B は `#F5F3EC` / `#FCFBF7` / `#181917` / `#1F43B8` / `#E8F03A`、C は `#6BC46D` / `#F7F5EC` / `#1E1E1E`。
+- 参照する空気感: `Aeonik Fono` / `fors.fm` / `if-tah.com` の「1 枚の計器スペック表」。カードグリッド・偽バッジ・影・グラデーション・複数アクセント色は使わない。
+- 指定書体: Atkinson Hyperlegible Next + Zen Kaku Gothic New（本文・UI）、JetBrains Mono（番号・日付・コード・計測ラベル）。
+- 指定色: CERAMIC は `#ECEFE7` / `#161816`（補助 `#555C50` / 面 `#E2E6DC`）、ALUMINUM は `#E1E0E2` / `#0B0B0C`（補助 `#4F4E54` / 面 `#D5D4D7`）、OLED は `#111211` / `#E7EAE2`（補助 `#989E93` / 面 `#1B1D1B`）。
 
 ## Evidence on Hand
 
 - 依頼に含まれるテーマ仕様・配色・書体・参照先の記述（画像 3 枚の内容は説明文ベース）。
 - `https://scrapbox.io/crapbox/` の公開ページ構成と、`https://scrapbox.io/api/code/akashi/Settings/style.css` の実 DOM セレクタ。
-- 既存のデザインシステムやロゴ素材はなし。プレビュー内のアイコンは装飾用のインライン SVG。
+- 既存のデザインシステムやロゴ素材はなし。プレビュー内の検索アイコンはインライン SVG 1 点のみで、装飾アイコンやタイルは置かない。
 
 ## Product Principles
 
 - 本番 Cosense でそのまま効くセレクタと `!important` を優先する。
-- 3 テーマは色だけでなく、余白・カード・記事ページの読み方まで変える。
-- 比較ページの操作バーはテーマの干渉を受けない。
+- 3 素材は筐体の色・質感だけを変え、構造（ピン留め 2 モジュール、1 列の水平罫線スペック行、60ms の LCD 反転、760px / 65ch の記事面）は共通にする。
+- 比較ページの操作バーはテーマの干渉を受けない 1 行の最小構成にする。
 - 参加者が 1 行で導入でき、PR で足せる最小構成を保つ。
 
 ## Accessibility & Inclusion

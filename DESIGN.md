@@ -1,47 +1,105 @@
-# Design
+# Design — Patch-Bank Spec Sheet
 
-crapbox-core は 1 つのプレビューと 3 つの Cosense UserCSS テーマで構成する。テーマは独立して `@import` でき、プレビューは同じ CSS ファイルを `<link id="theme-css">` で読み替える。
+crapbox-core は 1 つの比較プレビューと 3 つの Cosense UserCSS 素材で構成する。
+3 素材は構造が完全に同一で、`themes/ceramic.css` / `themes/aluminum.css` / `themes/oled.css` がそれぞれ自己完結（Google Fonts の `@import` + 本体 CSS）している。`themes/current.css` は既定の CERAMIC を読み込む。
 
-## Shared surface rules
+## 設計原則
 
-- プレビュー操作バー `#theme-switcher` は Cosense DOM の外に置く。背景 `#151613`、文字 `#F4F1E6`、選択中は `#E8F03A`。テーマ CSS から干渉させない。
-- 本文の可読幅は 66〜68ch、行間は 1.9 前後。記事タイトルは clamp で 1.85〜2.65rem。
-- キーボードフォーカスは `:focus-visible` で 2〜3px のアウトラインを出す。
-- 動きはテーマ切替・カードのホバー・ボタンの押下のみ。`prefers-reduced-motion: reduce` で停止する。
-- サンプル本文は架空。サンプルのアイコンはインライン SVG のデータ URI で、外部画像に依存しない。
+- 1 枚のハードウェア計器スペック表として見せる。色はインク 1 色・筐体面 1 色・面（コード／引用／ピンホバー）1 色のみ。
+- 差し色、カラフルなタグ、グラデーション、ドロップシャドウ、3 列カードグリッド、偽バッジ（`[PIN]` 等）、偽アイコンタイル、マーケティング帯は使わない。
+- トップ一覧も記事下の関連ページもカードにしない。通常行は幅 100% の水平罫線テーブル行。
+- 動きは 2 種類だけ。行・リンクのホバー／フォーカスで 60ms `steps(1, end)` の白黒完全反転（LCD 反転）と、ピン留めモジュールの静かな面色変化。
 
-## Theme A — Instrument Minimal
+## 素材トークン（`themes/*.css` の `:root`）
 
-- 地色 `#ECEFE7`、面 `#F4F6F0`、面 2 `#E3E7DC`、インク `#1A1D18`、補助 `#4A5144`、差し色 `#3E5C3A`。
-- UI・メタ: `JetBrains Mono`（tabular-nums）。本文・見出し: `Zen Kaku Gothic New`。
-- ナビゲーは 56px、罫線は 1px `#2A2E26`、影なし。
-- カードは 12 カラムグリッド。通常は 4 カラム、`.pin` は 6 カラム。角丸 10px、極細罫線、面の色差で区切る。
-- `.pin` の上端に目盛り風の極細ステータスライン（緑の 3px ライン＋1px ティック）。
-- 記事ページは枠なしの電子ペーパー面。余白を広く取り、1.95 の行間で静かに読む。リンクは緑の下線、コードは面 2 の角丸パネル。
+| トークン | CERAMIC | ALUMINUM | OLED |
+| --- | --- | --- | --- |
+| `--cb-bg` 筐体面 | `#ECEFE7` | `#E1E0E2` | `#111211` |
+| `--cb-ink` インク | `#161816` | `#0B0B0C` | `#E7EAE2` |
+| `--cb-muted` 補助 | `#555C50` | `#4F4E54` | `#989E93` |
+| `--cb-surface` 面 | `#E2E6DC` | `#D5D4D7` | `#1B1D1B` |
+| `--cb-surface-sub` 面 | `#E2E6DC` | `#D5D4D7` | `#1B1D1B` |
+| `color-scheme` | `light` | `light` | `dark` |
 
-## Theme B — Retro Window × Instrument
+コントラスト実測（Playwright、2026-12-30）: 補助文字／筐体面は CERAMIC 5.96、ALUMINUM 6.26、OLED 6.84。インク／筐体面は 14.95〜15.44。コード・引用の面でも 13.33〜14.10。すべて 4.5:1 以上。
 
-- 地色 `#F5F3EC`、面 `#FCFBF7`、面 2 `#ECE9DF`、インク `#181917`、補助 `#55534A`、コバルト `#1F43B8`、サーマルイエロー `#E8F03A`。
-- UI・コード: `Chivo Mono`。見出し・本文: `Zen Kaku Gothic New`。
-- トップの `.page-list::before` にだけ `CRAFT, ENGINEERED.` の帯バナーを置く。左 54% はコバルト地のクリーム文字、右はコバルト×イエローのチェッカー（`repeating-conic-gradient`）。イエローは帯バナー以外に使わない。
-- カードは 1.5px インク枠、角丸 8px、ハードシャドウ `3px 3px 0 #181917`。上部はウィンドウバー風のヘッダで、`PAGE / PIN / LOG` の小さなラベルを付ける。ホバーで `translate(-1px, -1px)`。
-- 記事ページは 840px の紙面を 1px の淡い枠だけで包む。本文は 66ch、リンクはコバルトの点線下線、見出しは 900 ウェイト。
-- コードブロックは `#ECE9DF` の計測ログ風パネル。先頭行にインク地のラベル。
+## 書体
 
-## Theme C — Retro OS
+- 読み取り・本文・タイトル・UI: `"Atkinson Hyperlegible Next", "Zen Kaku Gothic New", sans-serif`。欧文・数字は Atkinson、和文は Zen Kaku Gothic New にフォールバックする。
+- 番号・日付・コード・計測ラベルだけ `"JetBrains Mono", monospace` に `font-variant-numeric: tabular-nums`。本文を等幅の「技術コスプレ」にしない。
 
-- デスクトップ地 `#6BC46D` に 8px 周期のほのかな 1-bit ドット。ウィンドウ面 `#F7F5EC`、インク `#1E1E1E`。
-- UI・タイトルバー: `Fragment Mono`。本文: `M PLUS 1p`。
-- 枠は 2px `#1E1E1E`、角丸 0、ハードシャドウは通常 `3px 3px 0`、`.pin` と記事ウィンドウは `5px 5px 0`。
-- `.navbar` はクリーム地のタイトルバー。左に `● ○ ○`、下端に 2px インク線と 1-bit チェッカーの帯。
-- カードの `.pin` は `● ○ ○` のタイトルバーと反転した `PIN` ラベルを持つ Classic Mac ウィンドウ。通常カードは `▪` の小さなウィンドウバー。
-- 記事 `.page` は `CRAPBOX / NOTE` のタイトルバー付きウィンドウ。`::before` でタイトルバーを描き、本文は 68ch・行間 1.95。
-- ページスクロールバーは `#F7F5EC` トラックに 4px チェッカーのサム。
+## 構造
 
-## Cosense DOM notes
+### 1. フェイスプレート（`.navbar`）
 
-- テーマ CSS は `#app-container` 配下を主戦場にし、必要に応じて `html` / `body` の地色とフォントだけを上書きする。
-- トップのページ一覧は `.page-list ul.grid > li.page-list-item` を CSS Grid に組み替える。実 DOM の `.hover` と `a > .pin` は非表示にする。
-- カード説明は `.description` を `max-height` で 3 行に切る。Cosense 実 DOM では説明が複数の `p.line` になるため、`-webkit-line-clamp` ではなく高さで制御する。
-- 記事のコードブロックは `.line:has(> .code-block)` を基本にし、プレビューでは `.line.code-line` も併用する。
-- プレビューだけの橋渡し（`.app` の上余白リセット、`.navbar` の static 化、`[hidden]` 制御）は `preview.css` に隔離する。
+- 筐体面と同色、影なし、罫線なし。左に `crapbox`（`clamp(28px, 3.6vw, 40px)`、weight 400、letter-spacing `-0.02em`）。
+- プロジェクトロゴ・ストリームボタン・折りたたみメニューは隠す。
+- 右に丸カプセル検索（`1px solid var(--cb-ink)`、`border-radius: 999px`、背景透明、高さ 38px）と正円の `+` ボタン（38×38px、ホバーで白黒反転）。
+- 実 Cosense の `.navbar` は `position: fixed` なので、テーマ側で `position: relative` と `.app { padding-top: 0 }` に戻して紙面に流す。
+
+### 2. ピン留めモジュール（`.page-list li.page-list-item.pin`）
+
+- 上部 2 カラム（モバイルは 1 カラム）、`1px solid var(--cb-ink)`、角丸 16px、影なし。背景は筐体面、ホバーで面へ静かに変化（浮かせない）。
+- アイコン画像（`.icon`）・`.hover`・`a > .pin` は非表示。
+- 左上に CSS カウンタ `content: counter(cb-pin, decimal-leading-zero)` の `01` / `02`（11px 等幅、枠なし）。
+- その下にタイトル 20px、乾いた 2 行抜粋（`-webkit-line-clamp: 2`）で余白を大きく取る。
+- 実 Cosense はピンが 4 件あり、2×2 のモジュール欄になる。
+
+### 3. 通常ページ一覧（`.page-list li.page-list-item:not(.pin)`）
+
+- `ul.grid` は 2 カラムグリッドだが、ピンだけが 1 カラムを占有し、通常行は `grid-column: 1 / -1` で全幅を取る。
+- 行は左右の枠線なし、背景透明、`border-bottom: 1px solid var(--cb-ink)`。先頭行の上にも 1px 罫線。
+- `.content` は `grid-template-columns: 48px minmax(200px, 34%) minmax(0, 1fr)`、`gap: 16px`、`align-items: baseline`、`padding: 13px 8px`。
+  - 1 列目: `::before` の `counter(cb-row, decimal-leading-zero)`（12px 等幅）。
+  - 2 列目: タイトル 15px（`text-wrap: balance`）。
+  - 3 列目: 本文 1 行抜粋 13px（`white-space: nowrap` + `text-overflow: ellipsis`）。実 Cosense の `<p class="line">` は `inline` にして `<br>` を消す。
+- モバイル `< 680px`: 番号＋タイトルを 1 行目、抜粋をタイトル下の 2 行目に置く。
+- ホバー／フォーカス: 行全体が `background: var(--cb-ink); color: var(--cb-bg)` に 60ms で反転。番号・タイトル・抜粋・中の `.page-link` も `--cb-bg` へ完全反転。
+
+### 4. 記事ページ（`.page`）
+
+- `.page-column` は最大幅 760px、左寄せ（コンテナ左端と揃える）。`.page` は枠・影なし、`padding: 52px 0 56px`。
+- ページタイトル `.line.line-title` は 30px・weight 500、直下に 1px フル幅罫線のみ。
+- 本文 `.line` は 16px、行間 1.95、最大幅 65ch。`telomere` / `cursor-container` / `compute-line` / `text-input` / `.page-menu` / `.page-alert` は隠す。
+- セクション見出し `.line.section-title:not(.line-title)` は 19px・weight 700。
+- 本文リンク `a.page-link` はインク色 + 1px 下線（`text-underline-offset: 4px`）。ホバー／フォーカスで背景インク・文字 `--cb-bg`・下線なしに 60ms で反転。
+- 引用は `var(--cb-surface-sub)` + `1px solid var(--cb-ink)`、左バーなし。
+- コードブロックは `.line:has(> .code-block)` を基本にし、`var(--cb-surface-sub)` + 左右 1px 枠、先頭行に上枠と上余白、最終行に下枠と下余白。黒背景ターミナルにしない。シンタックスハイライト色は `color: inherit` でインクに統一し、`code-block-start` ラベルだけ補助色。
+- 実 Cosense のコード行は `.line` に `code-line` クラスを持たないため、`:has(> .code-block)` を主セレクタにしている（プレビューは `.code-line` も併記）。
+
+### 5. 関連ページ（`.related-page-list`）
+
+- 記事下の最大幅 760px。ツールバーは並び替えタブだけを 11px 等幅のプレーン文字で置き、検索欄・ドロップダウン・2 ホップ以降（`.links-2-hop`）は隠す。
+- 実 Cosense の `.links-container > .links-1-hop > ul.grid` と、プレビュー直下の `ul.grid` の両方に対応。
+- 行は通常一覧と同じ水平罫線スペック行。1 列目は番号ではなく極小の `→`。ホバー／フォーカスで同じ LCD 反転。
+- `.relation-label` は実 Cosense の「Links」見出しを等幅 11px のプレーン文字として残す（アイコン・矢印は隠す）。`.icon` / `.link-direction-badge` / `.hover` は非表示。
+
+### 6. アクセシビリティ・ブラウザ面
+
+- 文字選択はインク地に `--cb-bg`、キャレット・アクセント色はインク。
+- スクロールバーは `--cb-bg` トラック + `--cb-ink` サム。
+- フォーカスは 2px インクのアウトライン（反転リンクは反転自体がフォーカス表示）。
+- `prefers-reduced-motion: reduce` で全トランジションを停止。
+- 検索入力は `.form-group:focus-within` でアウトラインを出す。
+
+## 比較プレビュー（`index.html` / `preview.css` / `preview.js`）
+
+- スイッチャー `#theme-switcher` は COSENSE DOM の外。高さ 42px、背景 `#101110`、文字 `#E7EAE2`、等幅 11px 大文字。選択中ボタンは白黒反転。ボタンは角丸なし・影なし。
+- 1 行に `CRAPBOX-CORE` / `CERAMIC ALUMINUM OLED` / `INDEX PAGE` / `@import COPY` / 現在の CSS パス。
+- テーマは `<link id="theme-css">` の `href` を差し替えるだけで、本番と同じ CSS ファイルを読み込む。
+- プレビュー用の橋渡し（`.app` の上余白リセット、`[hidden]` 制御、空検索結果の表示）だけを `preview.css` に置く。
+
+## 禁止事項（前回却下の再発防止）
+
+1. 3 列の同サイズ箱カードグリッドを作らない（トップも関連ページも）。
+2. `[PIN]` / `[PAGE]` / `[LOG]` などの偽バッジ、偽アイコンタイル、偽マーケティング帯を作らない。
+3. 影・グラデーション・複数アクセント色・浮き上がるホバーを作らない。
+
+## Cosense DOM notes（2026-12-30 実測）
+
+- トップ: `#app-container .app > .navbar + .container > .quick-launch + .page-list > ul.grid > li.page-list-item.grid-style-item`。ピンは `li.page-list-item.pin`（実サイトは 4 件、うち 2 件は `.pin.image` で `.icon > img` を持つ）。
+- ページ: `.container > .page-column > .col-page > .page-wrapper > main.page + section.related-page-list`。`.page-menu` は `.col-page` の兄弟。
+- 記事行: `main.page > .editor > ... > .lines > .line`。タイトルは `.line.line-title.section-title`、本文は `.line > .telomere + .text`。
+- コード行: `div.line > .telomere + span.text.code-block(.start) > .indent-mark + .indent > code.code-body(.highlight) | code.code-start > .code-block-start`。`.line` 自体に `code-line` クラスは付かない。
+- 関連ページ: `.related-page-list > .toolbar + .links-container > .links-1-hop > ul.grid`。先頭に `li.relation-label.links`、行は `li.page-list-item.grid-style-item`（`.icon` と `a > .link-direction-badge` を含む場合がある）。
+- ナビゲーションバーは実サイトでは `position: fixed; height: 41px` と `.app { padding-top: 56px }`。テーマ側で `relative` + `padding-top: 0` に戻す。

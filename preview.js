@@ -3,19 +3,20 @@
 
   const THEME_BASE = "https://kobayashihawtin.github.io/crapbox-core/";
   const THEMES = {
-    a: {
-      file: "themes/a-instrument.css",
-      label: "A: 計器ミニマル",
+    ceramic: {
+      file: "themes/ceramic.css",
+      label: "CERAMIC",
     },
-    b: {
-      file: "themes/b-hybrid.css",
-      label: "B: レトロ窓×計器",
+    aluminum: {
+      file: "themes/aluminum.css",
+      label: "ALUMINUM",
     },
-    c: {
-      file: "themes/c-retro-os.css",
-      label: "C: 強レトロOS",
+    oled: {
+      file: "themes/oled.css",
+      label: "OLED",
     },
   };
+  const LEGACY_THEMES = { a: "ceramic", b: "ceramic", c: "oled" };
   const VIEWS = new Set(["top", "article"]);
 
   const themeLink = document.getElementById("theme-css");
@@ -32,9 +33,15 @@
   const viewButtons = Array.from(document.querySelectorAll("[data-view]"));
   const topCards = Array.from(document.querySelectorAll("#view-top .page-list-item"));
 
-  let currentTheme = "b";
+  let currentTheme = "ceramic";
   let currentView = "top";
   let copyResetTimer = 0;
+
+  function resolveTheme(theme) {
+    if (Object.prototype.hasOwnProperty.call(THEMES, theme)) return theme;
+    if (Object.prototype.hasOwnProperty.call(LEGACY_THEMES, theme)) return LEGACY_THEMES[theme];
+    return "ceramic";
+  }
 
   function importSnippet(theme) {
     return `@import url("${THEME_BASE}${THEMES[theme].file}");`;
@@ -60,7 +67,7 @@
   }
 
   function setTheme(theme, options = {}) {
-    const key = Object.prototype.hasOwnProperty.call(THEMES, theme) ? theme : "b";
+    const key = resolveTheme(theme);
     currentTheme = key;
 
     if (themeLink && themeLink.getAttribute("href") !== THEMES[key].file) {
@@ -81,13 +88,13 @@
     }
 
     if (copyText) {
-      copyText.textContent = "@import をコピー";
+      copyText.textContent = "@import COPY";
     }
     if (copyButton) {
       copyButton.classList.remove("is-copied");
     }
 
-    document.title = `crapbox-core — ${THEMES[key].label} プレビュー`;
+    document.title = `crapbox-core — ${THEMES[key].label} / Patch-Bank Spec Sheet`;
 
     if (options.announce !== false) {
       announce(`${THEMES[key].label} に切り替えました`);
@@ -117,7 +124,7 @@
       window.scrollTo(0, 0);
     }
     if (options.announce !== false) {
-      announce(key === "top" ? "トップ一覧を表示しました" : "記事ページを表示しました");
+      announce(key === "top" ? "INDEX を表示しました" : "PAGE を表示しました");
     }
     if (options.sync !== false) {
       syncUrl();
@@ -184,7 +191,7 @@
 
     window.clearTimeout(copyResetTimer);
     copyButton.classList.toggle("is-copied", copied);
-    copyText.textContent = copied ? "コピーしました" : "コピーできませんでした";
+    copyText.textContent = copied ? "COPIED" : "COPY FAILED";
 
     if (copied) {
       announce(`${THEMES[currentTheme].label} の @import をコピーしました`);
@@ -194,13 +201,13 @@
 
     copyResetTimer = window.setTimeout(() => {
       copyButton.classList.remove("is-copied");
-      copyText.textContent = "@import をコピー";
+      copyText.textContent = "@import COPY";
     }, 2200);
   }
 
   themeButtons.forEach((button) => {
     button.addEventListener("click", () => {
-      setTheme(button.dataset.theme || "b");
+      setTheme(button.dataset.theme || "ceramic");
     });
   });
 
@@ -246,7 +253,7 @@
   }
 
   const params = new URLSearchParams(window.location.search);
-  const initialTheme = THEMES[params.get("theme")] ? params.get("theme") : "b";
+  const initialTheme = resolveTheme(params.get("theme") || "ceramic");
   const initialView = VIEWS.has(params.get("view")) ? params.get("view") : "top";
 
   setTheme(initialTheme, { announce: false, sync: false });
