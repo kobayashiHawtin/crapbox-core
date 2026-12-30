@@ -1,0 +1,1052 @@
+@import url("https://fonts.googleapis.com/css2?family=Chivo+Mono:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap");
+
+/* crapbox-core / Theme B: Retro Window x Instrument (recommended)
+   Drafting-paper archive, window-bar cards, one thermal banner, and a calm reading sheet. */
+
+html {
+  background: #F5F3EC !important;
+  scrollbar-color: #181917 #ECE9DF;
+  scrollbar-width: thin;
+}
+
+body {
+  color-scheme: light !important;
+  min-height: 100vh;
+  margin: 0 !important;
+  background: #F5F3EC !important;
+  color: #181917 !important;
+  font-family: "Zen Kaku Gothic New", sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  caret-color: #1F43B8;
+  accent-color: #1F43B8;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+  background: #ECE9DF !important;
+  border-left: 1.5px solid #181917;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+  background: #1F43B8 !important;
+  border: 2px solid #ECE9DF;
+  border-radius: 8px;
+}
+
+#app-container ::selection,
+#app-container *::selection {
+  background: #1F43B8 !important;
+  color: #FCFBF7 !important;
+}
+
+#app-container,
+#app-container .app {
+  background: transparent !important;
+  color: #181917 !important;
+  font-family: "Zen Kaku Gothic New", sans-serif !important;
+}
+
+#app-container .container {
+  box-sizing: border-box !important;
+  width: min(1160px, calc(100% - 56px)) !important;
+  max-width: none !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+}
+
+#app-container a:focus-visible,
+#app-container button:focus-visible,
+#app-container input:focus-visible {
+  outline: 3px solid #1F43B8 !important;
+  outline-offset: 3px !important;
+}
+
+/* Navbar */
+
+#app-container .navbar {
+  box-sizing: border-box !important;
+  min-height: 58px !important;
+  height: auto !important;
+  padding: 0 !important;
+  background: #F5F3EC !important;
+  border: 0 !important;
+  border-bottom: 1.5px solid #181917 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  color: #181917 !important;
+  font-family: "Chivo Mono", monospace !important;
+}
+
+#app-container .navbar .row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16px !important;
+  box-sizing: border-box !important;
+  width: min(1160px, calc(100% - 56px)) !important;
+  height: 58px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+}
+
+#app-container .navbar .left {
+  display: flex !important;
+  align-items: center !important;
+  flex: 0 0 auto !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#app-container .navbar .col-brand,
+#app-container .navbar .stream-btn,
+#app-container .navbar .search-button-xs,
+#app-container .navbar .expandable-menu,
+#app-container .navbar .expandable-menu-margin {
+  display: none !important;
+}
+
+#app-container .navbar .project-home {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  color: #181917 !important;
+  font-family: "Chivo Mono", monospace !important;
+  text-decoration: none !important;
+}
+
+#app-container .navbar .project-home::before {
+  content: "";
+  display: block;
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  background: #1F43B8;
+  border: 1.5px solid #181917;
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 #181917;
+}
+
+#app-container .navbar .project-home .title {
+  padding: 0 !important;
+  color: #181917 !important;
+  font-family: "Chivo Mono", monospace !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+}
+
+#app-container .navbar .col-search {
+  flex: 1 1 220px !important;
+  max-width: 360px !important;
+  margin: 0 0 0 auto !important;
+  padding: 0 !important;
+}
+
+#app-container .navbar .col-search .form-group {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+}
+
+#app-container .navbar .col-search input {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 36px !important;
+  padding: 0 12px !important;
+  background: #FCFBF7 !important;
+  color: #181917 !important;
+  border: 1.5px solid #181917 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  font-family: "Chivo Mono", monospace !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  line-height: 1 !important;
+}
+
+#app-container .navbar .col-search input::placeholder {
+  color: #55534A !important;
+  opacity: 1 !important;
+}
+
+#app-container .navbar .col-search input:focus {
+  border-color: #1F43B8 !important;
+  outline: 3px solid #1F43B8 !important;
+  outline-offset: 2px !important;
+}
+
+#app-container .navbar .col-search .btn-search {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto;
+  box-sizing: border-box !important;
+  width: 36px !important;
+  height: 36px !important;
+  padding: 0 !important;
+  background: #1F43B8 !important;
+  color: #FCFBF7 !important;
+  border: 1.5px solid #181917 !important;
+  border-radius: 6px !important;
+  box-shadow: 2px 2px 0 #181917 !important;
+}
+
+#app-container .navbar .col-search .btn-search:hover {
+  background: #17359B !important;
+}
+
+#app-container .navbar .col-search .btn-search svg,
+#app-container .navbar .col-search .kamon {
+  width: 16px !important;
+  height: 16px !important;
+  color: #FCFBF7 !important;
+  fill: #FCFBF7 !important;
+}
+
+#app-container .navbar .col-menu {
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#app-container .navbar .navbar-menu {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+#app-container .navbar .new-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 36px !important;
+  height: 36px !important;
+  padding: 0 !important;
+  background: #1F43B8 !important;
+  color: #FCFBF7 !important;
+  border: 1.5px solid #181917 !important;
+  border-radius: 6px !important;
+  box-shadow: 2px 2px 0 #181917 !important;
+  font-family: "Chivo Mono", monospace !important;
+  font-size: 21px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, background-color 0.16s ease !important;
+}
+
+#app-container .navbar .new-button:hover {
+  background: #17359B !important;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 #181917 !important;
+}
+
+#app-container .navbar .new-button:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #181917 !important;
+}
+
+#app-container .navbar .new-button svg {
+  width: 16px !important;
+  height: 16px !important;
+  color: currentColor !important;
+  fill: currentColor !important;
+}
+
+/* Top page: page list */
+
+#app-container .quick-launch,
+#app-container .page-list-status {
+  display: none !important;
+}
+
+#app-container .page-list {
+  position: relative !important;
+  margin: 0 !important;
+  padding: 28px 0 76px !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+
+#app-container .page-list::before {
+  content: "CRAFT, ENGINEERED.";
+  display: flex !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 92px !important;
+  margin: 0 0 28px !important;
+  padding: 0 30px !important;
+  overflow: hidden !important;
+  color: #FCFBF7 !important;
+  background:
+    linear-gradient(90deg, #1F43B8 0 54%, transparent 54%) 0 0 / 100% 100% no-repeat,
+    repeating-conic-gradient(#E8F03A 0 25%, #1F43B8 0 50%) 0 0 / 12px 12px !important;
+  border: 1.5px solid #181917 !important;
+  border-radius: 6px !important;
+  box-shadow: 5px 5px 0 #181917 !important;
+  font-family: "Chivo Mono", monospace !important;
+  font-size: clamp(1rem, 2.2vw, 1.75rem) !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  white-space: nowrap !important;
+}
+
+#app-container .page-list ul.grid {
+  display: grid !important;
+  grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+  grid-auto-rows: auto !important;
+  gap: 18px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+#app-container .page-list ul.grid::before,
+#app-container .page-list ul.grid::after,
+#app-container .page-list li.page-list-item::before,
+#app-container .page-list li.page-list-item::after {
+  content: none !important;
+  display: none !important;
+}
+
+#app-container .page-list li.page-list-item {
+  position: relative !important;
+  display: block !important;
+  float: none !important;
+  grid-column: span 4 !important;
+  grid-row: auto !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+#app-container .page-list li.page-list-item.pin {
+  grid-column: span 6 !important;
+}
+
+#app-container .page-list li.page-list-item > a {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #FCFBF7 !important;
+  color: #181917 !important;
+  border: 1.5px solid #181917 !important;
+  border-radius: 8px !important;
+  box-shadow: 3px 3px 0 #181917 !important;
+  text-decoration: none !important;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background-color 0.18s ease !important;
+}
+
+@media (hover: hover) {
+  #app-container .page-list li.page-list-item > a:hover {
+    background: #FCFBF7 !important;
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 #181917 !important;
+  }
+}
+
+#app-container .page-list li.page-list-item > a:active {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 #181917 !important;
+}
+
+#app-container .page-list li.page-list-item > a:focus-visible {
+  outline: 3px solid #1F43B8 !important;
+  outline-offset: 3px !important;
+}
+
+#app-container .page-list li.page-list-item .hover,
+#app-container .page-list li.page-list-item > a > .pin {
+  display: none !important;
+}
+
+#app-container .page-list li.page-list-item .content {
+  position: static !important;
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  background: transparent !important;
+  color: inherit !important;
+}
+
+#app-container .page-list li.page-list-item .header {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+  min-height: 38px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 8px 16px !important;
+  background: #F5F3EC !important;
+  border: 0 !important;
+  border-bottom: 1.5px solid #181917 !important;
+}
+
+#app-container .page-list li.page-list-item .header::before {
+  content: "PAGE";
+  display: inline-block;
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  color: #1F43B8 !important;
+  background: #FCFBF7 !important;
+  border: 1px solid #181917 !important;
+  border-radius: 3px !important;
+  font-family: "Chivo Mono", monospace !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+#app-container .page-list li.page-list-item.pin .header::before {
+  content: "PIN";
+  color: #FCFBF7 !important;
+  background: #1F43B8 !important;
+  border-color: #1F43B8 !important;
+}
+
+#app-container .page-list li.page-list-item[data-page-title^="20"] .header::before {
+  content: "LOG";
+}
+
+#app-container .page-list li.page-list-item .title {
+  display: block !important;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  color: #181917 !important;
+  font-family: "Zen Kaku Gothic New", sans-serif !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  line-height: 1.45 !important;
+  letter-spacing: 0.005em !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+}
+
+#app-container .page-list li.page-list-item.pin .title {
+  font-size: 25px !important;
+  font-weight: 900 !important;
+  line-height: 1.35 !important;
+  letter-spacing: 0 !important;
+}
+
+#app-container .page-list li.page-list-item[data-page-title^="20"] .title {
+  font-family: "Chivo Mono", monospace !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+  font-variant-numeric: tabular-nums;
+}
+
+#app-container .page-list li.page-list-item .description {
+  display: block !important;
+  box-sizing: border-box !important;
+  max-height: calc(1.75em * 3 + 34px) !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 16px 18px 18px !important;
+  overflow: hidden !important;
+  color: #55534A !important;
+  font-family: "Zen Kaku Gothic New", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 1.75 !important;
+  letter-spacing: 0.005em !important;
+  overflow-wrap: anywhere !important;
+  white-space: normal !important;
+}
+
+#app-container .page-list li.page-list-item.pin .description {
+  max-height: calc(1.8em * 3 + 38px) !important;
+  padding: 18px 20px 20px !important;
+  font-size: 15px !important;
+  line-height: 1.8 !important;
+}
+
+#app-container .page-list li.page-list-item .description p.line {
+  display: block !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: inherit !important;
+  font: inherit !important;
+  letter-spacing: inherit !important;
+  line-height: inherit !important;
+}
+
+#app-container .page-list li.page-list-item .description br {
+  display: none !important;
+}
+
+#app-container .page-list li.page-list-item .description .page-link,
+#app-container .page-list li.page-list-item .description * {
+  display: inline !important;
+  color: inherit !important;
+  background: transparent !important;
+  font: inherit !important;
+  text-decoration: none !important;
+}
+
+#app-container .page-list li.page-list-item .content:has(.icon) .header {
+  padding-right: 48px !important;
+}
+
+#app-container .page-list li.page-list-item .icon {
+  position: absolute !important;
+  top: 6px !important;
+  right: 12px !important;
+  display: block !important;
+  width: 27px !important;
+  height: 27px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #F5F3EC !important;
+  border: 1.5px solid #181917 !important;
+  border-radius: 4px !important;
+}
+
+#app-container .page-list li.page-list-item .icon img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  object-fit: cover !important;
+}
+
+/* Article page: quiet instrumentation sheet */
+
+#app-container .page-menu {
+  display: none !important;
+}
+
+#app-container .page-column {
+  display: block !important;
+  max-width: 860px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+}
+
+#app-container .col-page {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#app-container .page-wrapper {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 0 56px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#app-container .page {
+  position: relative !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 840px !important;
+  margin: 34px auto 0 !important;
+  padding: 50px 60px 58px !important;
+  background: #FCFBF7 !important;
+  color: #181917 !important;
+  border: 1px solid #CFCBBF !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+#app-container .page .editor,
+#app-container .page .lines {
+  background: transparent !important;
+}
+
+#app-container .page .telomere,
+#app-container .page .cursor-container,
+#app-container .page .compute-line,
+#app-container .page .text-input {
+  display: none !important;
+}
+
+#app-container .page .line {
+  position: relative !important;
+  box-sizing: border-box !important;
+  max-width: 66ch !important;
+  min-height: 1.95em;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #181917 !important;
+  font-family: "Zen Kaku Gothic New", sans-serif !important;
+  font-size: 16.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.95 !important;
+  letter-spacing: 0.015em !important;
+  overflow-wrap: anywhere;
+}
+
+#app-container .page .line:has(> .text:empty) {
+  min-height: 1.05em;
+}
+
+#app-container .page .line .text {
+  color: inherit !important;
+  font: inherit !important;
+  letter-spacing: inherit !important;
+  line-height: inherit !important;
+}
+
+#app-container .page .line.line-title {
+  max-width: 100% !important;
+  min-height: 0 !important;
+  margin: 0 0 30px !important;
+  padding: 0 0 22px !important;
+  border-bottom: 1.5px solid #181917 !important;
+}
+
+#app-container .page .line.line-title .text {
+  display: block !important;
+  color: #181917 !important;
+  font-family: "Zen Kaku Gothic New", sans-serif !important;
+  font-size: clamp(2rem, 4vw, 2.5rem) !important;
+  font-weight: 900 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.005em !important;
+  text-wrap: balance;
+}
+
+#app-container .page a.page-link,
+#app-container .page .line a:not(.icon) {
+  color: #1F43B8 !important;
+  font-weight: 500 !important;
+  text-decoration: underline !important;
+  text-decoration-color: #1F43B8 !important;
+  text-decoration-style: dotted !important;
+  text-decoration-thickness: 1.5px !important;
+  text-underline-offset: 4px !important;
+  transition: color 0.16s ease, background-color 0.16s ease, text-decoration-style 0.16s ease !important;
+}
+
+#app-container .page a.page-link *,
+#app-container .page .line a:not(.icon) * {
+  color: inherit !important;
+}
+
+#app-container .page a.page-link:hover,
+#app-container .page .line a:not(.icon):hover {
+  color: #17359B !important;
+  background: rgba(31, 67, 184, 0.07) !important;
+  text-decoration-style: solid !important;
+}
+
+#app-container .page .line:has(> .text > .quote:only-child) {
+  box-sizing: border-box !important;
+  max-width: 66ch !important;
+  margin: 22px 0 !important;
+  padding: 16px 20px !important;
+  background: #F5F3EC !important;
+  border: 1.5px solid #181917 !important;
+  border-radius: 6px !important;
+}
+
+#app-container .page .quote {
+  color: #181917 !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.015em !important;
+}
+
+#app-container .page .line:has(> .code-block),
+#app-container .page .line.code-line {
+  box-sizing: border-box !important;
+  max-width: 66ch !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 18px !important;
+  color: #181917 !important;
+  background: #ECE9DF !important;
+  border-left: 1.5px solid #181917 !important;
+  border-right: 1.5px solid #181917 !important;
+  font-family: "Chivo Mono", monospace !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.85 !important;
+  letter-spacing: 0 !important;
+  white-space: pre-wrap !important;
+}
+
+#app-container .page .line:has(> .code-block.start),
+#app-container .page .line.code-line-start {
+  margin-top: 24px !important;
+  padding-top: 12px !important;
+  border-top: 1.5px solid #181917 !important;
+  border-radius: 6px 6px 0 0 !important;
+}
+
+#app-container .page .line:has(> .code-block):not(:has(+ .line > .code-block)),
+#app-container .page .line.code-line:not(.code-line-start) {
+  margin-bottom: 24px !important;
+  padding-bottom: 12px !important;
+  border-bottom: 1.5px solid #181917 !important;
+  border-radius: 0 0 6px 6px !important;
+}
+
+#app-container .page .line:has(> .code-block.start):not(:has(+ .line > .code-block)) {
+  border-radius: 6px !important;
+}
+
+#app-container .page .line .code-block,
+#app-container .page .line .code-block *,
+#app-container .page .line .code-block code {
+  color: inherit !important;
+  background: transparent !important;
+  font: inherit !important;
+  letter-spacing: inherit !important;
+  line-height: inherit !important;
+}
+
+#app-container .page .line .code-block .indent-mark {
+  display: none !important;
+}
+
+#app-container .page .line .code-block .indent {
+  margin-left: 0 !important;
+}
+
+#app-container .page .line .code-block .code-block-start {
+  display: inline-block !important;
+  margin-right: 10px;
+  padding: 1px 7px;
+  color: #FCFBF7 !important;
+  background: #181917 !important;
+  border-radius: 3px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.6 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+#app-container .page .line .code-block .code-block-start * {
+  color: inherit !important;
+}
+
+/* Related pages */
+
+#app-container .related-page-list {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 840px !important;
+  margin: 0 auto 64px !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+#app-container .related-page-list .toolbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin: 0 0 16px !important;
+  padding: 18px 0 0 !important;
+  background: transparent !important;
+  border-top: 1.5px solid #181917 !important;
+}
+
+#app-container .related-page-list .related-page-sort-menu {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+#app-container .related-page-list .sort-tabs {
+  display: flex !important;
+  gap: 6px !important;
+}
+
+#app-container .related-page-list .sort-tab {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 28px;
+  padding: 4px 9px !important;
+  color: #55534A !important;
+  background: transparent !important;
+  border: 1.5px solid transparent !important;
+  border-radius: 4px !important;
+  font-family: "Chivo Mono", monospace !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
+}
+
+#app-container .related-page-list .sort-tab.selected {
+  color: #181917 !important;
+  background: #FCFBF7 !important;
+  border-color: #181917 !important;
+}
+
+#app-container .related-page-list .toolbar .dropdown {
+  display: none !important;
+}
+
+#app-container .related-page-list ul.grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+#app-container .related-page-list ul.grid::before,
+#app-container .related-page-list ul.grid::after {
+  content: none !important;
+  display: none !important;
+}
+
+#app-container .related-page-list li.page-list-item {
+  display: block !important;
+  float: none !important;
+  grid-column: auto !important;
+  grid-row: auto !important;
+  width: auto !important;
+  height: auto !important;
+  aspect-ratio: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#app-container .related-page-list li.page-list-item > a {
+  display: block !important;
+  box-sizing: border-box !important;
+  height: 100% !important;
+  padding: 16px 18px !important;
+  background: #FCFBF7 !important;
+  color: #181917 !important;
+  border: 1.5px solid #181917 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+  transition: background-color 0.18s ease !important;
+}
+
+#app-container .related-page-list li.page-list-item > a:hover {
+  background: #F5F3EC !important;
+}
+
+#app-container .related-page-list li.page-list-item > a:focus-visible {
+  outline: 3px solid #1F43B8 !important;
+  outline-offset: 3px !important;
+}
+
+#app-container .related-page-list .content {
+  display: block !important;
+  height: auto !important;
+  padding: 0 !important;
+}
+
+#app-container .related-page-list .header {
+  display: block !important;
+  margin: 0 0 6px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+#app-container .related-page-list .header::before {
+  display: none !important;
+}
+
+#app-container .related-page-list .title {
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #181917 !important;
+  font-family: "Zen Kaku Gothic New", sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0.005em !important;
+}
+
+#app-container .related-page-list .description {
+  display: block !important;
+  max-height: calc(1.7em * 2) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  color: #55534A !important;
+  font-family: "Zen Kaku Gothic New", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 1.7 !important;
+  overflow-wrap: anywhere !important;
+}
+
+#app-container .related-page-list .description * {
+  color: inherit !important;
+  font: inherit !important;
+}
+
+#app-container .related-page-list .icon,
+#app-container .related-page-list .link-direction-badge,
+#app-container .related-page-list .hover,
+#app-container .related-page-list .page-list-item > a > .pin {
+  display: none !important;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+  #app-container .page-list li.page-list-item,
+  #app-container .page-list li.page-list-item.pin {
+    grid-column: span 6 !important;
+  }
+}
+
+@media (max-width: 760px) {
+  #app-container .page {
+    padding: 38px 34px 44px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  #app-container .container,
+  #app-container .navbar .row {
+    width: calc(100% - 32px) !important;
+  }
+
+  #app-container .navbar .row {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    min-height: 58px !important;
+    padding: 10px 0 !important;
+    gap: 10px !important;
+  }
+
+  #app-container .navbar .col-search {
+    order: 3 !important;
+    flex: 1 0 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  #app-container .navbar .col-menu {
+    margin-left: auto !important;
+  }
+
+  #app-container .page-list {
+    padding: 22px 0 56px !important;
+  }
+
+  #app-container .page-list::before {
+    height: 72px !important;
+    margin-bottom: 22px !important;
+    padding: 0 18px !important;
+    background:
+      linear-gradient(90deg, #1F43B8 0 68%, transparent 68%) 0 0 / 100% 100% no-repeat,
+      repeating-conic-gradient(#E8F03A 0 25%, #1F43B8 0 50%) 0 0 / 10px 10px !important;
+    box-shadow: 4px 4px 0 #181917 !important;
+    font-size: 0.86rem !important;
+    letter-spacing: 0.08em !important;
+  }
+
+  #app-container .page-list ul.grid {
+    gap: 14px !important;
+  }
+
+  #app-container .page-list li.page-list-item,
+  #app-container .page-list li.page-list-item.pin {
+    grid-column: span 12 !important;
+  }
+
+  #app-container .page-list li.page-list-item.pin .title {
+    font-size: 22px !important;
+  }
+
+  #app-container .page {
+    margin-top: 24px !important;
+    padding: 30px 22px 38px !important;
+    border-radius: 8px !important;
+  }
+
+  #app-container .page .line {
+    font-size: 16px !important;
+    line-height: 1.9 !important;
+  }
+
+  #app-container .page .line.line-title {
+    margin-bottom: 24px !important;
+    padding-bottom: 18px !important;
+  }
+
+  #app-container .page .line.line-title .text {
+    font-size: clamp(1.75rem, 8vw, 2.1rem) !important;
+  }
+
+  #app-container .page .line:has(> .code-block),
+  #app-container .page .line.code-line {
+    padding: 0 14px !important;
+    font-size: 12px !important;
+  }
+
+  #app-container .related-page-list {
+    margin-bottom: 48px !important;
+  }
+
+  #app-container .related-page-list ul.grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app-container *,
+  #app-container *::before,
+  #app-container *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
