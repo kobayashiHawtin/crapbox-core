@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A: メンテ中のモエレ沼 — 質量 × 綻び | crapbox-core</title>
+  <meta name="description" content="crapbox のブログコア化プロトタイプ案A。モエレ沼公園を 4×4 Bayer 1-bit ディザで描き、草刈りと綻びのメンテナンス表示を重ねた明朝体の読書面。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #B8BBB2;
+      --surface: #C3C6BD;
+      --ink: #181A17;
+      --sub: #3F433C;
+      --accent: #C84316;
+      --white: #FFFFFF;
+      --black: #131511;
+      --serif: "Shippori Mincho", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 16px;
+      line-height: 1.9;
+      overflow-x: clip;
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    ::selection { background: var(--ink); color: var(--bg); }
+
+    /* 1行ステータス帯 */
+    .strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 20px;
+      padding: 9px clamp(16px, 3vw, 40px);
+      border-bottom: 1px solid var(--ink);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    .strip .s-mid { color: var(--sub); }
+    .strip .s-right { color: var(--ink); }
+    .strip .s-right::before {
+      content: "";
+      display: inline-block;
+      width: 7px; height: 7px;
+      margin-right: 7px;
+      background: var(--accent);
+      vertical-align: 1px;
+    }
+
+    /* 最上部ビジュアルアンカー */
+    .anchor {
+      position: relative;
+      height: 210px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--ink);
+      background: var(--bg);
+    }
+    .anchor canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+    .zone-frame {
+      position: absolute;
+      border: 2px dashed var(--accent);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .zone-plate {
+      position: absolute;
+      z-index: 3;
+      background: var(--accent);
+      color: var(--white);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.35;
+      letter-spacing: 0.04em;
+      padding: 4px 9px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .zone-plate span { display: block; font-weight: 500; letter-spacing: 0; }
+
+    /* 非対称2面 */
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      align-items: start;
+    }
+    .reader {
+      min-width: 0;
+      padding: clamp(30px, 4.2vw, 62px) clamp(20px, 4.6vw, 68px) 80px var(--rail-gutter, clamp(20px, 5vw, 76px));
+      border-right: 1px solid var(--ink);
+    }
+    .sheet { max-width: 36em; }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--sub);
+      margin-bottom: 26px;
+    }
+    .chip {
+      border: 1px solid var(--ink);
+      color: var(--ink);
+      padding: 2px 8px;
+      line-height: 1.5;
+    }
+    .members { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 0; }
+    .members li { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+    .glyph { display: block; image-rendering: pixelated; flex: none; }
+    .glyph-box {
+      width: 24px; height: 24px;
+      border: 1px solid var(--ink);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+    .glyph-box .glyph { width: 16px; height: 16px; }
+    .meta .glyph { width: 16px; height: 16px; }
+    .ext-link {
+      margin-left: auto;
+      color: var(--ink);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+    .ext-link:hover { background: var(--ink); color: var(--bg); text-decoration: none; }
+
+    .title {
+      font-family: var(--serif);
+      font-weight: 800;
+      font-size: clamp(30px, 3.3vw, 48px);
+      line-height: 1.32;
+      letter-spacing: 0.01em;
+      margin: 0 0 34px;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+    .body { display: flex; flex-direction: column; gap: 24px; }
+    .para {
+      margin: 0;
+      font-size: 17px;
+      line-height: 2.1;
+      overflow-wrap: anywhere;
+    }
+    .quote {
+      margin: 0;
+      padding: 20px 24px;
+      background: var(--surface);
+      border: 1px solid var(--ink);
+      font-size: 18.5px;
+      font-weight: 600;
+      line-height: 2;
+      overflow-wrap: anywhere;
+    }
+
+    .sec-label {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--sub);
+      margin: 0 0 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--ink);
+    }
+    .talks { margin-top: 52px; }
+    .talk-list { display: flex; flex-direction: column; gap: 18px; margin-left: clamp(18px, 4vw, 52px); }
+    .talk { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 12px; align-items: start; }
+    .talk-head { display: flex; align-items: baseline; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.03em; color: var(--sub); }
+    .talk-head .arrow { color: var(--accent); font-weight: 700; }
+    .talk-text { margin: 2px 0 0; font-size: 16.5px; line-height: 1.95; overflow-wrap: anywhere; }
+
+    .links { margin-top: 48px; }
+    .link-list { list-style: none; margin: 0; padding: 0; }
+    .link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--ink);
+      padding: 11px 2px;
+    }
+    .link-row:first-child { border-top: 1px solid var(--ink); }
+    .link-main {
+      display: block;
+      text-align: left;
+      font-family: var(--serif);
+      font-size: 16.5px;
+      font-weight: 600;
+      line-height: 1.6;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+      overflow-wrap: anywhere;
+    }
+    a.link-main { text-decoration: underline; }
+    .link-main:hover { background: var(--ink); color: var(--bg); text-decoration: none; }
+    .link-ext {
+      flex: none;
+      width: 30px; height: 30px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--ink);
+      font-family: var(--mono);
+      font-size: 13px;
+      text-decoration: none;
+      line-height: 1;
+    }
+    .link-ext:hover { background: var(--accent); color: var(--white); border-color: var(--accent); }
+
+    /* 右 40% */
+    .side { min-width: 0; display: flex; flex-direction: column; }
+    .pad-x { padding-left: clamp(16px, 2.4vw, 30px); padding-right: clamp(16px, 2.4vw, 30px); }
+
+    .panel { background: var(--surface); border-bottom: 1px solid var(--ink); padding: 20px clamp(16px, 2.4vw, 30px) 18px; }
+    .panel-title {
+      margin: 0 0 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--ink);
+    }
+    .ctl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
+    .ctl-label { font-family: var(--mono); font-size: 12px; color: var(--sub); letter-spacing: 0.04em; min-width: 9.5em; }
+    .ink-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      background: var(--ink);
+      color: #F2EFE8;
+      padding: 8px 12px;
+      line-height: 1.4;
+    }
+    .ink-btn:hover { background: var(--accent); color: var(--white); }
+    .range-row { flex-wrap: nowrap; }
+    .range-row input[type="range"] {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 22px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .range-row output { font-family: var(--mono); font-size: 13px; font-weight: 700; min-width: 2.2em; text-align: right; }
+    .ctl-note { margin: 4px 0 0; font-family: var(--mono); font-size: 12px; line-height: 1.7; color: var(--sub); }
+
+    .sec-head {
+      margin: 0;
+      padding: 20px clamp(16px, 2.4vw, 30px) 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--ink);
+    }
+    .idx-list { list-style: none; margin: 0; padding: 0; }
+    .idx-item { border-top: 1px solid var(--ink); }
+    .idx-item:last-child { border-bottom: 1px solid var(--ink); }
+    .idx-row {
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      column-gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 11px clamp(16px, 2.4vw, 30px) 12px;
+      line-height: 1.5;
+    }
+    .idx-num { font-family: var(--mono); font-size: 12px; color: var(--sub); padding-top: 4px; }
+    .idx-main { min-width: 0; display: block; }
+    .idx-meta { display: block; font-family: var(--mono); font-size: 12px; letter-spacing: 0.03em; color: var(--sub); }
+    .idx-title { display: block; font-family: var(--serif); font-weight: 600; font-size: 16.5px; line-height: 1.55; margin-top: 2px; overflow-wrap: anywhere; }
+    .idx-row:hover { background: var(--surface); }
+    .idx-item.closed .idx-row {
+      background-color: var(--bg);
+      background-image: repeating-linear-gradient(-45deg, transparent 0 6px, rgba(24, 26, 23, 0.55) 6px 7px);
+    }
+    .idx-item.closed .idx-row:hover { background-color: var(--surface); }
+    .closed-note {
+      display: none;
+      grid-column: 2;
+      margin-top: 7px;
+      background: var(--accent);
+      color: var(--white);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.5;
+      padding: 3px 7px;
+      width: fit-content;
+      max-width: 100%;
+    }
+    .idx-item.closed .closed-note { display: block; }
+    .idx-item.active .idx-row { background: var(--ink); color: var(--bg); background-image: none; }
+    .idx-item.active .idx-num,
+    .idx-item.active .idx-meta { color: var(--bg); }
+    .idx-item.active .idx-row:hover { background: var(--ink); }
+
+    .frag-list { list-style: none; margin: 0; padding: 0 0 6px; }
+    .frag-item { border-top: 1px solid rgba(24, 26, 23, 0.4); }
+    .frag-item:first-child { border-top: 1px solid var(--ink); }
+    .frag-row {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr);
+      column-gap: 9px;
+      width: 100%;
+      text-align: left;
+      padding: 10px clamp(16px, 2.4vw, 30px) 11px;
+      align-items: start;
+    }
+    .frag-row .glyph { width: 16px; height: 16px; margin-top: 3px; }
+    .frag-head { display: block; font-family: var(--mono); font-size: 12px; letter-spacing: 0.03em; color: var(--sub); }
+    .frag-text { display: block; font-size: 14.5px; line-height: 1.75; color: var(--ink); margin-top: 1px; overflow-wrap: anywhere; }
+    .frag-row:hover { background: var(--surface); }
+
+    .back-btn {
+      display: block;
+      width: 100%;
+      margin-top: auto;
+      background: var(--black);
+      color: #F3F1EA;
+      border-top: 1px solid var(--ink);
+      padding: 26px clamp(16px, 2.4vw, 30px);
+      text-align: center;
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 21px;
+      line-height: 1.4;
+      letter-spacing: 0.04em;
+      transition: background-color 160ms ease;
+    }
+    .back-btn .back-sub { display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.02em; margin-left: 4px; }
+    .back-btn:hover { background: var(--accent); color: var(--white); }
+    .back-btn:focus-visible { outline-color: var(--ink); outline-offset: -4px; }
+
+    @media (max-width: 920px) {
+      .split { grid-template-columns: minmax(0, 1fr); }
+      .reader { border-right: 0; border-bottom: 1px solid var(--ink); padding-bottom: 52px; }
+      .back-btn { margin-top: 0; }
+    }
+    @media (max-width: 560px) {
+      body { font-size: 15px; }
+      .strip { justify-content: flex-start; gap: 2px 14px; }
+      .strip .s-mid { order: 3; }
+      .anchor { height: 180px; }
+      .reader { padding-top: 26px; }
+      .title { margin-bottom: 24px; }
+      .para { font-size: 16px; line-height: 2.02; }
+      .quote { font-size: 17px; padding: 16px 16px; line-height: 1.95; }
+      .talk-list { margin-left: 12px; }
+      .talk-text { font-size: 15.5px; }
+      .ctl-label { min-width: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+    @media print {
+      .anchor, .panel, .back-btn { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="strip" aria-label="ステータス">
+    <span class="s-left">crapbox — 3,851 pages</span>
+    <span class="s-mid">質量観測</span>
+    <span class="s-right" id="stripRight">現在 1区画メンテナンス中</span>
+  </header>
+
+  <section class="anchor" id="anchor" aria-label="モエレ沼公園の風景。1-bit ディザで描いた台形の丘、ガラスのピラミッド、手前の石塊。">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="zone-frame" id="zoneFrame" aria-hidden="true"></div>
+    <div class="zone-plate" id="zonePlate">ZONE 03<span>草刈り中・立入制限</span></div>
+  </section>
+
+  <div class="split">
+    <main class="reader" id="reader" aria-live="polite"></main>
+
+    <aside class="side" aria-label="メンテ調整・インデックス・断片ログ">
+      <section class="panel" aria-label="草刈り区画と質量の調整">
+        <h2 class="panel-title">MAINTENANCE — 草刈り／質量</h2>
+        <div class="ctl-row">
+          <span class="ctl-label">草刈り区画</span>
+          <button type="button" id="moveZone" class="ink-btn">草刈り区画を移す</button>
+        </div>
+        <div class="ctl-row range-row">
+          <label class="ctl-label" for="mass">質量（削り深度）</label>
+          <input id="mass" type="range" min="0" max="100" value="46">
+          <output id="massOut" for="mass">46</output>
+        </div>
+        <p class="ctl-note" id="zoneNote">現在 ZONE 03 を草刈り中。該当する1〜2件は一時閉鎖（クリックで強行突破可）。</p>
+      </section>
+
+      <section class="index" aria-label="ページ一覧">
+        <h2 class="sec-head">INDEX — 全14件</h2>
+        <ol class="idx-list" id="indexList"></ol>
+      </section>
+
+      <section class="frags" aria-label="他メンバーの断片ログ">
+        <h2 class="sec-head">FRAGMENTS — 他メンバーの断片ログ</h2>
+        <ul class="frag-list" id="fragList"></ul>
+      </section>
+
+      <button type="button" id="backBtn" class="back-btn">引き返す<span class="back-sub">（ランダムなページへ）</span></button>
+    </aside>
+  </div>
+
+  <script src="data.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var CB = window.CRAPBOX;
+      var PAGES = CB.pages;
+      var esc = CB.escapeHtml;
+
+      var ZONES = [
+        { label: '01', x: 0.04, y: 0.50, w: 0.27, h: 0.31, closed: [0, 1] },
+        { label: '02', x: 0.05, y: 0.06, w: 0.22, h: 0.24, closed: [3, 4] },
+        { label: '03', x: 0.61, y: 0.06, w: 0.26, h: 0.25, closed: [7, 8] },
+        { label: '04', x: 0.30, y: 0.66, w: 0.27, h: 0.26, closed: [11, 12] }
+      ];
+
+      var state = {
+        currentId: 'moere',
+        zone: 2,
+        mass: 46
+      };
+
+      var anchorEl = document.getElementById('anchor');
+      var canvas = document.getElementById('scene');
+      var ctx = canvas.getContext('2d');
+      var zoneFrame = document.getElementById('zoneFrame');
+      var zonePlate = document.getElementById('zonePlate');
+      var zoneNote = document.getElementById('zoneNote');
+      var massInput = document.getElementById('mass');
+      var massOut = document.getElementById('massOut');
+      var indexList = document.getElementById('indexList');
+      var fragList = document.getElementById('fragList');
+      var readerEl = document.getElementById('reader');
+      var moveZoneBtn = document.getElementById('moveZone');
+      var backBtn = document.getElementById('backBtn');
+
+      var COLS = 0;
+      var ROWS = 0;
+      var CELL = 3.5;
+
+      var INK = '#181A17';
+      var GROUND = '#B8BBB2';
+
+      function sceneValue(u, v, d, x, y) {
+        var HORIZON = 0.76;
+        var g = 0;
+
+        if (v < HORIZON) {
+          g = 0.05 + 0.27 * (v / HORIZON);
+          if (v > 0.09 && v < 0.2) {
+            g += 0.07 * Math.sin(u * 13 + v * 24);
+          }
+          var topV = 0.3;
+          var uL = 0.22 - (v - topV) * (0.19 / (HORIZON - topV));
+          var uR = 0.5 + (v - topV) * (0.28 / (HORIZON - topV));
+          if (v >= topV && u >= uL && u <= uR) {
+            g = 0.8 + 0.14 * ((v - topV) / (HORIZON - topV));
+            if (y % 6 === 0) g -= 0.24;
+          }
+          var pTop = 0.48;
+          if (v >= pTop && v <= HORIZON) {
+            var half = 0.066 * ((v - pTop) / (HORIZON - pTop));
+            if (Math.abs(u - 0.735) <= half) {
+              g = ((x + y) % 3 === 0) ? 0.9 : 0.38;
+            }
+          }
+          if (v > HORIZON - 0.03) g = 1;
+        } else {
+          g = 0.08 + 0.05 * Math.sin(u * 9 + v * 7);
+        }
+
+        if (Math.abs(v - HORIZON) < 0.02) g = 1;
+
+        var sTop = 0.58 + 0.045 * Math.sin((u - 0.07) * 46);
+        if (u >= 0.07 && u <= 0.34 && v >= sTop && v <= 0.95) {
+          var cut = 0.035 + 0.12 * d;
+          var cutEdge = 0.34 - cut;
+          if (u > cutEdge) {
+            g = 0.05;
+            if (u < cutEdge + 0.014 && v > sTop + 0.03) g = 0.92;
+          } else if (u < 0.1) {
+            g = 0.94;
+          } else {
+            g = 0.5 + 0.3 * d;
+            if (v > 0.8) g += 0.14;
+            if (y % 5 === 0) g -= 0.2;
+          }
+        }
+
+        var z = ZONES[state.zone];
+        if (u >= z.x && u <= z.x + z.w && v >= z.y && v <= z.y + z.h) {
+          if ((x + y) % 6 < 2) g = 1;
+        }
+        return g;
+      }
+
+      function drawScene() {
+        if (!ctx || COLS < 1 || ROWS < 1) return;
+        ctx.fillStyle = GROUND;
+        ctx.fillRect(0, 0, COLS, ROWS);
+        ctx.fillStyle = INK;
+        var d = state.mass / 100;
+        for (var y = 0; y < ROWS; y++) {
+          var v = (y + 0.5) / ROWS;
+          for (var x = 0; x < COLS; x++) {
+            var u = (x + 0.5) / COLS;
+            if (sceneValue(u, v, d, x, y) > CB.bayer(x, y)) {
+              ctx.fillRect(x, y, 1, 1);
+            }
+          }
+        }
+      }
+
+      function layoutCanvas() {
+        var rect = anchorEl.getBoundingClientRect();
+        var w = Math.max(24, Math.floor(rect.width / CELL));
+        if (w !== COLS || ROWS !== 60) {
+          COLS = w;
+          ROWS = 60;
+          canvas.width = COLS;
+          canvas.height = ROWS;
+        }
+        drawScene();
+        placeZone();
+      }
+
+      function placeZone() {
+        var z = ZONES[state.zone];
+        var rect = anchorEl.getBoundingClientRect();
+        var w = rect.width;
+        var h = rect.height;
+        zoneFrame.style.left = (z.x * 100) + '%';
+        zoneFrame.style.top = (z.y * 100) + '%';
+        zoneFrame.style.width = (z.w * 100) + '%';
+        zoneFrame.style.height = (z.h * 100) + '%';
+        zonePlate.innerHTML = 'ZONE ' + z.label + '<span>草刈り中・立入制限</span>';
+        zonePlate.style.display = 'block';
+        var pw = zonePlate.offsetWidth;
+        var ph = zonePlate.offsetHeight;
+        var lx = z.x * w + 8;
+        if (lx + pw > w - 8) lx = w - pw - 8;
+        if (lx < 8) lx = 8;
+        var ly = z.y * h + 8;
+        if (ly + ph > h - 8) ly = h - ph - 8;
+        if (ly < 8) ly = 8;
+        zonePlate.style.left = lx + 'px';
+        zonePlate.style.top = ly + 'px';
+      }
+
+      function memberIcon(memberId) {
+        return '<span class="glyph-box" aria-hidden="true"><canvas class="glyph" data-member="' + esc(memberId) + '"></canvas></span>';
+      }
+
+      function renderReader(page) {
+        var membersHtml = page.members.map(function (m) {
+          return '<li><canvas class="glyph" data-member="' + esc(m) + '" aria-hidden="true"></canvas><span>' + esc(m) + '</span></li>';
+        }).join('');
+
+        var bodyHtml = page.body.map(function (p) {
+          if (p.q) return '<blockquote class="quote">' + esc(p.t) + '</blockquote>';
+          return '<p class="para">' + esc(p.t) + '</p>';
+        }).join('');
+
+        var talksHtml = page.dialogue.map(function (d) {
+          return '<div class="talk">' + memberIcon(d.m) +
+            '<div><span class="talk-head"><span class="arrow" aria-hidden="true">└</span><span>' + esc(d.m) + '</span></span>' +
+            '<p class="talk-text">' + esc(d.t) + '</p></div></div>';
+        }).join('');
+
+        var linksHtml = page.links.map(function (l) {
+          var target = l.id ? CB.pageById(l.id) : null;
+          if (target) {
+            return '<li class="link-row"><button type="button" class="link-main" data-goto="' + esc(target.id) + '">' + esc(l.title) + '</button>' +
+              '<a class="link-ext" href="' + esc(target.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(l.title) + ' を Cosense で開く">↗</a></li>';
+          }
+          var href = CB.site + encodeURIComponent(l.title);
+          return '<li class="link-row"><a class="link-main" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(l.title) + ' ↗</a></li>';
+        }).join('');
+
+        readerEl.innerHTML =
+          '<article class="sheet" aria-label="' + esc(page.title) + '">' +
+            '<header class="meta">' +
+              '<span class="chip">' + esc(page.category) + '</span>' +
+              '<span class="date">' + esc(page.date) + '</span>' +
+              '<ul class="members" aria-label="参加メンバー">' + membersHtml + '</ul>' +
+              '<a class="ext-link" href="' + esc(page.url) + '" target="_blank" rel="noopener noreferrer">Cosenseで開く ↗</a>' +
+            '</header>' +
+            '<h1 class="title">' + esc(page.title) + '</h1>' +
+            '<div class="body">' + bodyHtml + '</div>' +
+            '<section class="talks" aria-label="メンバー対話">' +
+              '<h2 class="sec-label">［ 対話 ］ MEMBERS\' NOTES</h2>' +
+              '<div class="talk-list">' + talksHtml + '</div>' +
+            '</section>' +
+            '<section class="links" aria-label="関連リンク">' +
+              '<h2 class="sec-label">［ 関連リンク ］ LINKS</h2>' +
+              '<ul class="link-list">' + linksHtml + '</ul>' +
+            '</section>' +
+          '</article>';
+
+        var canvases = readerEl.querySelectorAll('canvas[data-member]');
+        for (var i = 0; i < canvases.length; i++) {
+          CB.drawMemberGlyph(canvases[i], canvases[i].getAttribute('data-member'), INK, null);
+        }
+      }
+
+      function renderIndex() {
+        var z = ZONES[state.zone];
+        var html = PAGES.map(function (p, i) {
+          var num = ('0' + (i + 1)).slice(-2);
+          var closed = z.closed.indexOf(i) !== -1;
+          var active = p.id === state.currentId;
+          return '<li class="idx-item' + (closed ? ' closed' : '') + (active ? ' active' : '') + '">' +
+            '<button type="button" class="idx-row" data-id="' + esc(p.id) + '" aria-current="' + (active ? 'true' : 'false') + '">' +
+              '<span class="idx-num">' + num + '</span>' +
+              '<span class="idx-main">' +
+                '<span class="idx-meta">' + esc(p.date) + ' · ' + esc(p.category) + '</span>' +
+                '<span class="idx-title">' + esc(p.title) + '</span>' +
+              '</span>' +
+              '<span class="closed-note">※草刈り・調整中のため一時閉鎖（クリックで強行突破）</span>' +
+            '</button></li>';
+        }).join('');
+        indexList.innerHTML = html;
+      }
+
+      function renderFrags() {
+        var pool = [];
+        PAGES.forEach(function (p) {
+          if (p.id === state.currentId) return;
+          p.dialogue.forEach(function (d) {
+            pool.push({ m: d.m, t: d.t, pageId: p.id, pageTitle: p.title, date: p.date });
+          });
+        });
+        var seed = 0;
+        for (var k = 0; k < state.currentId.length; k++) seed += state.currentId.charCodeAt(k);
+        var start = pool.length ? seed % pool.length : 0;
+        var count = Math.min(6, pool.length);
+        var html = '';
+        for (var i = 0; i < count; i++) {
+          var f = pool[(start + i * 3) % pool.length];
+          html += '<li class="frag-item"><button type="button" class="frag-row" data-goto="' + esc(f.pageId) + '">' +
+            '<canvas class="glyph" data-member="' + esc(f.m) + '" aria-hidden="true"></canvas>' +
+            '<span><span class="frag-head">' + esc(f.m) + ' — ' + esc(f.pageTitle) + ' ' + esc(f.date) + '</span>' +
+            '<span class="frag-text">' + esc(f.t) + '</span></span></button></li>';
+        }
+        fragList.innerHTML = html;
+        var canvases = fragList.querySelectorAll('canvas[data-member]');
+        for (var j = 0; j < canvases.length; j++) {
+          CB.drawMemberGlyph(canvases[j], canvases[j].getAttribute('data-member'), INK, null);
+        }
+      }
+
+      function renderAll() {
+        var page = CB.pageById(state.currentId) || PAGES[0];
+        renderReader(page);
+        renderIndex();
+        renderFrags();
+      }
+
+      function setPage(id) {
+        if (!CB.pageById(id) || id === state.currentId) return;
+        state.currentId = id;
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      function goRandom() {
+        var pool = PAGES.filter(function (p) { return p.id !== state.currentId; });
+        var pick = pool[Math.floor(Math.random() * pool.length)];
+        setPage(pick.id);
+      }
+
+      function updateZoneUI() {
+        var z = ZONES[state.zone];
+        zoneNote.textContent = '現在 ZONE ' + z.label + ' を草刈り中。該当する1〜2件は一時閉鎖（クリックで強行突破可）。';
+        placeZone();
+      }
+
+      moveZoneBtn.addEventListener('click', function () {
+        state.zone = (state.zone + 1) % ZONES.length;
+        drawScene();
+        updateZoneUI();
+        renderIndex();
+      });
+
+      massInput.addEventListener('input', function () {
+        state.mass = Number(massInput.value);
+        massOut.textContent = String(state.mass);
+        drawScene();
+      });
+
+      indexList.addEventListener('click', function (e) {
+        var row = e.target.closest('.idx-row');
+        if (!row) return;
+        setPage(row.getAttribute('data-id'));
+      });
+
+      fragList.addEventListener('click', function (e) {
+        var row = e.target.closest('[data-goto]');
+        if (!row) return;
+        setPage(row.getAttribute('data-goto'));
+      });
+
+      readerEl.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-goto]');
+        if (!btn) return;
+        if (e.target.closest('a')) return;
+        setPage(btn.getAttribute('data-goto'));
+      });
+
+      backBtn.addEventListener('click', goRandom);
+
+      var resizeTimer = null;
+      window.addEventListener('resize', function () {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(function () {
+          ctx = canvas.getContext('2d');
+          layoutCanvas();
+        }, 80);
+      });
+
+      renderAll();
+      massOut.textContent = String(state.mass);
+      updateZoneUI();
+      layoutCanvas();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { placeZone(); });
+      }
+    })();
+  </script>
+</body>
+</html>

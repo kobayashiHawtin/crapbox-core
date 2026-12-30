@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>C: 無地フープ×おもちゃ装置 — 不透明性 × 逸脱 | crapbox-core</title>
+  <meta name="description" content="crapbox のブログコア化プロトタイプ案C。無地の生成り紙に太枠のクラシック窓、ミント緑のチャームプレートと3連の TOY FX スイッチを載せたおもちゃ装置。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Shippori+Mincho:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #E8D48C;
+      --paper: #F6F3EA;
+      --line: #151515;
+      --mint: #3BC093;
+      --purple: #6E5699;
+      --badge-bg: #151515;
+      --badge-fg: #F6F3EA;
+      --chip-on: #151515;
+      --chip-on-fg: #FFFFFF;
+      --display: "Space Grotesk", "Zen Kaku Gothic New", sans-serif;
+      --jp: "Zen Kaku Gothic New", "Yu Gothic", sans-serif;
+      --serif: "Shippori Mincho", "Yu Mincho", "YuMincho", serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+    }
+    body[data-board="fors"] {
+      --bg: #DFDFE2;
+      --purple: #6E5699;
+      --badge-bg: #6E5699;
+      --badge-fg: #FFFFFF;
+      --chip-on: #6E5699;
+      --chip-on-fg: #FFFFFF;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      padding-bottom: 36px;
+      background: var(--bg);
+      color: var(--line);
+      font-family: var(--jp);
+      font-size: 15px;
+      line-height: 1.8;
+      overflow-x: clip;
+      transition: background-color 140ms ease;
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid var(--line); outline-offset: 3px; }
+    ::selection { background: var(--mint); color: var(--line); }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    /* ステータスバー */
+    .statusbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px 9px;
+      padding: 8px clamp(14px, 2.6vw, 32px);
+      background: var(--paper);
+      border-bottom: 2.5px solid var(--line);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.5;
+      letter-spacing: 0.04em;
+    }
+    .statusbar .sep { opacity: 0.45; }
+    .statusbar .st-op { font-weight: 700; }
+
+    /* ナビタブ */
+    .navbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 18px;
+      padding: 18px clamp(14px, 2.6vw, 32px) 16px;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 9px; }
+    .tab {
+      border: 2.5px solid var(--line);
+      background: var(--paper);
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      line-height: 1.2;
+      padding: 10px 18px;
+      box-shadow: 3px 3px 0 var(--line);
+      transition: transform 90ms ease, box-shadow 90ms ease, background-color 90ms ease;
+    }
+    .tab:hover { background: var(--mint); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--line); }
+    .tab.is-active { background: var(--line); color: #FFFFFF; font-style: italic; }
+    .tab.is-active:hover { background: var(--line); }
+    .tab-jump { background: var(--mint); }
+    .tab-jump:hover { background: var(--paper); }
+    .board-switch {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border: 2px solid var(--line);
+      background: var(--bg);
+      padding: 8px 13px;
+      line-height: 1.4;
+      box-shadow: 3px 3px 0 var(--line);
+    }
+    .board-switch:hover { background: var(--mint); }
+
+    /* クラシック窓 */
+    .win-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 4px clamp(14px, 2.6vw, 32px) 14px;
+    }
+    .win { position: relative; background: var(--paper); }
+    .win-outline {
+      position: absolute;
+      inset: -3px;
+      border: 2.5px solid var(--line);
+      box-shadow: 5px 5px 0 var(--line);
+      pointer-events: none;
+    }
+    .titlebar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 13px;
+      border-bottom: 2.5px solid var(--line);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      line-height: 1.5;
+    }
+    .dots { display: inline-flex; align-items: center; gap: 5px; flex: none; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--line); display: inline-block; }
+    .dot.filled { background: var(--line); }
+    .win-title { font-size: 13px; overflow-wrap: anywhere; }
+    .win-count { margin-left: auto; color: rgba(21, 21, 21, 0.72); white-space: nowrap; }
+
+    .win-body { display: grid; grid-template-columns: 268px minmax(0, 1fr); }
+    .col-left {
+      min-width: 0;
+      padding: 16px;
+      border-right: 2px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .side-title {
+      margin: 0 0 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+    .channels { display: flex; flex-direction: column; gap: 4px; }
+    .chan {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      font-family: var(--jp);
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.5;
+      padding: 6px 8px;
+      border: 2px solid transparent;
+    }
+    .chan .n { font-family: var(--mono); font-size: 12px; }
+    .chan:hover { border-color: var(--line); background: var(--mint); }
+    .chan.is-on { background: var(--chip-on); color: var(--chip-on-fg); border-color: var(--line); }
+
+    /* チャームプレート */
+    .charm {
+      position: relative;
+      background: var(--mint);
+      border: 2px solid var(--line);
+      box-shadow: 4px 4px 0 var(--line);
+      padding: 10px 10px 8px;
+      margin-top: 6px;
+    }
+    .charm canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+    }
+    .charm-cap {
+      margin: 6px 0 0;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.5;
+    }
+    .smile-badge {
+      position: absolute;
+      top: -16px;
+      right: -11px;
+      width: 58px;
+      height: 58px;
+      background: var(--badge-bg);
+      color: var(--badge-fg);
+      border: 2px solid var(--line);
+      box-shadow: 3px 3px 0 var(--line);
+      display: grid;
+      place-items: center;
+      transform: rotate(8deg);
+    }
+    .smile-badge svg { width: 40px; height: 40px; display: block; }
+
+    /* TOY FX スイッチ */
+    .tray { border-top: 2px solid var(--line); padding-top: 12px; }
+    .fx-list { display: flex; flex-direction: column; gap: 8px; }
+    .fx-switch {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      grid-template-areas: "ind name state" "ind sub state";
+      align-items: center;
+      column-gap: 9px;
+      width: 100%;
+      text-align: left;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      padding: 6px 9px;
+      line-height: 1.35;
+    }
+    .fx-switch:hover { background: var(--mint); }
+    .fx-ind {
+      grid-area: ind;
+      position: relative;
+      display: block;
+      width: 34px; height: 18px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      align-self: center;
+    }
+    .fx-ind::after {
+      content: "";
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 10px; height: 10px;
+      background: var(--line);
+    }
+    .fx-switch[aria-pressed="true"] { background: var(--line); color: #FFFFFF; }
+    .fx-switch[aria-pressed="true"]:hover { background: var(--line); }
+    .fx-switch[aria-pressed="true"] .fx-ind { background: var(--mint); }
+    .fx-switch[aria-pressed="true"] .fx-ind::after { left: 18px; background: var(--line); }
+    .fx-ind-arrow { display: grid; place-items: center; font-family: var(--mono); font-size: 12px; font-weight: 700; }
+    .fx-ind-arrow::after { display: none; }
+    .fx-name { grid-area: name; font-family: var(--mono); font-size: 12.5px; font-weight: 700; letter-spacing: 0.03em; }
+    .fx-sub { grid-area: sub; font-family: var(--jp); font-size: 12px; line-height: 1.4; opacity: 0.86; }
+    .fx-state { grid-area: state; font-family: var(--mono); font-size: 12px; font-weight: 700; }
+
+    /* 右ペイン */
+    .col-right { min-width: 0; padding: 18px clamp(16px, 2.8vw, 36px) 38px; }
+    .view-title {
+      margin: 10px 0 18px;
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: clamp(26px, 3.2vw, 40px);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
+    }
+    .index-note { margin: 0 0 14px; font-family: var(--serif); font-size: 14px; color: var(--line); }
+
+    .page-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--line); }
+    .page-item { border-bottom: 2px solid var(--line); }
+    .page-row {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) auto;
+      column-gap: 12px;
+      align-items: baseline;
+      width: 100%;
+      text-align: left;
+      padding: 12px 6px;
+      line-height: 1.5;
+    }
+    .page-num { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+    .page-main { min-width: 0; display: block; }
+    .page-name {
+      display: block;
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 18px;
+      line-height: 1.4;
+      letter-spacing: -0.01em;
+      overflow-wrap: anywhere;
+    }
+    .page-digest { display: block; font-family: var(--jp); font-size: 13px; line-height: 1.65; color: rgba(21, 21, 21, 0.82); margin-top: 2px; overflow-wrap: anywhere; }
+    .page-meta { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+    .page-row:hover { background: var(--mint); }
+    .page-item.is-current .page-row { background: var(--line); color: #FFFFFF; }
+    .page-item.is-current .page-digest { color: rgba(255, 255, 255, 0.86); }
+    .page-item.is-current .page-row:hover { background: var(--line); }
+
+    .veil {
+      cursor: help;
+    }
+    .opacity-on .veil {
+      color: transparent;
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(45deg, var(--line) 25%, transparent 25%, transparent 75%, var(--line) 75%),
+        linear-gradient(45deg, var(--line) 25%, transparent 25%, transparent 75%, var(--line) 75%);
+      background-size: 4px 4px;
+      background-position: 0 0, 2px 2px;
+    }
+    .opacity-on .page-row:hover .veil,
+    .opacity-on .page-item.peek .veil,
+    .opacity-on .para-wrap:hover .veil,
+    .opacity-on .para-wrap.peek .veil,
+    .opacity-on .talk:hover .veil,
+    .opacity-on .talk.peek .veil,
+    .opacity-on .veil:hover,
+    .opacity-on .veil:focus {
+      color: inherit;
+      background: none;
+    }
+
+    /* READ */
+    .read-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-family: var(--mono); font-size: 12px; font-weight: 500; margin-bottom: 12px; }
+    .cat-tag { border: 2px solid var(--line); padding: 1px 8px; line-height: 1.5; background: var(--paper); }
+    .read-members { display: inline-flex; flex-wrap: wrap; gap: 5px 12px; list-style: none; margin: 0; padding: 0; }
+    .read-members li { display: inline-flex; align-items: center; gap: 5px; }
+    .glyph { display: block; image-rendering: pixelated; flex: none; width: 18px; height: 18px; }
+    .read-title {
+      margin: 0 0 22px;
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: clamp(28px, 3.6vw, 44px);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+    .read-body { display: flex; flex-direction: column; gap: 20px; max-width: 66ch; }
+    .para-wrap { margin: 0; }
+    .para { margin: 0; font-family: var(--serif); font-size: 17px; line-height: 2.05; overflow-wrap: anywhere; }
+    .para.is-quote {
+      border-top: 2px solid var(--line);
+      border-bottom: 2px solid var(--line);
+      padding: 12px 2px;
+      font-weight: 600;
+      font-size: 18px;
+      line-height: 1.95;
+    }
+    .read-sec { margin-top: 38px; max-width: 66ch; }
+    .read-sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      border-top: 2px solid var(--line);
+      padding: 8px 2px;
+      margin-bottom: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .talks { display: flex; flex-direction: column; gap: 14px; padding-left: clamp(16px, 4vw, 40px); }
+    .talk { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; align-items: start; }
+    .talk .glyph { width: 22px; height: 22px; margin-top: 2px; }
+    .talk-name { display: block; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.03em; }
+    .talk-text { margin: 1px 0 0; font-family: var(--serif); font-size: 16px; line-height: 1.95; overflow-wrap: anywhere; }
+    .link-list { list-style: none; margin: 0; padding: 0; }
+    .link-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 2px solid var(--line); padding: 9px 2px; }
+    .link-row:first-child { border-top: 2px solid var(--line); }
+    .link-main { font-family: var(--jp); font-size: 15.5px; font-weight: 700; line-height: 1.6; text-align: left; overflow-wrap: anywhere; }
+    a.link-main { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    .link-main:hover { background: var(--mint); }
+    .link-ext { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 2px solid var(--line); background: var(--paper); font-family: var(--mono); font-size: 13px; font-weight: 700; text-decoration: none; line-height: 1; box-shadow: 2px 2px 0 var(--line); }
+    .link-ext:hover { background: var(--mint); }
+    .read-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; }
+    .big-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      padding: 9px 14px;
+      box-shadow: 3px 3px 0 var(--line);
+      text-decoration: none;
+      line-height: 1.4;
+    }
+    .big-btn:hover { background: var(--mint); }
+    .big-btn.is-dark { background: var(--line); color: #FFFFFF; }
+    .big-btn.is-dark:hover { background: var(--purple); }
+
+    /* TOY FX 装置室 */
+    .toy-intro { margin: 0 0 20px; font-family: var(--serif); font-size: 15.5px; line-height: 1.9; max-width: 62ch; }
+    .big-fx-list { display: flex; flex-direction: column; gap: 14px; max-width: 760px; }
+    .big-fx {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr) auto;
+      column-gap: 14px;
+      align-items: center;
+      text-align: left;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      box-shadow: 4px 4px 0 var(--line);
+      padding: 14px 16px;
+    }
+    .big-fx:hover { background: var(--mint); }
+    .big-fx[aria-pressed="true"], .big-fx[aria-pressed="true"]:hover { background: var(--line); color: #FFFFFF; }
+    .big-fx-num { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
+    .big-fx-name { display: block; font-family: var(--display); font-size: clamp(17px, 2vw, 22px); font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+    .big-fx-desc { display: block; font-family: var(--serif); font-size: 13.5px; line-height: 1.7; margin-top: 3px; opacity: 0.92; }
+    .big-fx-state {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      border: 2px solid currentColor;
+      padding: 3px 8px;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .big-fx[aria-pressed="true"] .big-fx-state { background: var(--mint); color: var(--line); border-color: var(--mint); }
+
+    /* YORE */
+    .yore-on .win-outline,
+    .yore-on .read-title,
+    .yore-on .view-title,
+    .yore-on .page-name,
+    .yore-on .win-title,
+    .yore-on .smile-badge {
+      filter: url(#yore);
+    }
+
+    /* HIKIKAESU 反転 */
+    body.invert-flash { filter: invert(1); }
+
+    @media (max-width: 900px) {
+      .win-body { grid-template-columns: minmax(0, 1fr); }
+      .col-left { border-right: 0; border-bottom: 2.5px solid var(--line); }
+      .channels { flex-direction: row; flex-wrap: wrap; }
+      .chan { width: auto; }
+      .charm { max-width: 320px; }
+    }
+    @media (max-width: 640px) {
+      .tab { font-size: 13px; padding: 8px 12px; box-shadow: 2px 2px 0 var(--line); }
+      .tabs { gap: 6px; }
+      .navbar { padding-top: 14px; padding-bottom: 12px; gap: 10px; }
+      .board-switch { box-shadow: 2px 2px 0 var(--line); }
+      .win-count { display: none; }
+      .page-row { grid-template-columns: 30px minmax(0, 1fr); row-gap: 2px; }
+      .page-meta { grid-column: 2; }
+      .page-name { font-size: 16.5px; }
+      .col-right { padding-top: 14px; }
+      .big-fx { grid-template-columns: 40px minmax(0, 1fr); row-gap: 8px; }
+      .big-fx-state { grid-column: 2; justify-self: start; }
+      .para { font-size: 16px; }
+      .para.is-quote { font-size: 17px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+      body.invert-flash { filter: none; }
+    }
+  </style>
+</head>
+<body data-board="manila">
+  <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+    <defs>
+      <filter id="yore" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.018 0.05" numOctaves="2" seed="7" result="noise"></feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="9" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="statusbar" role="status" aria-label="ステータスバー">
+    <span>NOT PLAYING</span>
+    <span class="sep" aria-hidden="true">|</span>
+    <span>crapbox-core</span>
+    <span class="sep" aria-hidden="true">|</span>
+    <span>3,851 PAGES</span>
+    <span class="sep" aria-hidden="true">|</span>
+    <span class="st-op" id="opacityStatus">OPACITY: HIGH</span>
+    <span class="sep" aria-hidden="true">|</span>
+    <span id="clock" class="mono">--:--:--</span>
+  </div>
+
+  <nav class="navbar" aria-label="画面とボードの切替">
+    <div class="tabs" role="group" aria-label="ビュー切替">
+      <button type="button" class="tab" data-view="index" id="tabIndex">INDEX</button>
+      <button type="button" class="tab" data-view="read" id="tabRead">READ</button>
+      <button type="button" class="tab" data-view="toy" id="tabToy">TOY FX</button>
+      <button type="button" class="tab tab-jump" id="navJump">引き返す</button>
+    </div>
+    <button type="button" class="board-switch" id="boardSwitch">FORS 盤に切り替え</button>
+  </nav>
+
+  <div class="win-wrap">
+    <div class="win">
+      <div class="win-outline" aria-hidden="true"></div>
+      <div class="titlebar">
+        <span class="dots" aria-hidden="true"><span class="dot filled"></span><span class="dot"></span><span class="dot"></span></span>
+        <span class="win-title">crapbox — 役を与えない場</span>
+        <span class="win-count" id="winCount">14 / 3,851</span>
+      </div>
+      <div class="win-body">
+        <aside class="col-left" aria-label="チャンネルとおもちゃ装置">
+          <div>
+            <h2 class="side-title">CHANNELS</h2>
+            <div class="channels" id="channels"></div>
+          </div>
+
+          <div class="charm" aria-label="チャームプレート。歩いては引き返す 1-bit の人影">
+            <canvas id="walker" width="64" height="30" aria-hidden="true"></canvas>
+            <p class="charm-cap">CHARM — 歩いては引き返す</p>
+            <div class="smile-badge" aria-hidden="true">
+              <svg viewBox="0 0 40 40" focusable="false">
+                <circle cx="13" cy="14.5" r="2.7" fill="currentColor"></circle>
+                <circle cx="27" cy="14.5" r="2.7" fill="currentColor"></circle>
+                <path d="M8 21.5 C 12 33, 28 33, 32 21.5" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"></path>
+              </svg>
+            </div>
+          </div>
+
+          <div class="tray">
+            <h2 class="side-title">TOY FX — 物理スイッチ3連</h2>
+            <div class="fx-list">
+              <button type="button" class="fx-switch" data-fx="yore" aria-pressed="false">
+                <span class="fx-ind" aria-hidden="true"></span>
+                <span class="fx-name">YORE</span>
+                <span class="fx-sub">線のヨレ・襞化</span>
+                <span class="fx-state" data-fx-state>OFF</span>
+              </button>
+              <button type="button" class="fx-switch" data-fx="opacity" aria-pressed="false">
+                <span class="fx-ind" aria-hidden="true"></span>
+                <span class="fx-name">OPACITY</span>
+                <span class="fx-sub">不透明フィルター</span>
+                <span class="fx-state" data-fx-state>OFF</span>
+              </button>
+              <button type="button" class="fx-switch" data-fx="hikikaesu" aria-pressed="false">
+                <span class="fx-ind fx-ind-arrow" aria-hidden="true">↺</span>
+                <span class="fx-name">HIKIKAESU</span>
+                <span class="fx-sub">逆走ジャンプ</span>
+                <span class="fx-state">RUN</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <section class="col-right" id="colRight" aria-live="polite">
+          <div id="viewIndex" hidden></div>
+          <article id="viewRead"></article>
+          <div id="viewToy" hidden></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var CB = window.CRAPBOX;
+      var PAGES = CB.pages;
+      var esc = CB.escapeHtml;
+      var INK = '#151515';
+      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      var state = {
+        view: 'read',
+        currentId: 'blogcore',
+        filterCat: null,
+        yore: false,
+        opacity: false,
+        board: 'manila'
+      };
+
+      var channelsEl = document.getElementById('channels');
+      var viewIndex = document.getElementById('viewIndex');
+      var viewRead = document.getElementById('viewRead');
+      var viewToy = document.getElementById('viewToy');
+      var colRight = document.getElementById('colRight');
+      var boardSwitch = document.getElementById('boardSwitch');
+      var opacityStatus = document.getElementById('opacityStatus');
+      var clockEl = document.getElementById('clock');
+
+      /* ---------- 文字の伏せ帯（OPACITY） ---------- */
+      function hashStr(s) {
+        var h = 5381;
+        for (var i = 0; i < s.length; i++) {
+          h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+        }
+        return h;
+      }
+
+      function veilTokens(text, seed) {
+        var re = /[A-Za-z0-9_]+|[^\sA-Za-z0-9_]+/g;
+        var m;
+        var out = [];
+        var idx = 0;
+        while ((m = re.exec(text)) !== null) {
+          var tok = m[0];
+          if (/^[A-Za-z0-9_]+$/.test(tok)) {
+            out.push(tok);
+          } else {
+            var chars = Array.from(tok);
+            for (var i = 0; i < chars.length; i += 2) {
+              out.push(chars.slice(i, i + 2).join(''));
+            }
+          }
+        }
+        var html = '';
+        for (var k = 0; k < out.length; k++) {
+          var piece = out[k];
+          var h = hashStr(seed + '|' + k + '|' + piece);
+          if (piece.length >= 2 && h % 100 < 24) {
+            html += '<span class="veil" tabindex="0">' + esc(piece) + '</span>';
+          } else {
+            html += esc(piece);
+          }
+        }
+        return html;
+      }
+
+      /* ---------- ウォーカー（チャーム） ---------- */
+      var walker = document.getElementById('walker');
+      var wctx = walker.getContext('2d');
+      var GW = 64, GH = 30;
+      var walk = { pos: 8, dir: 1, step: 0, reverseUntil: 0, timer: null };
+
+      var FIGURE = [
+        '.###.',
+        '.###.',
+        '..#..',
+        '.###.',
+        '#####',
+        '.###.',
+        '..#..'
+      ];
+      var LEGS_A = ['..#..', '.#.#.', '#...#'];
+      var LEGS_B = ['..#..', '..#.#', '.#..#'];
+      var LEGS_STAND = ['..#..', '..#..', '.#.#.'];
+
+      function drawWalker() {
+        if (!wctx) return;
+        wctx.clearRect(0, 0, GW, GH);
+        wctx.fillStyle = INK;
+
+        /* 地面と点描 */
+        for (var gx = 5; gx <= 58; gx++) {
+          wctx.fillRect(gx, 26, 1, 1);
+          if ((gx + 0) % 6 === 0) wctx.fillRect(gx, 27, 1, 1);
+        }
+        wctx.fillRect(4, 25, 2, 1);
+        wctx.fillRect(58, 25, 2, 1);
+
+        var reversing = performance.now() < walk.reverseUntil;
+        var moving = !reduceMotion.matches || reversing;
+        var legs = (moving && walk.step % 2 === 1) ? LEGS_B : LEGS_A;
+        if (reduceMotion.matches && !reversing) legs = LEGS_STAND;
+
+        var rows = FIGURE.concat(legs);
+        var fw = 5, fh = rows.length;
+        var SC = 2;
+        var px = Math.round(walk.pos);
+        var baseY = 26 - fh * SC;
+
+        for (var y = 0; y < fh; y++) {
+          var row = rows[y];
+          for (var x = 0; x < fw; x++) {
+            if (row.charAt(x) !== '#') continue;
+            var dx = walk.dir >= 0 ? x : (fw - 1 - x);
+            wctx.fillRect(px + dx * SC, baseY + y * SC, SC, SC);
+          }
+        }
+        /* 進行方向の小さな跳ね線 */
+        var tailX = walk.dir >= 0 ? px - 4 : px + fw * SC + 1;
+        for (var t = 0; t < 3; t++) {
+          wctx.fillRect(tailX + (walk.dir >= 0 ? -t * 2 : t * 2), baseY + 12 + t * 2, 1, 1);
+        }
+      }
+
+      function tickWalker() {
+        var now = performance.now();
+        var reversing = now < walk.reverseUntil;
+        var speed = reversing ? 3 : 1;
+        var delta = (reversing ? -walk.dir : walk.dir) * speed;
+        walk.pos += delta;
+        walk.step += 1;
+        if (walk.pos > 49) { walk.pos = 49; walk.dir = -1; }
+        if (walk.pos < 5) { walk.pos = 5; walk.dir = 1; }
+        drawWalker();
+      }
+
+      function startWalker() {
+        if (reduceMotion.matches) {
+          drawWalker();
+          return;
+        }
+        if (walk.timer === null) {
+          walk.timer = window.setInterval(tickWalker, 180);
+        }
+      }
+
+      /* ---------- 描画 ---------- */
+      function renderChannels() {
+        var all = [{ key: 'all', label: '# すべて', n: PAGES.length }].concat(CB.categories.map(function (cat) {
+          return { key: cat, label: '# ' + cat, n: PAGES.filter(function (p) { return p.category === cat; }).length };
+        }));
+        channelsEl.innerHTML = all.map(function (c) {
+          var on = c.key === 'all' ? state.filterCat === null : state.filterCat === c.key;
+          return '<button type="button" class="chan' + (on ? ' is-on' : '') + '" data-cat="' + esc(c.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+            '<span>' + esc(c.label) + '</span><span class="n">' + c.n + '</span></button>';
+        }).join('');
+      }
+
+      function renderIndex() {
+        var list = PAGES.filter(function (p) {
+          return !state.filterCat || p.category === state.filterCat;
+        });
+        var html = '<h1 class="view-title">INDEX</h1>' +
+          '<p class="index-note">' + (state.filterCat ? esc(state.filterCat) + ' のページ（' + list.length + '件）' : '全14件。行をクリックすると無地の読書面で開きます。') + '</p>' +
+          '<ul class="page-list">';
+        list.forEach(function (p) {
+          var idx = PAGES.indexOf(p);
+          var num = ('0' + (idx + 1)).slice(-2);
+          html += '<li class="page-item' + (p.id === state.currentId ? ' is-current' : '') + '">' +
+            '<button type="button" class="page-row" data-id="' + esc(p.id) + '">' +
+              '<span class="page-num">' + num + '</span>' +
+              '<span class="page-main">' +
+                '<span class="page-name">' + veilTokens(p.title, p.id + ':title') + '</span>' +
+                '<span class="page-digest">' + veilTokens(p.digest, p.id + ':digest') + '</span>' +
+              '</span>' +
+              '<span class="page-meta">' + esc(p.date) + ' · ' + esc(p.category) + '</span>' +
+            '</button></li>';
+        });
+        html += '</ul>';
+        viewIndex.innerHTML = html;
+      }
+
+      function renderRead() {
+        var page = CB.pageById(state.currentId) || PAGES[0];
+        var membersHtml = page.members.map(function (m) {
+          return '<li><canvas class="glyph" data-member="' + esc(m) + '" aria-hidden="true"></canvas><span>' + esc(m) + '</span></li>';
+        }).join('');
+
+        var bodyHtml = page.body.map(function (b, i) {
+          return '<div class="para-wrap"><p class="para' + (b.q ? ' is-quote' : '') + '">' +
+            veilTokens(b.t, page.id + ':body:' + i) + '</p></div>';
+        }).join('');
+
+        var talksHtml = page.dialogue.map(function (d, i) {
+          return '<div class="talk">' +
+            '<canvas class="glyph" data-member="' + esc(d.m) + '" aria-hidden="true"></canvas>' +
+            '<div><span class="talk-name">' + esc(d.m) + '</span>' +
+            '<p class="talk-text">' + veilTokens(d.t, page.id + ':talk:' + i) + '</p></div>' +
+            '</div>';
+        }).join('');
+
+        var linksHtml = page.links.map(function (l) {
+          var target = l.id ? CB.pageById(l.id) : null;
+          if (target) {
+            return '<li class="link-row"><button type="button" class="link-main" data-goto="' + esc(target.id) + '">' + esc(l.title) + '</button>' +
+              '<a class="link-ext" href="' + esc(target.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(l.title) + ' を Cosense で開く">↗</a></li>';
+          }
+          var href = CB.site + encodeURIComponent(l.title);
+          return '<li class="link-row"><a class="link-main" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(l.title) + ' ↗</a></li>';
+        }).join('');
+
+        viewRead.innerHTML =
+          '<div class="read-meta">' +
+            '<span class="cat-tag">' + esc(page.category) + '</span>' +
+            '<span>' + esc(page.date) + '</span>' +
+            '<ul class="read-members" aria-label="参加メンバー">' + membersHtml + '</ul>' +
+          '</div>' +
+          '<h1 class="read-title">' + esc(page.title) + '</h1>' +
+          '<div class="read-body">' + bodyHtml + '</div>' +
+          '<section class="read-sec" aria-label="メンバー対話">' +
+            '<div class="read-sec-head"><span>対話 — MEMBERS\' NOTES</span><span>' + page.dialogue.length + ' notes</span></div>' +
+            '<div class="talks">' + talksHtml + '</div>' +
+          '</section>' +
+          '<section class="read-sec" aria-label="関連リンク">' +
+            '<div class="read-sec-head"><span>関連リンク — LINKS</span><span>' + page.links.length + ' links</span></div>' +
+            '<ul class="link-list">' + linksHtml + '</ul>' +
+          '</section>' +
+          '<div class="read-foot">' +
+            '<a class="big-btn is-dark" href="' + esc(page.url) + '" target="_blank" rel="noopener noreferrer">Cosenseで開く ↗</a>' +
+            '<button type="button" class="big-btn" id="readJump">引き返す（ランダムなページへ）</button>' +
+          '</div>';
+
+        var canvases = viewRead.querySelectorAll('canvas[data-member]');
+        for (var i = 0; i < canvases.length; i++) {
+          CB.drawMemberGlyph(canvases[i], canvases[i].getAttribute('data-member'), INK, null);
+        }
+      }
+
+      function renderToy() {
+        var big = [
+          { fx: 'yore', num: '01', name: 'YORE — 線のヨレ・襞化', desc: 'SVG フィルター（feTurbulence + feDisplacementMap）で、窓の枠線と見出しを手描きのようにうねらせる。' },
+          { fx: 'opacity', num: '02', name: 'OPACITY — 不透明フィルター', desc: '本文と一覧の一部語句を 1-bit ディザの黒い伏せ帯で覆う。行や語句にホバー・クリックすると、そこだけ透けて読める。' },
+          { fx: 'hikikaesu', num: '03', name: 'HIKIKAESU — 引き返す', desc: '画面が一瞬ステップ反転し、チャームの 1-bit 人物が逆走してランダムな別ページへ跳躍する。' }
+        ];
+        var html = '<h1 class="view-title">TOY FX 装置室</h1>' +
+          '<p class="toy-intro">いらない機能だとしても、乗せちゃう。窓の内側は無地のまま、スイッチだけがここで遊ぶ。左の物理スイッチ3連とどちらから押しても同じように効く。</p>' +
+          '<div class="big-fx-list">';
+        big.forEach(function (b) {
+          var on = b.fx === 'yore' ? state.yore : (b.fx === 'opacity' ? state.opacity : false);
+          var label = b.fx === 'hikikaesu' ? 'RUN ↺' : (on ? 'ON' : 'OFF');
+          html += '<button type="button" class="big-fx" data-fx="' + b.fx + '"' + (b.fx === 'hikikaesu' ? '' : ' aria-pressed="' + (on ? 'true' : 'false') + '"') + '>' +
+            '<span class="big-fx-num">' + b.num + '</span>' +
+            '<span><span class="big-fx-name">' + esc(b.name) + '</span><span class="big-fx-desc">' + esc(b.desc) + '</span></span>' +
+            '<span class="big-fx-state" data-fx-state>' + label + '</span>' +
+          '</button>';
+        });
+        html += '</div>';
+        viewToy.innerHTML = html;
+      }
+
+      function renderViews() {
+        viewIndex.hidden = state.view !== 'index';
+        viewRead.hidden = state.view !== 'read';
+        viewToy.hidden = state.view !== 'toy';
+        var tabs = document.querySelectorAll('.tab[data-view]');
+        for (var i = 0; i < tabs.length; i++) {
+          tabs[i].classList.toggle('is-active', tabs[i].getAttribute('data-view') === state.view);
+          tabs[i].setAttribute('aria-pressed', tabs[i].getAttribute('data-view') === state.view ? 'true' : 'false');
+        }
+      }
+
+      function renderAll() {
+        renderChannels();
+        renderIndex();
+        renderRead();
+        renderToy();
+        renderViews();
+      }
+
+      function setView(v) {
+        state.view = v;
+        renderViews();
+      }
+
+      function openPage(id) {
+        if (!CB.pageById(id)) return;
+        state.currentId = id;
+        state.view = 'read';
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      /* ---------- FX 状態の同期 ---------- */
+      function syncFxUi() {
+        var map = { yore: state.yore, opacity: state.opacity };
+        var switches = document.querySelectorAll('[data-fx][aria-pressed]');
+        for (var i = 0; i < switches.length; i++) {
+          var fx = switches[i].getAttribute('data-fx');
+          var on = !!map[fx];
+          switches[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+          var label = switches[i].querySelector('[data-fx-state]');
+          if (label) label.textContent = on ? 'ON' : 'OFF';
+        }
+      }
+
+      function setYore(on) {
+        state.yore = on;
+        document.body.classList.toggle('yore-on', on);
+        syncFxUi();
+      }
+
+      function setOpacity(on) {
+        state.opacity = on;
+        document.body.classList.toggle('opacity-on', on);
+        opacityStatus.textContent = on ? 'OPACITY: FILTERED' : 'OPACITY: HIGH';
+        syncFxUi();
+      }
+
+      function hikikaesu() {
+        var pool = PAGES.filter(function (p) { return p.id !== state.currentId; });
+        var pick = pool[Math.floor(Math.random() * pool.length)];
+        state.currentId = pick.id;
+        state.view = 'read';
+        renderAll();
+        if (!reduceMotion.matches) {
+          document.body.classList.add('invert-flash');
+          walk.reverseUntil = performance.now() + 1000;
+          window.setTimeout(function () {
+            document.body.classList.remove('invert-flash');
+          }, 150);
+        }
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      /* ---------- イベント ---------- */
+      document.addEventListener('click', function (e) {
+        var fxBtn = e.target.closest('[data-fx]');
+        if (fxBtn) {
+          var fx = fxBtn.getAttribute('data-fx');
+          if (fx === 'yore') setYore(!state.yore);
+          else if (fx === 'opacity') setOpacity(!state.opacity);
+          else if (fx === 'hikikaesu') hikikaesu();
+          return;
+        }
+
+        var tab = e.target.closest('.tab[data-view]');
+        if (tab) {
+          setView(tab.getAttribute('data-view'));
+          return;
+        }
+
+        if (e.target.closest('#navJump') || e.target.closest('#readJump')) {
+          hikikaesu();
+          return;
+        }
+
+        var chan = e.target.closest('.chan[data-cat]');
+        if (chan) {
+          var cat = chan.getAttribute('data-cat');
+          state.filterCat = cat === 'all' ? null : (state.filterCat === cat ? null : cat);
+          state.view = 'index';
+          renderAll();
+          return;
+        }
+
+        var pageRow = e.target.closest('.page-row[data-id]');
+        if (pageRow) {
+          if (state.opacity && e.target.closest('.veil')) {
+            e.preventDefault();
+            e.stopPropagation();
+            var li = pageRow.closest('.page-item');
+            if (li) li.classList.toggle('peek');
+            return;
+          }
+          openPage(pageRow.getAttribute('data-id'));
+          return;
+        }
+
+        var goto = e.target.closest('[data-goto]');
+        if (goto && !e.target.closest('a')) {
+          openPage(goto.getAttribute('data-goto'));
+          return;
+        }
+
+        if (state.opacity) {
+          var veil = e.target.closest('.veil');
+          if (veil) {
+            var host = veil.closest('.para-wrap, .talk, .page-item');
+            if (host) host.classList.toggle('peek');
+            return;
+          }
+        }
+
+        var jumpBtn = e.target.closest('#readJump');
+        if (jumpBtn) hikikaesu();
+      });
+
+      boardSwitch.addEventListener('click', function () {
+        state.board = state.board === 'manila' ? 'fors' : 'manila';
+        document.body.setAttribute('data-board', state.board);
+        boardSwitch.textContent = state.board === 'fors' ? 'マニラ盤に戻す' : 'FORS 盤に切り替え';
+      });
+
+      /* 時計 */
+      function pad2(n) { return ('0' + n).slice(-2); }
+      function updateClock() {
+        var d = new Date();
+        clockEl.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+      }
+      updateClock();
+      window.setInterval(updateClock, 1000);
+
+      renderAll();
+      startWalker();
+    })();
+  </script>
+</body>
+</html>

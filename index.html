@@ -3,351 +3,221 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>crapbox-core — CERAMIC / Patch-Bank Spec Sheet</title>
-  <meta name="description" content="Cosense プロジェクト crapbox のブログコア化 Phase 1。1枚の計器スペック表として整えた UserCSS 3素材（CERAMIC / ALUMINUM / OLED）を、実物の CSS で切り替えて比較できるプレビュー。">
-  <!-- impeccable-disable low-contrast, cramped-padding -- static analysis misses runtime CSS custom properties, :not(.pin) LCD inversion, and nested grid/list padding; verified in browser at 3 palettes -->
+  <title>crapbox-core — プロトタイプ比較</title>
+  <meta name="description" content="crapbox のブログコア化に向けた3つの独立した世界観プロトタイプ（A: メンテ中のモエレ沼 / B: ケトルと雨の観測盤 / C: 無地フープ×おもちゃ装置）を1クリックで切り替えて比較するポータル。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-  <link id="theme-css" rel="stylesheet" href="themes/ceramic.css">
-  <link rel="stylesheet" href="preview.css">
-  <script src="preview.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bar: #141414;
+      --bar-text: #F2F2EE;
+      --bar-dim: #B9B9B3;
+      --bar-line: #34342F;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: #0E0E0E;
+      color: var(--bar-text);
+      font-family: "Zen Kaku Gothic New", "Yu Gothic", sans-serif;
+      overflow: hidden;
+    }
+    .bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 44px;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      padding: 0 14px;
+      background: var(--bar);
+      border-bottom: 1px solid var(--bar-line);
+    }
+    .brand {
+      font-family: "JetBrains Mono", "Cascadia Mono", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+    .tabs {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .tab {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--bar-dim);
+      font-family: "Zen Kaku Gothic New", "Yu Gothic", sans-serif;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.2;
+      padding: 7px 10px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab .tk {
+      font-family: "JetBrains Mono", "Yu Gothic", monospace;
+      font-weight: 700;
+      margin-right: 3px;
+    }
+    .tab:hover { color: var(--bar-text); background: #232321; }
+    .tab[aria-pressed="true"] {
+      background: var(--bar-text);
+      color: var(--bar);
+      font-weight: 700;
+    }
+    .tab:focus-visible { outline: 2px solid var(--bar-text); outline-offset: -2px; }
+    .side {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+    .side a {
+      color: var(--bar-dim);
+      text-decoration: none;
+      font-size: 12px;
+      line-height: 1.4;
+      padding: 4px 2px;
+    }
+    .side a:hover { color: var(--bar); background: var(--bar-text); }
+    .side a:focus-visible { outline: 2px solid var(--bar-text); outline-offset: 2px; }
+    .side .open-link {
+      color: var(--bar-text);
+      border: 1px solid var(--bar-line);
+      padding: 4px 9px;
+    }
+    .side .open-link:hover { background: var(--bar-text); color: var(--bar); }
+    .side .legacy-link { font-size: 12px; color: var(--bar-dim); text-decoration: underline; text-underline-offset: 3px; }
+    .side .legacy-link:hover { background: transparent; color: var(--bar-text); text-decoration: none; }
+    .stage {
+      position: fixed;
+      top: 44px;
+      left: 0;
+      width: 100%;
+      height: calc(100dvh - 44px);
+      border: 0;
+      display: block;
+      background: #0E0E0E;
+    }
+    .m-short { display: none; }
+    @media (max-width: 1080px) {
+      .tab .tl { display: none; }
+      .brand { display: none; }
+      .bar { grid-template-columns: auto 1fr auto; gap: 6px; padding: 0 10px; }
+      .tabs { justify-content: flex-start; }
+    }
+    @media (max-width: 640px) {
+      .side { gap: 6px; }
+      .open-long { display: none; }
+      .legacy-long { display: none; }
+      .m-short { display: inline; }
+      .l-short { display: none; }
+      .tab { padding: 7px 11px; font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
 </head>
 <body>
-  <div id="theme-switcher" role="region" aria-label="テーマ比較スイッチャー">
-    <div class="sw-inner">
-      <span class="sw-brand">CRAPBOX-CORE</span>
+  <header class="bar">
+    <span class="brand">crapbox-core</span>
 
-      <div class="sw-group sw-group-theme" role="group" aria-label="筐体素材を選ぶ">
-        <button type="button" data-theme="ceramic" aria-pressed="true">CERAMIC</button>
-        <button type="button" data-theme="aluminum" aria-pressed="false">ALUMINUM</button>
-        <button type="button" data-theme="oled" aria-pressed="false">OLED</button>
-      </div>
+    <nav class="tabs" role="group" aria-label="プロトタイプ切替">
+      <button type="button" class="tab" data-target="a" aria-pressed="true" aria-label="A: メンテ中のモエレ沼">
+        <span class="tk">A</span><span class="tl">: メンテ中のモエレ沼</span>
+      </button>
+      <button type="button" class="tab" data-target="b" aria-pressed="false" aria-label="B: ケトルと雨の観測盤">
+        <span class="tk">B</span><span class="tl">: ケトルと雨の観測盤</span>
+      </button>
+      <button type="button" class="tab" data-target="c" aria-pressed="false" aria-label="C: 無地フープ×おもちゃ装置">
+        <span class="tk">C</span><span class="tl">: 無地フープ×おもちゃ装置</span>
+      </button>
+    </nav>
 
-      <div class="sw-group sw-group-view" role="group" aria-label="表示画面を選ぶ">
-        <button type="button" data-view="top" aria-pressed="true">INDEX</button>
-        <button type="button" data-view="article" aria-pressed="false">PAGE</button>
-      </div>
-
-      <div class="sw-group sw-group-copy">
-        <button id="copy-import" class="sw-copy" type="button" title="@import をコピー">
-          <span class="sw-copy-text">@import COPY</span>
-        </button>
-      </div>
-
-      <code id="current-import-url" class="sw-url" title="読み込み中のテーマ CSS">themes/ceramic.css</code>
-      <span id="sw-live" class="sr-only" role="status" aria-live="polite"></span>
+    <div class="side">
+      <a class="open-link" id="openSolo" href="prototypes/a-moere.html" target="_blank" rel="noopener noreferrer" aria-label="選択中のプロトタイプを単体で開く">
+        <span class="open-long">単体で開く ↗</span><span class="m-short">単体↗</span>
+      </a>
+      <a class="legacy-link" href="legacy-usercss.html">
+        <span class="l-short legacy-long">旧UserCSS</span><span class="m-short">旧UserCSS</span>
+      </a>
     </div>
-  </div>
+  </header>
 
-  <div id="app-container">
-    <div class="app">
-      <nav class="navbar navbar-default" aria-label="crapbox ナビゲーション">
-        <div class="row">
-          <div class="left">
-            <div class="col-brand dropdown global-menu-button">
-              <a class="navbar-brand dropdown-toggle" href="https://scrapbox.io/crapbox/" target="_blank" rel="noopener noreferrer" aria-hidden="true" tabindex="-1">
-                <span class="brand-icon">C</span>
-              </a>
-            </div>
-            <a class="project-home length-is-short" href="https://scrapbox.io/crapbox/" target="_blank" rel="noopener noreferrer">
-              <span class="title">crapbox</span>
-            </a>
-          </div>
+  <iframe id="stage" class="stage" title="選択中のプロトタイプ" src="about:blank"></iframe>
 
-          <div class="col-search">
-            <div class="navbar-form">
-              <form class="search-form" role="search" action="https://scrapbox.io/crapbox/" method="get" target="_blank" rel="noopener">
-                <div class="form-group">
-                  <div class="dropdown">
-                    <input type="text" class="form-control" name="q" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ページを絞り込む" aria-label="ページを絞り込む">
-                  </div>
-                  <button type="submit" class="btn-search" aria-label="ページを検索">
-                    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                      <circle cx="7" cy="7" r="4.4" fill="none" stroke="currentColor" stroke-width="1.6"></circle>
-                      <path d="M10.4 10.4 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
-                    </svg>
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
+  <script>
+    (function () {
+      'use strict';
+      var ROUTES = {
+        a: { src: 'prototypes/a-moere.html', name: 'A: メンテ中のモエレ沼' },
+        b: { src: 'prototypes/b-kettle-rain.html', name: 'B: ケトルと雨の観測盤' },
+        c: { src: 'prototypes/c-hoop-toy.html', name: 'C: 無地フープ×おもちゃ装置' }
+      };
+      var stage = document.getElementById('stage');
+      var openSolo = document.getElementById('openSolo');
+      var tabs = document.querySelectorAll('.tab[data-target]');
+      var current = null;
 
-          <div class="col-menu">
-            <ul class="navbar-menu">
-              <li>
-                <a class="new-button" href="https://scrapbox.io/crapbox/" target="_blank" rel="noopener noreferrer" aria-label="crapbox で新規ページを作成">
-                  <span aria-hidden="true">+</span>
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </nav>
+      function keyFromHash() {
+        var raw = (location.hash || '').replace(/^#/, '').toLowerCase();
+        return ROUTES[raw] ? raw : null;
+      }
 
-      <div id="view-top" class="preview-view">
-        <div class="container">
-          <div class="page-list" aria-label="crapbox のページ一覧（プレビュー）">
-            <ul class="grid">
-              <li class="page-list-item grid-style-item pin" data-page-title="about">
-                <a href="https://scrapbox.io/crapbox/about" rel="route">
-                  <div class="hover"></div>
-                  <div class="pin"></div>
-                  <div class="content">
-                    <div class="header pinned"><div class="title">about</div></div>
-                    <div class="description">crapbox の成り立ちと、共同日記として使うための緩やかな約束。</div>
-                  </div>
-                </a>
-              </li>
+      function render(key) {
+        var route = ROUTES[key];
+        if (!route) return;
+        if (current !== key) {
+          stage.src = route.src;
+          openSolo.setAttribute('href', route.src);
+          openSolo.setAttribute('aria-label', route.name + ' を単体で開く');
+          document.title = route.name + ' — crapbox-core プロトタイプ比較';
+          current = key;
+        }
+        for (var i = 0; i < tabs.length; i++) {
+          tabs[i].setAttribute('aria-pressed', tabs[i].getAttribute('data-target') === key ? 'true' : 'false');
+        }
+      }
 
-              <li class="page-list-item grid-style-item pin" data-page-title="crapboxのmember">
-                <a href="https://scrapbox.io/crapbox/crapbox%E3%81%AEmember" rel="route">
-                  <div class="hover"></div>
-                  <div class="pin"></div>
-                  <div class="content">
-                    <div class="header pinned"><div class="title">crapboxのmember</div></div>
-                    <div class="description">音楽制作、写真、文章。日々の気づきを持ち寄る参加者のページ。</div>
-                  </div>
-                </a>
-              </li>
+      function go(key, updateHash) {
+        if (updateHash) {
+          if (location.hash !== '#' + key) {
+            history.replaceState(null, '', '#' + key);
+          }
+        }
+        render(key);
+      }
 
-              <li class="page-list-item grid-style-item" data-page-title="crapboxのブログコア化">
-                <a href="https://scrapbox.io/crapbox/crapbox%E3%81%AE%E3%83%96%E3%83%AD%E3%82%B0%E3%82%B3%E3%82%A2%E5%8C%96" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">crapboxのブログコア化</div></div>
-                    <div class="description">日々の日記を、読み物として残していくための設計メモ。</div>
-                  </div>
-                </a>
-              </li>
+      for (var i = 0; i < tabs.length; i++) {
+        tabs[i].addEventListener('click', function () {
+          go(this.getAttribute('data-target'), true);
+        });
+      }
 
-              <li class="page-list-item grid-style-item" data-page-title="音響計器と道具感">
-                <a href="https://scrapbox.io/crapbox/%E9%9F%B3%E9%9F%BF%E8%A8%88%E5%99%A8%E3%81%A8%E9%81%93%E5%85%B7%E6%84%9F" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">音響計器と道具感</div></div>
-                    <div class="description">つまみと目盛りが教えてくれること。道具の手触りをめぐる断章。</div>
-                  </div>
-                </a>
-              </li>
+      window.addEventListener('hashchange', function () {
+        var key = keyFromHash();
+        if (key) render(key);
+      });
 
-              <li class="page-list-item grid-style-item" data-page-title="リトルネロ">
-                <a href="https://scrapbox.io/crapbox/%E3%83%AA%E3%83%88%E3%83%AB%E3%83%8D%E3%83%AD" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">リトルネロ</div></div>
-                    <div class="description">同じ旋律が、少しずつ姿を変えて戻ってくる。</div>
-                  </div>
-                </a>
-              </li>
-
-              <li class="page-list-item grid-style-item" data-page-title="日記の書き方">
-                <a href="https://scrapbox.io/crapbox/%E6%97%A5%E8%A8%98%E3%81%AE%E6%9B%B8%E3%81%8D%E6%96%B9" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">日記の書き方</div></div>
-                    <div class="description">結論を急がない。その日のノイズをそのまま残すための覚え書き。</div>
-                  </div>
-                </a>
-              </li>
-
-              <li class="page-list-item grid-style-item" data-page-title="2026/12/30">
-                <a href="https://scrapbox.io/crapbox/2026%2F12%2F30" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">2026/12/30</div></div>
-                    <div class="description">音響計器と道具感 / リトルネロ / 日記の書き方</div>
-                  </div>
-                </a>
-              </li>
-
-              <li class="page-list-item grid-style-item" data-page-title="2026/12/29">
-                <a href="https://scrapbox.io/crapbox/2026%2F12%2F29" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">2026/12/29</div></div>
-                    <div class="description">年の瀬の作業ログ。机を片付けて、録音の続きを少しだけ。</div>
-                  </div>
-                </a>
-              </li>
-
-              <li class="page-list-item grid-style-item" data-page-title="2026/12/28">
-                <a href="https://scrapbox.io/crapbox/2026%2F12%2F28" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">2026/12/28</div></div>
-                    <div class="description">読んだ本と聴いた音のメモ。夜の散歩で考えたこと。</div>
-                  </div>
-                </a>
-              </li>
-
-              <li class="page-list-item grid-style-item" data-page-title="映画研究">
-                <a href="https://scrapbox.io/crapbox/%E6%98%A0%E7%94%BB%E7%A0%94%E7%A9%B6" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">映画研究</div></div>
-                    <div class="description">観た映画の備忘録。余韻の残る場面を、短い言葉で残す。</div>
-                  </div>
-                </a>
-              </li>
-
-              <li class="page-list-item grid-style-item" data-page-title="はじめてCosenseを使う人が試し書きするためのページ">
-                <a href="https://scrapbox.io/crapbox/%E3%81%AF%E3%81%98%E3%82%81%E3%81%A6Cosense%E3%82%92%E4%BD%BF%E3%81%86%E4%BA%BA%E3%81%8C%E8%A9%A6%E3%81%97%E6%9B%B8%E3%81%8D%E3%81%99%E3%82%8B%E3%81%9F%E3%82%81%E3%81%AE%E3%83%9A%E3%83%BC%E3%82%B8" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">はじめてCosenseを使う人が試し書きするためのページ</div></div>
-                    <div class="description">まずはここに一言。書き方に迷ったら、遠慮なく書き足して大丈夫。</div>
-                  </div>
-                </a>
-              </li>
-
-              <li class="page-list-item grid-style-item" data-page-title="録音機材メモ">
-                <a href="https://scrapbox.io/crapbox/%E9%8C%B2%E9%9F%B3%E6%A9%9F%E6%9D%90%E3%83%A1%E3%83%A2" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">録音機材メモ</div></div>
-                    <div class="description">マイク、プリアンプ、オーディオインターフェースの試聴記録。</div>
-                  </div>
-                </a>
-              </li>
-
-              <li class="page-list-item grid-style-item" data-page-title="机の上のもの">
-                <a href="https://scrapbox.io/crapbox/%E6%9C%BA%E3%81%AE%E4%B8%8A%E3%81%AE%E3%82%82%E3%81%AE" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">机の上のもの</div></div>
-                    <div class="description">文房具、ケーブル、コーヒーの道具。毎日触るものだけを残す。</div>
-                  </div>
-                </a>
-              </li>
-
-              <li class="page-list-item grid-style-item" data-page-title="音楽制作の締切">
-                <a href="https://scrapbox.io/crapbox/%E9%9F%B3%E6%A5%BD%E5%88%B6%E4%BD%9C%E3%81%AE%E7%B7%A0%E5%88%87" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">音楽制作の締切</div></div>
-                    <div class="description">月末までにミックスを終えるための逆算リスト。</div>
-                  </div>
-                </a>
-              </li>
-
-              <li class="page-list-item grid-style-item" data-page-title="読んだ本 2026">
-                <a href="https://scrapbox.io/crapbox/%E8%AA%AD%E3%82%93%E3%81%A0%E6%9C%AC%202026" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">読んだ本 2026</div></div>
-                    <div class="description">技術書、エッセイ、小説。印象に残った一節と一緒に。</div>
-                  </div>
-                </a>
-              </li>
-
-              <li class="page-list-item grid-style-item" data-page-title="夜の散歩">
-                <a href="https://scrapbox.io/crapbox/%E5%A4%9C%E3%81%AE%E6%95%A3%E6%AD%A9" rel="route">
-                  <div class="hover"></div>
-                  <div class="content">
-                    <div class="header"><div class="title">夜の散歩</div></div>
-                    <div class="description">街の音、看板の文字、帰り道で見つけたもの。</div>
-                  </div>
-                </a>
-              </li>
-            </ul>
-          </div>
-          <p id="filter-empty" hidden>一致するページがありません。検索語を短くして試してください。</p>
-        </div>
-      </div>
-
-      <div id="view-article" class="preview-view" hidden>
-        <div class="container">
-          <div class="page-column">
-            <div class="col-page">
-              <div class="page-wrapper">
-                <main class="page" aria-label="crapboxのブログコア化（プレビュー）">
-                  <div class="editor">
-                    <div class="lines">
-                      <div class="line section-0 line-title section-title"><span class="text">crapboxのブログコア化</span></div>
-
-                      <div class="line section-0"><span class="text">crapbox は、閉じない日記帳ではない。日々の記録がゆるやかにつながり、あとから読み返せる「ブログの芯」をつくる試みだ。</span></div>
-                      <div class="line section-0"><span class="text"></span></div>
-
-                      <div class="line section-0"><span class="text"><a type="link" class="page-link" href="https://scrapbox.io/crapbox/%E6%97%A5%E8%A8%98%E3%81%AE%E6%9B%B8%E3%81%8D%E6%96%B9" target="_blank" rel="noopener noreferrer">日記の書き方</a> と <a type="link" class="page-link" href="https://scrapbox.io/crapbox/%E9%9F%B3%E9%9F%BF%E8%A8%88%E5%99%A8%E3%81%A8%E9%81%93%E5%85%B7%E6%84%9F" target="_blank" rel="noopener noreferrer">音響計器と道具感</a> を行き来しながら、その日の気づきを一枚のページに置いていく。</span></div>
-                      <div class="line section-0"><span class="text"></span></div>
-
-                      <div class="line section-0"><span class="text"><span class="quote">結論を急がない。その日のノイズを、そのまま残しておく。</span></span></div>
-                      <div class="line section-0"><span class="text"></span></div>
-
-                      <div class="line section-0"><span class="text">記録は書いた日のためだけにあるのではない。半年後の誰かが読み返したとき、その日の空気まで一緒に立ち上がるように言葉を選ぶ。</span></div>
-                      <div class="line section-0"><span class="text"></span></div>
-
-                      <div class="line section-0 code-line code-line-start"><span class="text code-block start"><span class="indent-mark" style="width: 0em;"></span><span class="indent" style="margin-left: 0em;"><code class="code-start"><span class="code-block-start">css / style.css</span></code></span></span></div>
-                      <div class="line section-0 code-line"><span class="text code-block"><span class="indent-mark" style="width: 0em;"></span><span class="indent" style="margin-left: 0em;"><code class="code-body">@import url("https://kobayashihawtin.github.io/crapbox-core/themes/current.css");</code></span></span></div>
-                      <div class="line section-0"><span class="text"></span></div>
-
-                      <div class="line section-0"><span class="text">テーマは CSS の読み込み先を差し替えるだけ。CERAMIC / ALUMINUM / OLED を見比べて、好きなものを <a type="link" class="page-link" href="https://scrapbox.io/crapbox/settings" target="_blank" rel="noopener noreferrer">settings</a> の style.css に貼れば、crapbox の見た目がまるごと変わる。</span></div>
-                      <div class="line section-0"><span class="text"></span></div>
-
-                      <div class="line section-0"><span class="text">次は、日々のページを束ねて読むための目次や、別館フロントの設計へ。まずはこの 3 素材から、机に置く筐体を選ぼう。</span></div>
-                    </div>
-                  </div>
-                </main>
-              </div>
-
-              <section class="related-page-list" aria-label="関連ページ">
-                <div class="toolbar">
-                  <div class="page-sort-menu related-page-sort-menu">
-                    <div class="sort-tabs" role="group" aria-label="関連ページの並び順（プレビュー）">
-                      <span class="btn tool-btn sort-tab selected">関連度</span>
-                      <span class="btn tool-btn sort-tab">更新日時</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="links-container">
-                  <div class="links-1-hop">
-                    <ul class="grid">
-                      <li class="page-list-item grid-style-item" data-page-title="日記の書き方">
-                        <a href="https://scrapbox.io/crapbox/%E6%97%A5%E8%A8%98%E3%81%AE%E6%9B%B8%E3%81%8D%E6%96%B9" rel="noopener noreferrer" target="_blank">
-                          <div class="hover"></div>
-                          <div class="content">
-                            <div class="header"><div class="title">日記の書き方</div></div>
-                            <div class="description">結論を急がない。その日のノイズをそのまま残すための覚え書き。</div>
-                          </div>
-                        </a>
-                      </li>
-                      <li class="page-list-item grid-style-item" data-page-title="音響計器と道具感">
-                        <a href="https://scrapbox.io/crapbox/%E9%9F%B3%E9%9F%BF%E8%A8%88%E5%99%A8%E3%81%A8%E9%81%93%E5%85%B7%E6%84%9F" rel="noopener noreferrer" target="_blank">
-                          <div class="hover"></div>
-                          <div class="content">
-                            <div class="header"><div class="title">音響計器と道具感</div></div>
-                            <div class="description">つまみと目盛りが教えてくれること。道具の手触りをめぐる断章。</div>
-                          </div>
-                        </a>
-                      </li>
-                      <li class="page-list-item grid-style-item" data-page-title="リトルネロ">
-                        <a href="https://scrapbox.io/crapbox/%E3%83%AA%E3%83%88%E3%83%AB%E3%83%8D%E3%83%AD" rel="noopener noreferrer" target="_blank">
-                          <div class="hover"></div>
-                          <div class="content">
-                            <div class="header"><div class="title">リトルネロ</div></div>
-                            <div class="description">同じ旋律が、少しずつ姿を変えて戻ってくる。</div>
-                          </div>
-                        </a>
-                      </li>
-                      <li class="page-list-item grid-style-item" data-page-title="2026/12/30">
-                        <a href="https://scrapbox.io/crapbox/2026%2F12%2F30" rel="noopener noreferrer" target="_blank">
-                          <div class="hover"></div>
-                          <div class="content">
-                            <div class="header"><div class="title">2026/12/30</div></div>
-                            <div class="description">音響計器と道具感 / リトルネロ / 日記の書き方</div>
-                          </div>
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </section>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+      var initial = keyFromHash() || 'a';
+      if (!keyFromHash()) {
+        history.replaceState(null, '', '#' + initial);
+      }
+      render(initial);
+    })();
+  </script>
 </body>
 </html>

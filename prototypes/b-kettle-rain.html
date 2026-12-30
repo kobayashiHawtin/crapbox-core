@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>B: ケトルと雨の観測盤 — 摩擦 × 明滅 | crapbox-core</title>
+  <meta name="description" content="crapbox のブログコア化プロトタイプ案B。ケトルと雨をコバルト1色の 4×4 Bayer 1-bit ディザで描き、左レールの観測計器パネルと3列ログ表で読む。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #15202B;
+      --sub: #3D4C5C;
+      --cobalt: #1F4FD1;
+      --paper: #EDE5DA;
+      --white: #FFFFFF;
+      --line: rgba(21, 32, 43, 0.55);
+      --sans: "Atkinson Hyperlegible Next", "Zen Kaku Gothic New", "Yu Gothic", sans-serif;
+      --jp: "Zen Kaku Gothic New", "Yu Gothic", sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.8;
+      background: linear-gradient(180deg, #CFD9E3 0%, #DFE1DF 48%, #EDE5DA 100%);
+      overflow-x: clip;
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--cobalt); outline-offset: 3px; }
+    ::selection { background: var(--cobalt); color: var(--white); }
+    .lbl { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.09em; color: var(--sub); }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+
+    /* 最上部ビジュアルアンカー */
+    .sky-band {
+      position: relative;
+      height: 200px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--ink);
+      background: transparent;
+    }
+    .sky-band canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    /* 非対称2面 */
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      align-items: start;
+      min-height: calc(100vh - 201px);
+    }
+    .rail {
+      min-width: 0;
+      padding: 16px 0 24px 24px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .rail-inner { max-width: 236px; }
+    .links-block { padding-right: 12px; }
+    .rail-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+    .lbl-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--cobalt);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      letter-spacing: 0.04em;
+    }
+    .lbl-btn:hover { background: var(--cobalt); color: var(--white); text-decoration: none; }
+    .cat {
+      border-top: 1px solid var(--line);
+      padding: 0;
+    }
+    .cat:last-child { border-bottom: 1px solid var(--line); }
+    .cat summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 2px;
+      font-family: var(--jp);
+      font-size: 14px;
+      line-height: 1.6;
+      user-select: none;
+    }
+    .cat summary::-webkit-details-marker { display: none; }
+    .cat summary .chev { font-family: var(--mono); font-size: 12px; color: var(--cobalt); display: inline-block; width: 0.8em; }
+    .cat[open] summary .chev { transform: rotate(90deg); }
+    .cat summary .cnt { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--sub); }
+    .cat summary:hover { background: rgba(31, 79, 209, 0.08); }
+    .cat summary.is-on { background: var(--cobalt); color: var(--white); }
+    .cat summary.is-on .chev, .cat summary.is-on .cnt { color: var(--white); }
+    .cat-body { padding: 4px 2px 10px 1.4em; display: flex; flex-direction: column; gap: 6px; }
+    .cat-filter {
+      align-self: flex-start;
+      font-family: var(--mono);
+      font-size: 12px;
+      border: 1px solid var(--ink);
+      padding: 2px 8px;
+      line-height: 1.6;
+    }
+    .cat-filter:hover { background: var(--ink); color: var(--paper); }
+    .cat-filter.is-on { background: var(--cobalt); border-color: var(--cobalt); color: var(--white); }
+    .mem-row { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+    .mem-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--sub);
+      text-decoration: underline;
+      text-decoration-color: transparent;
+      text-underline-offset: 3px;
+    }
+    .mem-btn:hover { color: var(--cobalt); text-decoration-color: var(--cobalt); }
+    .mem-btn.is-on { color: var(--cobalt); font-weight: 700; text-decoration-color: var(--cobalt); }
+
+    /* OBSERVATION 計器パネル */
+    .obs {
+      margin-right: 24px;
+      max-width: 236px;
+      border: 1px solid var(--ink);
+      border-radius: 14px;
+      padding: 12px 14px 10px;
+      background: rgba(255, 255, 255, 0.22);
+    }
+    .obs-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    .obs-head .lbl { color: var(--ink); font-weight: 700; }
+    .obs-figs { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 0 0 8px; }
+    .fig { margin: 0; border-top: 1px solid var(--line); padding-top: 6px; }
+    .fig svg { display: block; width: 100%; height: auto; color: var(--ink); }
+    .fig figcaption { font-family: var(--mono); font-size: 12px; letter-spacing: 0.04em; color: var(--sub); margin-top: 3px; line-height: 1.5; }
+    .gauge-row { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 6px; margin-bottom: 8px; }
+    .gauge-row svg { width: 86px; height: 48px; flex: none; }
+    .gauge-num { display: block; font-family: var(--mono); font-size: 21px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+    .gauge-cap { display: block; font-family: var(--mono); font-size: 12px; color: var(--sub); letter-spacing: 0.03em; }
+    .switch-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+    .pswitch {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: 9px;
+      padding: 6px 0 5px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+    }
+    .pswitch:last-child { border-bottom: 0; padding-bottom: 2px; }
+    .ps-track {
+      position: relative;
+      display: block;
+      width: 44px; height: 22px;
+      border: 1px solid var(--ink);
+      border-radius: 999px;
+      background: transparent;
+    }
+    .ps-knob {
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+    .pswitch[aria-checked="true"] .ps-track { background: var(--cobalt); border-color: var(--cobalt); }
+    .pswitch[aria-checked="true"] .ps-knob { left: 24px; background: var(--white); }
+    .ps-label { font-family: var(--jp); font-size: 13px; font-weight: 500; line-height: 1.45; }
+    .ps-state { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--sub); letter-spacing: 0.04em; }
+    .pswitch[aria-checked="true"] .ps-state { color: var(--cobalt); }
+    .pswitch:hover .ps-track { border-color: var(--cobalt); }
+
+    /* 右メイン */
+    .main { min-width: 0; padding: 26px clamp(18px, 3.4vw, 52px) 60px; }
+    .search-wrap { max-width: 980px; margin-bottom: 18px; }
+    .search-input {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid var(--ink);
+      border-radius: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 17px;
+      line-height: 1.5;
+      padding: 8px 2px 9px;
+      outline: none;
+    }
+    .search-input::placeholder { color: var(--sub); opacity: 1; }
+    .search-input:focus { border-bottom-color: var(--cobalt); box-shadow: 0 1px 0 0 var(--cobalt); }
+    .log-head {
+      display: grid;
+      grid-template-columns: 148px 168px minmax(0, 1fr);
+      column-gap: 16px;
+      padding: 9px 8px;
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+    }
+    .log-table { list-style: none; margin: 0; padding: 0; }
+    .log-item { border-bottom: 1px solid var(--line); }
+    .log-row {
+      display: grid;
+      grid-template-columns: 148px 168px minmax(0, 1fr);
+      column-gap: 16px;
+      align-items: baseline;
+      width: 100%;
+      padding: 12px 8px;
+      text-align: left;
+      transition: background-color 60ms steps(1, end), color 60ms steps(1, end), border-color 60ms steps(1, end);
+    }
+    .log-row .cell { min-width: 0; }
+    .cell-date { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; color: var(--sub); white-space: nowrap; }
+    .pix { image-rendering: pixelated; display: block; flex: none; }
+    .cell-date .pix { width: 16px; height: 16px; }
+    .cell-links { font-family: var(--sans); font-size: 13px; line-height: 1.55; color: var(--sub); overflow-wrap: anywhere; }
+    .cell-text { display: flex; flex-direction: column; gap: 1px; overflow-wrap: anywhere; }
+    .row-title { font-family: var(--jp); font-size: 16px; font-weight: 700; line-height: 1.5; }
+    .row-digest { font-family: var(--jp); font-size: 13.5px; line-height: 1.6; color: var(--sub); }
+    .row-cat { font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; color: var(--cobalt); margin-right: 6px; }
+
+    .log-row:hover, .log-row:focus-visible {
+      background: var(--ink);
+      color: var(--paper);
+      outline-offset: 0;
+    }
+    .log-row:hover .cell-date, .log-row:hover .cell-links, .log-row:hover .row-digest, .log-row:hover .row-cat,
+    .log-row:focus-visible .cell-date, .log-row:focus-visible .cell-links, .log-row:focus-visible .row-digest, .log-row:focus-visible .row-cat { color: var(--paper); }
+    .log-item.is-active .log-row { background: var(--cobalt); color: var(--white); }
+    .log-item.is-active .cell-date, .log-item.is-active .cell-links, .log-item.is-active .row-digest, .log-item.is-active .row-cat { color: var(--white); }
+    .log-item.is-active .log-row:hover { background: var(--ink); }
+
+    .no-result { padding: 18px 8px; }
+
+    /* wave かたち */
+    .wave { display: none; }
+    .wave svg { display: block; height: 14px; }
+    .spine-on .wave { display: block; margin-top: 4px; }
+    .spine-on .txt { filter: blur(1.5px); opacity: 0.55; }
+
+    /* 記事リーダー */
+    .reader { max-width: 980px; }
+    .reader-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); padding: 8px 4px; margin-bottom: 26px; }
+    .back-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      padding: 4px 8px;
+      border: 1px solid transparent;
+    }
+    .back-btn:hover { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+    .ext-link { font-family: var(--mono); font-size: 12px; color: var(--cobalt); text-decoration: underline; text-underline-offset: 4px; letter-spacing: 0.02em; }
+    .ext-link:hover { background: var(--cobalt); color: var(--white); text-decoration: none; }
+    .reader-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-family: var(--mono); font-size: 12px; color: var(--sub); margin-bottom: 16px; }
+    .reader-meta .cat-chip { border: 1px solid var(--ink); color: var(--ink); padding: 1px 7px; }
+    .reader-members { display: inline-flex; flex-wrap: wrap; gap: 5px 12px; list-style: none; margin: 0; padding: 0; }
+    .reader-members li { display: inline-flex; align-items: center; gap: 5px; }
+    .reader-members .pix { width: 16px; height: 16px; }
+    .reader-title {
+      margin: 0 0 28px;
+      font-family: var(--jp);
+      font-weight: 700;
+      font-size: clamp(28px, 3.4vw, 42px);
+      line-height: 1.4;
+      letter-spacing: 0.01em;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+    .reader-body { display: flex; flex-direction: column; gap: 18px; }
+    .para-wrap { margin: 0; }
+    .para { margin: 0; font-family: var(--jp); font-size: 16px; line-height: 2; overflow-wrap: anywhere; }
+    .para.is-quote {
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      padding: 14px 4px;
+      font-size: 17px;
+      font-weight: 500;
+    }
+    .reader-sec { margin-top: 40px; }
+    .sec-rule { display: flex; align-items: baseline; justify-content: space-between; border-top: 1px solid var(--ink); padding: 8px 4px; margin-bottom: 8px; }
+    .talks { display: flex; flex-direction: column; gap: 12px; padding-left: clamp(18px, 4vw, 46px); }
+    .talk { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 10px; align-items: start; }
+    .talk .pix { width: 16px; height: 16px; margin-top: 4px; }
+    .talk-body { min-width: 0; }
+    .talk-name { display: block; font-family: var(--mono); font-size: 12px; color: var(--cobalt); letter-spacing: 0.02em; }
+    .talk-text { margin: 1px 0 0; font-family: var(--jp); font-size: 15.5px; line-height: 1.9; overflow-wrap: anywhere; }
+    .link-list { list-style: none; margin: 0; padding: 0; }
+    .link-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 9px 4px; }
+    .link-row:first-child { border-top: 1px solid var(--ink); }
+    .link-main { font-family: var(--jp); font-size: 15.5px; font-weight: 500; line-height: 1.6; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; overflow-wrap: anywhere; }
+    a.link-main { text-decoration: underline; }
+    .link-main:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
+    .link-ext { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--ink); font-family: var(--mono); font-size: 13px; text-decoration: none; line-height: 1; }
+    .link-ext:hover { background: var(--cobalt); border-color: var(--cobalt); color: var(--white); }
+    .reader-foot { margin-top: 34px; border-top: 1px solid var(--ink); padding-top: 16px; }
+    .reader-foot .back-btn { border: 1px solid var(--ink); padding: 7px 14px; }
+
+    .flicker-on .flick-link { animation: flick 1.15s steps(1, end) infinite; }
+    @keyframes flick {
+      0%, 100% { opacity: 1; }
+      14% { opacity: 0.14; }
+      28% { opacity: 1; }
+      46% { opacity: 0.32; }
+      60% { opacity: 1; }
+      78% { opacity: 0.14; }
+    }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+      .rail { border-right: 0; border-bottom: 1px solid var(--line); padding: 16px 16px 18px; gap: 16px; }
+      .rail-inner, .obs { max-width: none; margin-right: 0; }
+      .links-block { padding-right: 0; }
+      .main { padding: 18px 16px 48px; }
+      .log-head { grid-template-columns: 100px minmax(0, 1fr); }
+      .log-head .lbl:nth-child(2), .log-head .lbl:nth-child(3) { display: none; }
+      .log-row { grid-template-columns: 100px minmax(0, 1fr); column-gap: 10px; align-items: start; }
+      .cell-date { grid-column: 1; grid-row: 1 / span 2; align-self: start; }
+      .cell-links { grid-column: 2; grid-row: 1; }
+      .cell-text { grid-column: 2; grid-row: 2; }
+    }
+    @media (max-width: 420px) {
+      .log-row { grid-template-columns: 92px minmax(0, 1fr); column-gap: 8px; }
+      .log-head { grid-template-columns: 92px minmax(0, 1fr); }
+      .pswitch { column-gap: 7px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <section class="sky-band" id="skyBand" aria-label="ケトルと雨の風景。コバルト1色の 1-bit ディザで描いた湯気の立つケトル、下端の水面。">
+    <canvas id="weather" aria-hidden="true"></canvas>
+  </section>
+
+  <div class="layout">
+    <aside class="rail" aria-label="リンクと観測計器">
+      <nav class="rail-inner links-block" aria-label="概念カテゴリとメンバー絞り込み">
+        <div class="rail-head">
+          <h2 class="lbl">/ links</h2>
+          <button type="button" class="lbl-btn" id="clearFilters">clear</button>
+        </div>
+        <div id="catList"></div>
+      </nav>
+
+      <section class="obs" aria-label="OBSERVATION 観測計器">
+        <div class="obs-head">
+          <h2 class="lbl">OBSERVATION</h2>
+          <span class="lbl">No.03</span>
+        </div>
+
+        <div class="obs-figs">
+          <figure class="fig">
+            <svg viewBox="0 0 132 40" role="img" aria-label="波形コイル図">
+              <path d="M2 20 H22" fill="none" stroke="currentColor" stroke-width="1"></path>
+              <path d="M22 20 C 28 2, 36 2, 42 20 S 56 38, 62 20 S 76 2, 82 20 S 96 38, 102 20 S 116 2, 120 20" fill="none" stroke="currentColor" stroke-width="1.2"></path>
+              <path d="M120 20 H130" fill="none" stroke="currentColor" stroke-width="1"></path>
+              <path d="M22 34 V6 M120 34 V6" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.45"></path>
+              <circle cx="62" cy="20" r="1.8" fill="#1F4FD1"></circle>
+              <circle cx="102" cy="20" r="1.8" fill="#1F4FD1"></circle>
+            </svg>
+            <figcaption>COIL — 湯気の摩擦</figcaption>
+          </figure>
+          <figure class="fig">
+            <svg viewBox="0 0 60 28" id="rainMatrix" role="img" aria-label="雨量マトリクス図"></svg>
+            <figcaption>RAIN MATRIX — 7×4 / 24h</figcaption>
+          </figure>
+        </div>
+
+        <div class="gauge-row">
+          <svg viewBox="0 0 100 56" role="img" aria-label="湿度ゲージ 68%">
+            <path d="M10 50 A 40 40 0 0 1 90 50" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.3"></path>
+            <path d="M10 50 A 40 40 0 0 1 90 50" fill="none" stroke="#1F4FD1" stroke-width="2.4" pathLength="100" stroke-dasharray="68 32"></path>
+            <path d="M10 50 H90" fill="none" stroke="currentColor" stroke-width="1" opacity="0.4"></path>
+            <path d="M10 46 V54 M90 46 V54 M50 10 V14" fill="none" stroke="currentColor" stroke-width="1" opacity="0.55"></path>
+          </svg>
+          <div>
+            <span class="gauge-num">68%</span>
+            <span class="gauge-cap">HUMIDITY / 湿度</span>
+          </div>
+        </div>
+
+        <div class="switch-list">
+          <button type="button" class="pswitch" id="swFlicker" role="switch" aria-checked="false">
+            <span class="ps-track" aria-hidden="true"><span class="ps-knob"></span></span>
+            <span class="ps-label">明滅 / 雨の摩擦</span>
+            <span class="ps-state" data-state>OFF</span>
+          </button>
+          <button type="button" class="pswitch" id="swSpine" role="switch" aria-checked="false">
+            <span class="ps-track" aria-hidden="true"><span class="ps-knob"></span></span>
+            <span class="ps-label">脊髄モード（言語野OFF）</span>
+            <span class="ps-state" data-state>OFF</span>
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <div class="search-wrap">
+        <label class="sr-only" for="search">ページを絞り込む</label>
+        <input class="search-input" id="search" type="search" placeholder="ページを絞り込む — / text" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div id="readerSlot" hidden></div>
+
+      <div id="listWrap">
+        <div class="log-head" aria-hidden="true">
+          <span class="lbl">/ date</span>
+          <span class="lbl">/ links</span>
+          <span class="lbl">/ text</span>
+        </div>
+        <ul class="log-table" id="logTable" aria-label="ページログ"></ul>
+        <p class="no-result lbl" id="noResult" hidden>一致するページがありません。検索語を短くしてください。</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="data.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var CB = window.CRAPBOX;
+      var PAGES = CB.pages;
+      var esc = CB.escapeHtml;
+      var INK = '#15202B';
+      var COBALT = '#1F4FD1';
+      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      var state = {
+        currentId: null,
+        filterCat: null,
+        filterMem: null,
+        query: '',
+        flicker: false,
+        spine: false,
+        frame: 0
+      };
+
+      var skyBand = document.getElementById('skyBand');
+      var canvas = document.getElementById('weather');
+      var ctx = canvas.getContext('2d');
+      var W = 0;
+      var H = 50;
+      var CELL = 4;
+      var timer = null;
+
+      var DROPS = [];
+      (function seedDrops() {
+        var s = 12345;
+        function rnd() {
+          s = (s * 1664525 + 1013904223) % 4294967296;
+          return s / 4294967296;
+        }
+        for (var i = 0; i < 54; i++) {
+          var bx = i < 16 ? 0.05 + rnd() * 0.5 : 0.42 + rnd() * 0.58;
+          DROPS.push({
+            x: bx,
+            y: -4 + rnd() * 44,
+            len: 4 + Math.floor(rnd() * 5),
+            speed: rnd() * 2
+          });
+        }
+      })();
+
+      function inKettle(x, y, cx) {
+        var cy = 34;
+        var dx = x - cx;
+        var dy = y - cy;
+        if ((dx * dx) / 169 + (dy * dy) / 144 <= 1) return true;
+        if (y >= 44 && y <= 46 && Math.abs(dx) <= 11) return true;
+        if (y >= 21 && y <= 23 && Math.abs(dx) <= 4) return true;
+        if (y >= 18 && y <= 20 && Math.abs(dx) <= 1) return true;
+        if (x >= cx + 9 && y >= 19 && y <= 33) {
+          var t = (x - (cx + 9)) / 15;
+          if (t >= 0 && t <= 1) {
+            var lineY = 32 - t * 10;
+            if (Math.abs(y - lineY) <= 1.6) return true;
+          }
+        }
+        var hx = x - (cx - 12);
+        var hy = y - 32;
+        var hd = Math.sqrt(hx * hx + hy * hy);
+        if (hd >= 5.5 && hd <= 7.6 && x <= cx - 7) return true;
+        return false;
+      }
+
+      function weatherValue(x, y, frame) {
+        var v = y / H;
+        var cx = Math.max(24, Math.round(W * 0.19));
+        var g = 0.015 + 0.035 * v;
+
+        var shift = (frame % 4) * 2;
+        for (var i = 0; i < DROPS.length; i++) {
+          var d = DROPS[i];
+          var x0 = d.x * W;
+          var y0 = d.y + shift + d.speed * 2;
+          var k = y - y0;
+          if (k >= 0 && k <= d.len + 3) {
+            var rx = Math.round(x0 - k * 0.62);
+            if (x === rx) g = 1;
+            if (x === rx + 1 && k > 1 && k < d.len) g = 1;
+          }
+        }
+
+        if (y >= 2 && y <= 21) {
+          var wave = Math.round(1.8 * Math.sin((y + frame * 1.5) * 0.62));
+          var sx1 = Math.round(W * 0.19) + 15 + wave;
+          var sx2 = Math.round(W * 0.19) + 19 - wave;
+          var sx3 = Math.round(W * 0.19) + 4 + wave;
+          if (y > 15 && (x === sx1 || x === sx2)) g = 0.62;
+          if (y > 5 && y <= 15 && x === sx3) g = 0.5;
+          if (y >= 2 && y <= 6 && Math.abs(x - (sx1 - wave)) <= 1) g = 0.35;
+        }
+
+        if (y >= 44) {
+          g = Math.max(g, 0.08);
+          if (y === 46 || y === 49) g = 0.3;
+          var centers = [[cx + 2, 47, 3, 5.5, 8], [Math.round(W * 0.62), 47, 3.5, 6, 8.5]];
+          for (var c = 0; c < centers.length; c++) {
+            var cc = centers[c];
+            var ddx = x - cc[0];
+            var ddy = (y - cc[1]) * 1.05;
+            var dist = Math.sqrt(ddx * ddx + ddy * ddy);
+            if ((dist > cc[2] && dist < cc[2] + 0.7) || (dist > cc[3] && dist < cc[3] + 0.7) || (dist > cc[4] && dist < cc[4] + 0.7)) {
+              g = 0.95;
+            }
+          }
+        }
+
+        if (inKettle(x, y, cx)) g = 1;
+        return g;
+      }
+
+      function drawWeather(frame) {
+        if (!ctx || W < 1) return;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = COBALT;
+        for (var y = 0; y < H; y++) {
+          for (var x = 0; x < W; x++) {
+            if (weatherValue(x, y, frame) > CB.bayer(x, y)) {
+              ctx.fillRect(x, y, 1, 1);
+            }
+          }
+        }
+      }
+
+      function layoutWeather() {
+        var rect = skyBand.getBoundingClientRect();
+        var w = Math.max(24, Math.floor(rect.width / CELL));
+        if (w !== W) {
+          W = w;
+          canvas.width = W;
+          canvas.height = H;
+        }
+        drawWeather(state.frame);
+      }
+
+      function startTimer() {
+        stopTimer();
+        if (reduceMotion.matches) return;
+        timer = window.setInterval(function () {
+          state.frame = (state.frame + 1) % 16;
+          drawWeather(state.frame);
+        }, 250);
+      }
+      function stopTimer() {
+        if (timer !== null) {
+          window.clearInterval(timer);
+          timer = null;
+        }
+      }
+
+      function drawMatrix() {
+        var svg = document.getElementById('rainMatrix');
+        var cells = [
+          1, 0, 1, 1, 0, 1, 0,
+          0, 1, 1, 1, 1, 0, 1,
+          1, 1, 0, 1, 1, 1, 1,
+          0, 1, 1, 0, 1, 1, 0
+        ];
+        var out = '';
+        for (var r = 0; r < 4; r++) {
+          for (var c = 0; c < 7; c++) {
+            var on = cells[r * 7 + c];
+            out += '<rect x="' + (c * 8 + 1) + '" y="' + (r * 7 + 1) + '" width="6" height="5" fill="' + (on ? COBALT : 'rgba(21,32,43,0.16)') + '"></rect>';
+          }
+        }
+        svg.innerHTML = out;
+      }
+
+      function renderCats() {
+        var box = document.getElementById('catList');
+        var html = CB.categories.map(function (cat) {
+          var inCat = PAGES.filter(function (p) { return p.category === cat; });
+          var members = CB.memberOrder.filter(function (m) {
+            return inCat.some(function (p) { return p.members.indexOf(m) !== -1; });
+          });
+          var memHtml = members.map(function (m) {
+            return '<button type="button" class="mem-btn' + (state.filterMem === m ? ' is-on' : '') + '" data-mem="' + esc(m) + '" aria-pressed="' + (state.filterMem === m ? 'true' : 'false') + '">' + esc(m) + '</button>';
+          }).join('');
+          return '<details class="cat"' + (state.filterCat === cat ? ' open' : '') + '>' +
+            '<summary class="' + (state.filterCat === cat ? 'is-on' : '') + '">' +
+              '<span class="chev" aria-hidden="true">&gt;</span>' +
+              '<span>' + esc(cat) + '</span>' +
+              '<span class="cnt">' + inCat.length + '</span>' +
+            '</summary>' +
+            '<div class="cat-body">' +
+              '<button type="button" class="cat-filter' + (state.filterCat === cat ? ' is-on' : '') + '" data-cat="' + esc(cat) + '">' + (state.filterCat === cat ? 'このカテゴリを解除' : 'このカテゴリで絞る') + '</button>' +
+              '<div class="mem-row"><span class="lbl">members</span>' + memHtml + '</div>' +
+            '</div>' +
+          '</details>';
+        }).join('');
+        box.innerHTML = html;
+      }
+
+      function waveSvg(text, maxBars, height) {
+        var chars = Array.from(text);
+        var bars = Math.max(4, Math.min(maxBars, chars.length));
+        var w = bars * 3;
+        var out = '<svg viewBox="0 0 ' + w + ' ' + height + '" width="' + w + '" height="' + height + '" preserveAspectRatio="none" aria-hidden="true">';
+        for (var i = 0; i < bars; i++) {
+          var ch = chars[i % chars.length] || ' ';
+          var h = 3 + ((ch.charCodeAt(0) * 7 + i * 5) % (height - 3));
+          out += '<rect x="' + (i * 3) + '" y="' + (height - h) + '" width="2" height="' + h + '" fill="' + INK + '"></rect>';
+        }
+        return out + '</svg>';
+      }
+
+      function filteredPages() {
+        var q = state.query.trim().toLowerCase();
+        return PAGES.filter(function (p) {
+          if (state.filterCat && p.category !== state.filterCat) return false;
+          if (state.filterMem && p.members.indexOf(state.filterMem) === -1) return false;
+          if (q) {
+            var hay = [p.title, p.digest, p.category, p.date].concat(p.body.map(function (b) { return b.t; })).join(' ').toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderList() {
+        var list = filteredPages();
+        var table = document.getElementById('logTable');
+        var noResult = document.getElementById('noResult');
+        if (!list.length) {
+          table.innerHTML = '';
+          noResult.hidden = false;
+          return;
+        }
+        noResult.hidden = true;
+        table.innerHTML = list.map(function (p) {
+          var idx = PAGES.indexOf(p);
+          var linkTitles = p.links.slice(0, 2).map(function (l) { return l.title; }).join(' / ');
+          var active = p.id === state.currentId;
+          return '<li class="log-item' + (active ? ' is-active' : '') + '">' +
+            '<button type="button" class="log-row" data-id="' + esc(p.id) + '">' +
+              '<span class="cell cell-date"><canvas class="pix" data-date="' + idx + '" aria-hidden="true"></canvas><span class="txt">' + esc(p.date) + '</span></span>' +
+              '<span class="cell cell-links txt"><span class="row-cat">' + esc(p.category) + '</span>' + esc(linkTitles) + '</span>' +
+              '<span class="cell cell-text">' +
+                '<span class="row-title txt">' + esc(p.title) + '</span>' +
+                '<span class="row-digest txt">' + esc(p.digest) + '</span>' +
+                '<span class="wave" aria-hidden="true">' + waveSvg(p.title + p.digest, 40, 14) + '</span>' +
+              '</span>' +
+            '</button></li>';
+        }).join('');
+        var dateCanvases = table.querySelectorAll('canvas[data-date]');
+        for (var i = 0; i < dateCanvases.length; i++) {
+          CB.drawDateGlyph(dateCanvases[i], Number(dateCanvases[i].getAttribute('data-date')), COBALT, null);
+        }
+      }
+
+      function renderReader() {
+        var page = CB.pageById(state.currentId);
+        if (!page) return;
+        var idx = PAGES.indexOf(page);
+        var slot = document.getElementById('readerSlot');
+        var listWrap = document.getElementById('listWrap');
+        listWrap.hidden = true;
+        slot.hidden = false;
+
+        var membersHtml = page.members.map(function (m) {
+          return '<li><canvas class="pix" data-member="' + esc(m) + '" aria-hidden="true"></canvas><span class="txt">' + esc(m) + '</span></li>';
+        }).join('');
+
+        var bodyHtml = page.body.map(function (b) {
+          return '<div class="para-wrap"><p class="para' + (b.q ? ' is-quote' : '') + ' txt">' + esc(b.t) + '</p>' +
+            '<span class="wave" aria-hidden="true">' + waveSvg(b.t, 56, 14) + '</span></div>';
+        }).join('');
+
+        var talksHtml = page.dialogue.map(function (d) {
+          return '<div class="talk">' +
+            '<canvas class="pix" data-member="' + esc(d.m) + '" aria-hidden="true"></canvas>' +
+            '<div class="talk-body"><span class="talk-name txt">' + esc(d.m) + '</span><p class="talk-text txt">' + esc(d.t) + '</p>' +
+            '<span class="wave" aria-hidden="true">' + waveSvg(d.t, 44, 12) + '</span></div>' +
+            '</div>';
+        }).join('');
+
+        var linksHtml = page.links.map(function (l) {
+          var target = l.id ? CB.pageById(l.id) : null;
+          if (target) {
+            return '<li class="link-row"><button type="button" class="link-main flick-link" data-goto="' + esc(target.id) + '">' + esc(l.title) + '</button>' +
+              '<a class="link-ext" href="' + esc(target.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(l.title) + ' を Cosense で開く">↗</a></li>';
+          }
+          var href = CB.site + encodeURIComponent(l.title);
+          return '<li class="link-row"><a class="link-main flick-link" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(l.title) + ' ↗</a></li>';
+        }).join('');
+
+        slot.innerHTML =
+          '<article class="reader" aria-label="' + esc(page.title) + '">' +
+            '<div class="reader-top">' +
+              '<button type="button" class="back-btn" id="backToLog">/ ← back to log</button>' +
+              '<a class="ext-link mono flick-link" href="' + esc(page.url) + '" target="_blank" rel="noopener noreferrer">Cosenseで開く ↗</a>' +
+            '</div>' +
+            '<header>' +
+              '<div class="reader-meta">' +
+                '<canvas class="pix" data-date="' + idx + '" aria-hidden="true"></canvas>' +
+                '<span class="txt">' + esc(page.date) + '</span>' +
+                '<span class="cat-chip">' + esc(page.category) + '</span>' +
+                '<ul class="reader-members" aria-label="参加メンバー">' + membersHtml + '</ul>' +
+              '</div>' +
+              '<h1 class="reader-title txt">' + esc(page.title) + '</h1>' +
+            '</header>' +
+            '<div class="reader-body">' + bodyHtml + '</div>' +
+            '<section class="reader-sec" aria-label="メンバー対話">' +
+              '<div class="sec-rule"><h2 class="lbl">/ talks — メンバー対話</h2><span class="lbl">indent × ' + page.dialogue.length + '</span></div>' +
+              '<div class="talks">' + talksHtml + '</div>' +
+            '</section>' +
+            '<section class="reader-sec" aria-label="関連リンク">' +
+              '<div class="sec-rule"><h2 class="lbl">/ links — 関連リンク</h2><span class="lbl">' + page.links.length + ' links</span></div>' +
+              '<ul class="link-list">' + linksHtml + '</ul>' +
+            '</section>' +
+            '<div class="reader-foot"><button type="button" class="back-btn" id="backToLogFoot">← 一覧へ戻る</button></div>' +
+          '</article>';
+
+        var canvases = slot.querySelectorAll('canvas[data-member]');
+        for (var i = 0; i < canvases.length; i++) {
+          CB.drawMemberGlyph(canvases[i], canvases[i].getAttribute('data-member'), COBALT, null);
+        }
+        var dateCanvas = slot.querySelector('canvas[data-date]');
+        if (dateCanvas) CB.drawDateGlyph(dateCanvas, idx, COBALT, null);
+      }
+
+      function showList() {
+        state.currentId = null;
+        document.getElementById('readerSlot').hidden = true;
+        document.getElementById('readerSlot').innerHTML = '';
+        document.getElementById('listWrap').hidden = false;
+        renderList();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      function openPage(id) {
+        if (!CB.pageById(id)) return;
+        state.currentId = id;
+        renderReader();
+        renderList();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      function refresh() {
+        renderCats();
+        if (state.currentId) renderReader();
+        renderList();
+      }
+
+      var swFlicker = document.getElementById('swFlicker');
+      var swSpine = document.getElementById('swSpine');
+
+      function setToggle(btn, on) {
+        btn.setAttribute('aria-checked', on ? 'true' : 'false');
+        btn.querySelector('[data-state]').textContent = on ? 'ON' : 'OFF';
+      }
+
+      swFlicker.addEventListener('click', function () {
+        state.flicker = !state.flicker;
+        setToggle(swFlicker, state.flicker);
+        document.body.classList.toggle('flicker-on', state.flicker);
+        if (state.flicker) {
+          startTimer();
+        } else {
+          stopTimer();
+          state.frame = 0;
+          drawWeather(0);
+        }
+      });
+
+      swSpine.addEventListener('click', function () {
+        state.spine = !state.spine;
+        setToggle(swSpine, state.spine);
+        document.body.classList.toggle('spine-on', state.spine);
+      });
+
+      document.getElementById('search').addEventListener('input', function (e) {
+        state.query = e.target.value;
+        if (state.currentId) {
+          document.getElementById('readerSlot').hidden = true;
+          document.getElementById('readerSlot').innerHTML = '';
+          state.currentId = null;
+          document.getElementById('listWrap').hidden = false;
+        }
+        renderList();
+      });
+
+      document.getElementById('catList').addEventListener('click', function (e) {
+        var catBtn = e.target.closest('[data-cat]');
+        if (catBtn) {
+          var c = catBtn.getAttribute('data-cat');
+          state.filterCat = state.filterCat === c ? null : c;
+          refresh();
+          return;
+        }
+        var memBtn = e.target.closest('[data-mem]');
+        if (memBtn) {
+          var m = memBtn.getAttribute('data-mem');
+          state.filterMem = state.filterMem === m ? null : m;
+          refresh();
+        }
+      });
+
+      document.getElementById('clearFilters').addEventListener('click', function () {
+        state.filterCat = null;
+        state.filterMem = null;
+        state.query = '';
+        document.getElementById('search').value = '';
+        refresh();
+      });
+
+      document.getElementById('logTable').addEventListener('click', function (e) {
+        var row = e.target.closest('.log-row');
+        if (!row) return;
+        openPage(row.getAttribute('data-id'));
+      });
+
+      var readerSlot = document.getElementById('readerSlot');
+      readerSlot.addEventListener('click', function (e) {
+        if (e.target.closest('#backToLog') || e.target.closest('#backToLogFoot')) {
+          showList();
+          return;
+        }
+        var btn = e.target.closest('[data-goto]');
+        if (btn && !e.target.closest('a')) {
+          openPage(btn.getAttribute('data-goto'));
+        }
+      });
+
+      drawMatrix();
+      layoutWeather();
+      renderCats();
+      renderList();
+
+      var resizeTimer = null;
+      window.addEventListener('resize', function () {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(layoutWeather, 120);
+      });
+
+      if (reduceMotion.addEventListener) {
+        reduceMotion.addEventListener('change', function () {
+          if (reduceMotion.matches) {
+            stopTimer();
+            state.frame = 0;
+            drawWeather(0);
+          } else if (state.flicker) {
+            startTimer();
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,113 +1,82 @@
-# Design — Patch-Bank Spec Sheet
+# Design — 3つの世界観プロトタイプ + 比較ポータル
 
-crapbox-core は 1 つの比較プレビューと 3 つの Cosense UserCSS 素材で構成する。
-3 素材は構造が完全に同一で、`themes/ceramic.css` / `themes/aluminum.css` / `themes/oled.css` がそれぞれ自己完結（Google Fonts の `@import` + 本体 CSS）している。`themes/current.css` は既定の CERAMIC を読み込む。
+crapbox-core は、ブログコア化に向けた **3つの独立した世界観プロトタイプ（A / B / C）** と、それを1クリックで切り替える比較ポータル、そして旧 UserCSS 資産（`legacy-usercss.html` と `themes/*.css`）で構成します。
 
-## 設計原則
+旧「1つの同じレイアウトに色だけ変えたテンプレ」は置換済み（redesign）。A・B・C は HTML 構造・地色・書体・1-bit ディザ図像・インタラクションのすべてを別物として作り切っています。
 
-- 1 枚のハードウェア計器スペック表として見せる。色はインク 1 色・筐体面 1 色・面（コード／引用／ピンホバー）1 色のみ。
-- 差し色、カラフルなタグ、グラデーション、ドロップシャドウ、3 列カードグリッド、偽バッジ（`[PIN]` 等）、偽アイコンタイル、マーケティング帯は使わない。
-- トップ一覧も記事下の関連ページもカードにしない。通常行は幅 100% の水平罫線テーブル行。
-- 動きは 2 種類だけ。行・リンクのホバー／フォーカスで 60ms `steps(1, end)` の白黒完全反転（LCD 反転）と、ピン留めモジュールの静かな面色変化。
+## 共通基盤
 
-## 素材トークン（`themes/*.css` の `:root`）
+- **データ**（`prototypes/data.js`）：公開 `crapbox` の実公開ページに基づく14件。公開タイトル・実 URL・公開要旨のみで、個人情報・本名・勤務先・住所は含めない。
+- **メンバーグリフ**：`kbyshwtn`（歩く人）／`nozakimugai`（眼）／`Kai`（丘の上のボール）／`shomabo333`（フィルム枠）／`toreytak`（階段）。各 8×8 の1-bit ビットマップを Canvas に描き、`image-rendering: pixelated` で拡大。
+- **Bayer 4×4 ディザ**：`bayer(x, y) = (matrix[y&3][x&3] + 0.5) / 16`。セルごとの濃淡が閾値を超えたら1ピクセル塗る。A・B の最上部 Canvas は低解像度バッファを拡大して描く。
+- **日付グリフ**（案Bのみ）：雨粒／波紋／湯気／雲の 8×8 コバルト 1-bit を各ページ行の日付横に置く。
+- **アクセシビリティ**：3案とも本文コントラスト 4.5:1 以上、最小文字 12px、`prefers-reduced-motion: reduce` で動きを停止、キーボードフォーカス、`::selection` を地色に合わせる。
+
+## 案A：メンテ中のモエレ沼（`prototypes/a-moere.html`）
+
+- **地色・配色**：地 `#B8BBB2`、面 `#C3C6BD`、墨 `#181A17`、補助 `#3F433C`、唯一のアクセントは安全オレンジ `#C84316`（白文字専用プレートで 4.92:1）。
+- **書体**：Shippori Mincho（本文・見出し）、JetBrains Mono（座標・日付・メンテ標示のみ）。
+- **最上部**：1行ステータス帯（`crapbox — 3,851 pages` / `質量観測` / `現在 1区画メンテナンス中`）＋全幅 Canvas 高さ210px。台形の丘、ガラスのピラミッド、手前の削り出された石塊、点描の空を墨×地色の完全2値で描く。
+- **綻び**：ZONE 01〜04 のうち現在の1区画に斜線ハッチ（Canvas 内 `(x+y)%6 < 2`）＋安全オレンジの破線枠＋`ZONE 0n / 草刈り中・立入制限` プレート。右リストの対応する1〜2件は斜線ハッチ行＋「※草刈り・調整中のため一時閉鎖（クリックで強行突破）」。
+- **構造**：左60%読書面（明朝体・最大36em・引用は面＋1px全枠）｜1px縦罫線｜右40%（メンテ調整パネル、INDEX 全14件、他メンバーの断片ログ）。
+- **いらない機能**：草刈り区画移動ボタン（ZONE と閉鎖行と Canvas ハッチが移動）、質量（削り深度）スライダー（石塊の削り幅と明暗閾値をリアルタイム変更）、右下幅いっぱいの漆黒「引き返す（ランダムなページへ）」ボタン。
+- **対話インデント**：`.talk-list` を左にオフセットし、各 `.talk` は 26px の 1px 枠グリフ箱＋モノラベル＋明朝本文。
+
+## 案B：ケトルと雨の観測盤（`prototypes/b-kettle-rain.html`）
+
+- **地色・配色**：`linear-gradient(180deg, #CFD9E3 0%, #DFE1DF 48%, #EDE5DA 100%)`、インク `#15202B`、補助 `#3D4C5C`、アクセントはコバルト `#1F4FD1`（ディザ図像・ピクセルグリフ・選択強調専用）。
+- **書体**：Atkinson Hyperlegible Next + Zen Kaku Gothic New + JetBrains Mono。
+- **最上部**：全幅 Canvas 高さ200px、コバルト1色の透過 1-bit ディザ。左寄りに湯気の立つケトル（楕円本体＋取っ手リング＋注ぎ口＋蓋）、右から空全体に斜めに降る雨、下端の水面と2組の同心波紋。
+- **構造**：左レール260px（`/ links`：`<details>` の概念カテゴリ4つ＋メンバー絞り込み、`OBSERVATION` 計器パネル：1px 枠・丸角14px、SVG 波形コイル、雨量マトリクス 7×4、`pathLength=100` の 68% 円弧ゲージ、物理ピルトグル2つ）｜右メイン（1px 下線だけの検索欄、`/ date | / links | / text` 3列ログ表、行クリックで記事リーダー展開・戻るで一覧復帰）。
+- **反転**：行ホバー/フォーカスは `60ms steps(1, end)` のインク地＋紙色反転、アクティブ行はコバルト地＋白文字。
+- **いらない機能**
+  - `明滅 / 雨の摩擦`：ON で雨と湯気が250ms（約4fps）のコマ送り、記事内リンクに `steps(1)` の微かな明滅。
+  - `脊髄モード（言語野OFF）`：本文・ログ文字を `filter: blur(1.5px)` でぼかし、`wave`（文字コード由来の棒波形 SVG）とインデント構造だけを見せる。
+- **対話インデント**：`.talks` を左にオフセットし、`20px グリフ＋モノのメンバー名＋本文＋波形` のグリッド。脊髄モードでもインデント構造は残る。
+
+## 案C：無地フープ×おもちゃ装置（`prototypes/c-hoop-toy.html`）
+
+- **地色・配色**：マニラ盤 `--bg: #E8D48C` / 生成り紙 `#F6F3EA` / 太線 `#151515` / ミント `#3BC093` / 硬い影 `4px 4px 0 #151515`。`body[data-board="fors"]` で `--bg: #DFDFE2`、スマイリーバッジ `#6E5699`＋白、チャンネル選択 `#6E5699` に切り替え。
+- **書体**：見出し Space Grotesk + Zen Kaku Gothic New 700、本文 Shippori Mincho、ステータス・ボタン JetBrains Mono。
+- **最上部**：1行ステータスバー（`NOT PLAYING | crapbox-core | 3,851 PAGES | OPACITY: HIGH | 現在時刻`）＋太枠 2.5px のナビタブ（`INDEX` / `READ` / `TOY FX` / `引き返す`、アクティブは黒塗り白文字イタリック）。`引き返す` タブはミント地。
+- **構造**：太枠 2.5px＋硬い影のクラシック窓。タイトルバー `● ○ ○   crapbox — 役を与えない場`。左カラムにチャンネル木（`# すべて` ほか4カテゴリ）＋ミント緑のチャームプレート＋TOY FX スイッチ3連、右カラムに無地の INDEX / READ / TOY FX 装置室の3ビュー。
+- **チャームプレート**：64×30 の 1-bit Canvas に、2倍ドットの脱力した人影が地面の点線を歩いては引き返すループ（180ms ごと）。右上に極太線画スマイルのバッジ。
+- **いらない機能**
+  - `YORE`：`#yore`（`feTurbulence baseFrequency="0.018 0.05"` + `feDisplacementMap scale="9"`）を `.win-outline`・見出し・窓タイトル・バッジへ `filter: url(#yore)`。
+  - `OPACITY`：本文・対話・一覧の一部語句を `.veil` で包み、`opacity-on` 時に 4px 45°チェッカーの黒ディザ帯で伏せる。行・段落・語句のホバー/クリック/フォーカスで `color: inherit; background: none` に戻る。
+  - `HIKIKAESU`：画面を150ms `filter: invert(1)`、ウォーカーを1秒間逆走、ランダムな別ページへ跳躍して READ ビューへ。
+- **対話インデント**：`.talks` を左にオフセットし、22px の 1-bit グリフ＋モノのメンバー名＋明朝本文。
+
+## 比較ポータル（`index.html`）
+
+- 固定44pxバー `#141414`／文字 `#F2F2EE`。左 `crapbox-core`、中央に3切替ボタン（デスクトップは `A: メンテ中のモエレ沼` / `B: ケトルと雨の観測盤` / `C: 無地フープ×おもちゃ装置`、1080px以下は `A` `B` `C` に畳む）、右に `単体で開く ↗` と控えめな `旧UserCSS`。
+- URL ハッシュ `#a` / `#b` / `#c` と同期（`history.replaceState` と `hashchange`）、初期表示は `#a`。不明なハッシュは `#a`。
+- 残りの全画面 `calc(100dvh - 44px)` を `<iframe id="stage">` にして該当プロトタイプを表示。`単体で開く` の href は選択中ファイルへ追随する。
+- モバイル（≤640px）はブランド名と長いラベルを隠し、44pxバーに `A B C`・`単体↗`・`旧UserCSS` だけを残す。
+
+## 旧 UserCSS 資産（保持・削除しない）
 
 | トークン | CERAMIC | ALUMINUM | OLED |
 | --- | --- | --- | --- |
-| `--cb-bg` 筐体面 | `#ECEFE7` | `#E1E0E2` | `#111211` |
-| `--cb-ink` インク | `#161816` | `#0B0B0C` | `#E7EAE2` |
-| `--cb-muted` 補助 | `#555C50` | `#4F4E54` | `#989E93` |
-| `--cb-surface` 面 | `#E2E6DC` | `#D5D4D7` | `#1B1D1B` |
-| `--cb-surface-sub` 面 | `#E2E6DC` | `#D5D4D7` | `#1B1D1B` |
-| `color-scheme` | `light` | `light` | `dark` |
+| `--cb-bg` | `#ECEFE7` | `#E1E0E2` | `#111211` |
+| `--cb-ink` | `#161816` | `#0B0B0C` | `#E7EAE2` |
+| `--cb-muted` | `#555C50` | `#4F4E54` | `#989E93` |
+| `--cb-surface` | `#E2E6DC` | `#D5D4D7` | `#1B1D1B` |
 
-コントラスト実測（Playwright、2026-12-30）: 補助文字／筐体面は CERAMIC 5.96、ALUMINUM 6.26、OLED 6.84。インク／筐体面は 14.95〜15.44。コード・引用の面でも 13.33〜14.10。すべて 4.5:1 以上。
+- `legacy-usercss.html` / `preview.css` / `preview.js` は旧 Patch-Bank Spec Sheet 比較プレビュー。1行スイッチャー、テーマ CSS の差し替え、`@import COPY`、検索絞り込みを保持する。
+- 旧3素材は構造同一で色のみ差し替えの UserCSS。Cosense の `#app-container` / `.navbar` / `.page-list` / `.page` / `.line` / `.page-link` / `.code-block` / `.quote` / `.related-page-list` に適用する。
+- 実 Cosense の CSP は `github.io` からの `@import` を拒否する（2026-12-30 実測）。適用時は `themes/<name>.css` の中身を `settings` の `style.css` へ直貼りする。`themes/current.css` は相対 `@import` の切替用1行。
 
-## 書体
+## 禁止事項（再発防止）
 
-- 読み取り・本文・タイトル・UI: `"Atkinson Hyperlegible Next", "Zen Kaku Gothic New", sans-serif`。欧文・数字は Atkinson、和文は Zen Kaku Gothic New にフォールバックする。
-- 番号・日付・コード・計測ラベルだけ `"JetBrains Mono", monospace` に `font-variant-numeric: tabular-nums`。本文を等幅の「技術コスプレ」にしない。
+1. A / B / C を同じレイアウトの色違いにしない（構造・地色・書体・図像・操作を別物にする）。
+2. 1-bit 図像を単調な SVG パスや絵文字で代用しない（4×4 Bayer ディザを Canvas で描く）。
+3. 3列の同サイズ箱カードグリッド、偽バッジ、マーケティング帯を作らない。
+4. 個人情報・本名・勤務先・住所をデータに入れない（公開タイトル・実 URL・公開要旨のみ）。
+5. リポジトリ内にスクリーンショット PNG を残さない（検証画像は外部 scratch に保存）。
 
-## 構造
+## 検証メモ（2026-12-30）
 
-### 1. フェイスプレート（`.navbar`）
-
-- 筐体面と同色、影なし、罫線なし。左に `crapbox`（`clamp(28px, 3.6vw, 40px)`、weight 400、letter-spacing `-0.02em`）。
-- プロジェクトロゴ・ストリームボタン・折りたたみメニューは隠す。
-- 右に丸カプセル検索（`1px solid var(--cb-ink)`、`border-radius: 999px`、背景透明、高さ 38px）と正円の `+` ボタン（38×38px、ホバーで白黒反転）。
-- 実 Cosense の `.navbar` は `position: fixed` なので、テーマ側で `position: relative` と `.app { padding-top: 0 }` に戻して紙面に流す。
-
-### 2. ピン留めモジュール（`.page-list li.page-list-item.pin`）
-
-- 上部 2 カラム（モバイルは 1 カラム）、`1px solid var(--cb-ink)`、角丸 16px、影なし。背景は筐体面、ホバーで面へ静かに変化（浮かせない）。
-- アイコン画像（`.icon`）・`.hover`・`a > .pin` は非表示。
-- 左上に CSS カウンタ `content: counter(cb-pin, decimal-leading-zero)` の `01` / `02`（11px 等幅、枠なし）。
-- その下にタイトル 20px、乾いた 2 行抜粋（`-webkit-line-clamp: 2`）で余白を大きく取る。
-- 実 Cosense はピンが 4 件あり、2×2 のモジュール欄になる。
-
-### 3. 通常ページ一覧（`.page-list li.page-list-item:not(.pin)`）
-
-- `ul.grid` は 2 カラムグリッドだが、ピンだけが 1 カラムを占有し、通常行は `grid-column: 1 / -1` で全幅を取る。
-- 行は左右の枠線なし、背景透明、`border-bottom: 1px solid var(--cb-ink)`。先頭行の上にも 1px 罫線。
-- `.content` は `grid-template-columns: 48px minmax(200px, 34%) minmax(0, 1fr)`、`gap: 16px`、`align-items: baseline`、`padding: 13px 8px`。
-  - 1 列目: `::before` の `counter(cb-row, decimal-leading-zero)`（12px 等幅）。
-  - 2 列目: タイトル 15px（`text-wrap: balance`）。
-  - 3 列目: 本文 1 行抜粋 13px（`white-space: nowrap` + `text-overflow: ellipsis`）。実 Cosense の `<p class="line">` は `inline` にして `<br>` を消す。
-- モバイル `< 680px`: 番号＋タイトルを 1 行目、抜粋をタイトル下の 2 行目に置く。
-- ホバー／フォーカス: 行全体が `background: var(--cb-ink); color: var(--cb-bg)` に 60ms で反転。番号・タイトル・抜粋・中の `.page-link` も `--cb-bg` へ完全反転。
-
-### 4. 記事ページ（`.page`）
-
-- `.page-column` は最大幅 760px、左寄せ（コンテナ左端と揃える）。`.page` は枠・影なし、`padding: 52px 0 56px`。
-- ページタイトル `.line.line-title` は 30px・weight 500、直下に 1px フル幅罫線のみ。
-- 本文 `.line` は 16px、行間 1.95、最大幅 65ch。`telomere` / `cursor-container` / `compute-line` / `text-input` / `.page-menu` / `.page-alert` は隠す。
-- セクション見出し `.line.section-title:not(.line-title)` は 19px・weight 700。
-- 本文リンク `a.page-link` はインク色 + 1px 下線（`text-underline-offset: 4px`）。ホバー／フォーカスで背景インク・文字 `--cb-bg`・下線なしに 60ms で反転。
-- 引用は `var(--cb-surface-sub)` + `1px solid var(--cb-ink)`、左バーなし。
-- コードブロックは `.line:has(> .code-block)` を基本にし、`var(--cb-surface-sub)` + 左右 1px 枠、先頭行に上枠と上余白、最終行に下枠と下余白。黒背景ターミナルにしない。シンタックスハイライト色は `color: inherit` でインクに統一し、`code-block-start` ラベルだけ補助色。
-- 実 Cosense のコード行は `.line` に `code-line` クラスを持たないため、`:has(> .code-block)` を主セレクタにしている（プレビューは `.code-line` も併記）。
-
-### 5. 関連ページ（`.related-page-list`）
-
-- 記事下の最大幅 760px。ツールバーは並び替えタブだけを 11px 等幅のプレーン文字で置き、検索欄・ドロップダウン・2 ホップ以降（`.links-2-hop`）は隠す。
-- 実 Cosense の `.links-container > .links-1-hop > ul.grid` と、プレビュー直下の `ul.grid` の両方に対応。
-- 行は通常一覧と同じ水平罫線スペック行。1 列目は番号ではなく極小の `→`。ホバー／フォーカスで同じ LCD 反転。
-- `.relation-label` は実 Cosense の「Links」見出しを等幅 11px のプレーン文字として残す（アイコン・矢印は隠す）。`.icon` / `.link-direction-badge` / `.hover` は非表示。
-
-### 6. アクセシビリティ・ブラウザ面
-
-- 文字選択はインク地に `--cb-bg`、キャレット・アクセント色はインク。
-- スクロールバーは `--cb-bg` トラック + `--cb-ink` サム。
-- フォーカスは 2px インクのアウトライン（反転リンクは反転自体がフォーカス表示）。
-- `prefers-reduced-motion: reduce` で全トランジションを停止。
-- 検索入力は `.form-group:focus-within` でアウトラインを出す。
-
-## 比較プレビュー（`index.html` / `preview.css` / `preview.js`）
-
-- スイッチャー `#theme-switcher` は COSENSE DOM の外。高さ 42px、背景 `#101110`、文字 `#E7EAE2`、等幅 11px 大文字。選択中ボタンは白黒反転。ボタンは角丸なし・影なし。
-- 1 行に `CRAPBOX-CORE` / `CERAMIC ALUMINUM OLED` / `INDEX PAGE` / `@import COPY` / 現在の CSS パス。
-- テーマは `<link id="theme-css">` の `href` を差し替えるだけで、本番と同じ CSS ファイルを読み込む。
-- プレビュー用の橋渡し（`.app` の上余白リセット、`[hidden]` 制御、空検索結果の表示）だけを `preview.css` に置く。
-
-## 配布と CSP（2026-12-30 実測）
-
-- `https://scrapbox.io/crapbox/` の CSP は `style-src 'self' fonts.googleapis.com cdnjs.cloudflare.com 'unsafe-inline' helpfeel-tweaks.helpfeel.com local.adguard.org`。`github.io` は含まれない。
-- そのため GitHub Pages の CSS を `@import url("https://kobayashihawtin.github.io/...")` する 1 行は実 Cosense で `Refused to load the stylesheet ... Content Security Policy` になる。
-- 実 Cosense へ入れるときは、`themes/<name>.css` の中身をそのまま同一オリジンの `settings` の `style.css` コードブロックへ貼る。同梱の Google Fonts `@import`（`fonts.googleapis.com`）と `fonts.gstatic.com` は CSP で許可されている。
-- 実 DOM の検証は Playwright で `themes/ceramic.css` の内容を `<style>` として注入して行った（`style-src 'unsafe-inline'` の範囲）。ログイン状態の設定変更は行っていない。
-- 記事本文の `.telomere` は隠すが、インデント表示（`.indent-mark` / `.indent` の margin）は残す。コード行内の `.indent-mark` だけ隠す。リスト説明内の `img.inline-icon` はスペック行を崩すため非表示にする。
-
-## 禁止事項（前回却下の再発防止）
-
-1. 3 列の同サイズ箱カードグリッドを作らない（トップも関連ページも）。
-2. `[PIN]` / `[PAGE]` / `[LOG]` などの偽バッジ、偽アイコンタイル、偽マーケティング帯を作らない。
-3. 影・グラデーション・複数アクセント色・浮き上がるホバーを作らない。
-
-## Cosense DOM notes（2026-12-30 実測）
-
-- トップ: `#app-container .app > .navbar + .container > .quick-launch + .page-list > ul.grid > li.page-list-item.grid-style-item`。ピンは `li.page-list-item.pin`（実サイトは 4 件、うち 2 件は `.pin.image` で `.icon > img` を持つ）。
-- ページ: `.container > .page-column > .col-page > .page-wrapper > main.page + section.related-page-list`。`.page-menu` は `.col-page` の兄弟。
-- 記事行: `main.page > .editor > ... > .lines > .line`。タイトルは `.line.line-title.section-title`、本文は `.line > .telomere + .text`。
-- コード行: `div.line > .telomere + span.text.code-block(.start) > .indent-mark + .indent > code.code-body(.highlight) | code.code-start > .code-block-start`。`.line` 自体に `code-line` クラスは付かない。
-- 関連ページ: `.related-page-list > .toolbar + .links-container > .links-1-hop > ul.grid`。先頭に `li.relation-label.links`、行は `li.page-list-item.grid-style-item`（`.icon` と `a > .link-direction-badge` を含む場合がある）。
-- ナビゲーションバーは実サイトでは `position: fixed; height: 41px` と `.app { padding-top: 56px }`。テーマ側で `relative` + `padding-top: 0` に戻す。
+- `impeccable detect --json index.html prototypes/a-moere.html prototypes/b-kettle-rain.html prototypes/c-hoop-toy.html`：エラー0・低コントラスト0・見出し飛び0。助言3件は設計意図（Aの閉鎖行斜線ハッチ＝`repeating-linear-gradient` の意図的使用、Cの硬いオフセット影＝ブリーフ指定のネオブルータリズム）。
+- Playwright（Chromium）実測：4画面 × PC 1440×900 / モバイル 390×844 の計8条件で、コンソールエラー0・ページエラー0、`scrollWidth <= innerWidth`、Canvas の非単色描画、最小文字12px以上を確認。A/B/C の全トグル・ボタン・遷移の DOM 状態変化も 113 項目すべて通過。
+- コントラスト実測（計算値）：A 墨/地 9.00、補助/地 5.19、白/オレンジ 4.92。B 墨/空 11.53、補助/砂紙 7.05、コバルト/下端 5.43、白/コバルト 6.78。C 墨/マニラ 12.37、墨/生成り 16.46、墨/ミント 7.95、白/紫 6.08、紫/生成り 5.48。ポータル 白/`#141414` 16.41。
