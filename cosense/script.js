@@ -5,26 +5,13 @@
   window.__crapboxCoreToyLoaded = true;
 
   const STORE = {
-    theme: 'crapbox-core:theme',
-    yore: 'crapbox-core:yore',
-    kasure: 'crapbox-core:kasure',
-    foldback: 'crapbox-core:foldback',
-    ott: 'crapbox-core:ott',
-    bouncy: 'crapbox-core:bouncy',
-    echo: 'crapbox-core:echo',
-    gate: 'crapbox-core:gate',
-    ef: 'crapbox-core:ef',
+    theme: 'crapbox-core:theme', yore: 'crapbox-core:yore', kasure: 'crapbox-core:kasure', foldback: 'crapbox-core:foldback',
+    ott: 'crapbox-core:ott', bouncy: 'crapbox-core:bouncy', echo: 'crapbox-core:echo', gate: 'crapbox-core:gate', ef: 'crapbox-core:ef',
   };
   const FX_ATTR = {
-    yore: 'data-crapbox-yore',
-    kasure: 'data-crapbox-kasure',
-    foldback: 'data-crapbox-foldback',
-    ott: 'data-crapbox-ott',
-    bouncy: 'data-crapbox-bouncy',
-    echo: 'data-crapbox-echo',
-    gate: 'data-crapbox-gate',
+    yore: 'data-crapbox-yore', kasure: 'data-crapbox-kasure', foldback: 'data-crapbox-foldback', ott: 'data-crapbox-ott',
+    bouncy: 'data-crapbox-bouncy', echo: 'data-crapbox-echo', gate: 'data-crapbox-gate',
   };
-  const KASURE_ATTR = 'data-crapbox-kasure';
   const FOLD_ATTR = 'data-crapbox-fold';
   const GATED_ATTR = 'data-crapbox-gated';
   const DEPTH_ATTR = 'data-cb-depth';
@@ -35,79 +22,53 @@
   const BOUNCY_CACHE_MAX = 60;
   const EF_TICK_MS = 64;
   const FOLD_BASE = 1.1;
-  const CV_KEYS = ['bouncy', 'kasure', 'yore', 'foldback', 'ott', 'gate'];
   const ALL_MAP_KEYS = ['kasure', 'yore', 'foldback', 'ott', 'bouncy', 'gate', 'selfFall'];
   const CV_DEST_ORDER = ['bouncy', 'gate', 'kasure', 'yore', 'foldback', 'ott'];
-  const CV_NAME = {
-    bouncy: 'BOUNCE',
-    kasure: 'KASURE',
-    yore: 'EROSION',
-    foldback: 'FOLDBACK',
-    ott: 'OTT',
-    gate: 'GATE',
-  };
+  const CV_NAME = { bouncy: 'BOUNCE', kasure: 'KASURE', yore: 'EROSION', foldback: 'FOLDBACK', ott: 'OTT', gate: 'GATE' };
+  const SOURCES = [
+    ['carrier', 'CARRIER', 'CARRIER：視界テキストの密度'],
+    ['typing', 'TRIG', 'TRIG：打鍵・スクロール'],
+    ['postfx', 'POST', 'POST：FX 後の出力'],
+  ];
+  const SOURCE_LABEL = { carrier: 'CARRIER', typing: 'TRIG', postfx: 'POST' };
+  const PEDALS = [
+    ['MIDI FX (3)', [
+      ['bouncy', 'BOUNCE', '1-HOP', true], ['echo', 'ECHO', 'DELAY', false], ['gate', 'GATE', 'THRESH', true],
+    ]],
+    ['AUDIO FX (4)', [
+      ['kasure', 'KASURE', 'CRUNCH', true], ['yore', 'EROSION', 'WOBBLE', true],
+      ['foldback', 'FOLDBACK', 'INVERT', true], ['ott', 'OTT', 'COMP', true],
+    ]],
+  ];
+  const FX_ORDER = PEDALS.flatMap(([, defs]) => defs.map(([key]) => key));
+  const CV_KEYS = ['bouncy', 'kasure', 'yore', 'foldback', 'ott', 'gate'];
+  const PRESETS = [
+    { id: 'crunch', label: '01 CRUNCH', fx: ['kasure', 'ott'], maps: ['kasure', 'ott'], source: 'typing', mode: 'ff' },
+    { id: 'fold', label: '02 FOLD', fx: ['foldback', 'kasure'], maps: ['foldback', 'kasure'], source: 'carrier', mode: 'ff' },
+    { id: '1hop', label: '03 1-HOP', fx: ['bouncy', 'echo', 'gate'], maps: [], source: 'carrier', mode: 'ff' },
+    { id: 'self', label: '04 SELF', fx: ['yore', 'kasure'], maps: ['yore', 'kasure', 'selfFall'], source: 'postfx', mode: 'fb', fb: 0.72 },
+  ];
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
+  const emptyMaps = () => ({ kasure: false, yore: false, foldback: false, ott: false, bouncy: false, gate: false, selfFall: false });
 
   const state = {
-    theme: 'manila',
-    yore: false,
-    kasure: false,
-    foldback: false,
-    ott: false,
-    bouncy: false,
-    echo: false,
-    gate: false,
-    bypass: false,
-    open: false,
-    jumping: false,
-    ef: {
-      source: 'carrier',
-      rise: 0.55,
-      fall: 0.5,
-      mode: 'ff',
-      fb: 0.35,
-      maps: { kasure: false, yore: false, foldback: false, ott: false, bouncy: false, gate: false, selfFall: false },
-    },
+    theme: 'manila', yore: false, kasure: false, foldback: false, ott: false, bouncy: false, echo: false, gate: false,
+    bypass: false, open: false, jumping: false,
+    ef: { source: 'carrier', rise: 0.55, fall: 0.5, mode: 'ff', fb: 0.35, maps: emptyMaps() },
   };
-
   const ef = {
-    value: 0,
-    src: 0,
-    carrier: 0,
-    typing: 0,
-    postfx: 0,
-    hist: new Array(44).fill(0),
-    trans: new Array(44).fill(0),
-    raf: 0,
-    running: false,
-    last: 0,
-    lastValue: 0,
-    lastBarPct: -1,
-    lastKasureAmt: null,
-    lastYoreScale: null,
-    lastFoldThreshold: -1,
-    lastGateThreshold: -1,
-    effectiveRiseMs: 0,
-    effectiveFallMs: 0,
-    keySpike: 0,
-    echoActivity: 0,
-    dirty: true,
+    value: 0, src: 0, carrier: 0, typing: 0, postfx: 0,
+    hist: new Array(44).fill(0), trans: new Array(44).fill(0),
+    raf: 0, running: false, last: 0, lastBarPct: -1, lastKasureAmt: null, lastYoreScale: null,
+    lastFoldThreshold: -1, lastGateThreshold: -1, lastOttAmt: null,
+    effectiveRiseMs: 0, effectiveFallMs: 0, keySpike: 0, echoActivity: 0, dirty: true,
   };
-
-  const metrics = {
-    kasureTotal: 0,
-    kasureMarked: 0,
-    kasureRate: 0,
-    foldTotal: 0,
-    foldMarked: 0,
-    foldRate: 0,
-    gateTotal: 0,
-    gateMarked: 0,
-  };
-
+  const metrics = { kasureTotal: 0, kasureMarked: 0, kasureRate: 0, foldTotal: 0, foldMarked: 0, foldRate: 0, gateTotal: 0, gateMarked: 0 };
   const typing = { lastKeys: [], transient: 0 };
   const lineMeta = new WeakMap();
+  let metaVersion = 0;
+  let layoutVersion = 0;
   let yoreDisp = null;
   let observer = null;
   let applyTimer = 0;
@@ -123,62 +84,46 @@
   let palette = { paper: '#F6F3EA', ink: '#151515', mint: '#3BC093' };
 
   /* ---------- 汎用 ---------- */
-  function clamp01(v) {
-    return v < 0 ? 0 : v > 1 ? 1 : v;
-  }
+  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
-  function clamp(v, lo, hi) {
-    return v < lo ? lo : v > hi ? hi : v;
-  }
-
-  function loadPref(key) {
-    try {
-      return window.localStorage.getItem(key);
-    } catch (_err) {
-      return null;
+  function el(tag, props, ...kids) {
+    const node = document.createElement(tag);
+    if (props) for (const k in props) {
+      const v = props[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') node.className = v;
+      else if (k === 'text') node.textContent = v;
+      else if (k === 'html') node.innerHTML = v;
+      else if (k === 'on') { for (const ev in v) node.addEventListener(ev, v[ev]); }
+      else if (k === 'type' || k === 'id' || k === 'title' || k === 'href' || k === 'value' || k === 'disabled' || k === 'hidden' || k === 'width' || k === 'height') node[k] = v;
+      else node.setAttribute(k, v === true ? '' : String(v));
     }
-  }
-
-  function savePref(key, value) {
-    try {
-      window.localStorage.setItem(key, value);
-    } catch (_err) {
-      /* プライベートモード等では保存しない */
+    for (const kid of kids.flat(Infinity)) {
+      if (kid == null || kid === false) continue;
+      node.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid);
     }
+    return node;
   }
+  const btn = (props, ...kids) => el('button', { type: 'button', ...props }, ...kids);
 
-  function loadSession(key) {
-    try {
-      return window.sessionStorage.getItem(key);
-    } catch (_err) {
-      return null;
-    }
+  function setAttr(node, name, value) {
+    if (!node) return;
+    if (value == null || value === false) { if (node.hasAttribute(name)) node.removeAttribute(name); return; }
+    const v = value === true ? '' : String(value);
+    if (node.getAttribute(name) !== v) node.setAttribute(name, v);
   }
+  const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
+  const setWidth = (node, pct) => { if (node && node.style.width !== pct + '%') node.style.width = pct + '%'; };
 
-  function saveSession(key, value) {
-    try {
-      window.sessionStorage.setItem(key, value);
-    } catch (_err) {
-      /* noop */
-    }
-  }
-
-  function loadJsonSession(key) {
-    try {
-      const raw = window.sessionStorage.getItem(key);
-      return raw ? JSON.parse(raw) : null;
-    } catch (_err) {
-      return null;
-    }
-  }
-
-  function saveJsonSession(key, value) {
-    try {
-      window.sessionStorage.setItem(key, JSON.stringify(value));
-    } catch (_err) {
-      /* noop */
-    }
-  }
+  const readStore = (name, key) => { try { return window[name].getItem(key); } catch (_err) { return null; } };
+  const writeStore = (name, key, value) => { try { window[name].setItem(key, value); } catch (_err) { /* プライベートモード等では保存しない */ } };
+  const loadPref = (key) => readStore('localStorage', key);
+  const savePref = (key, value) => writeStore('localStorage', key, value);
+  const loadSession = (key) => readStore('sessionStorage', key);
+  const saveSession = (key, value) => writeStore('sessionStorage', key, value);
+  const loadJsonSession = (key) => { try { const raw = readStore('sessionStorage', key); return raw ? JSON.parse(raw) : null; } catch (_err) { return null; } };
+  const saveJsonSession = (key, value) => saveSession(key, JSON.stringify(value));
 
   function hashStr(text) {
     let h = 2166136261 >>> 0;
@@ -194,116 +139,59 @@
     return h >>> 0;
   }
 
-  function cleanText(el) {
-    return (el.textContent || '').replace(/\s+/g, ' ').trim();
-  }
-
-  function makeEl(tag, className, text) {
-    const el = document.createElement(tag);
-    if (className) el.className = className;
-    if (text !== undefined) el.textContent = text;
-    return el;
-  }
+  const cleanText = (node) => (node.textContent || '').replace(/\s+/g, ' ').trim();
 
   function detectProject() {
     try {
-      if (window.scrapbox && window.scrapbox.Project && typeof window.scrapbox.Project.name === 'string') {
-        return window.scrapbox.Project.name;
-      }
-    } catch (_err) {
-      /* noop */
-    }
+      if (window.scrapbox && window.scrapbox.Project && typeof window.scrapbox.Project.name === 'string') return window.scrapbox.Project.name;
+    } catch (_err) { /* noop */ }
     const first = window.location.pathname.split('/').filter(Boolean)[0];
     return first ? decodeURIComponent(first) : 'crapbox';
   }
 
   function detectTitle() {
     try {
-      if (window.scrapbox && window.scrapbox.Page && typeof window.scrapbox.Page.title === 'string') {
-        return window.scrapbox.Page.title;
-      }
-    } catch (_err) {
-      /* noop */
-    }
+      if (window.scrapbox && window.scrapbox.Page && typeof window.scrapbox.Page.title === 'string') return window.scrapbox.Page.title;
+    } catch (_err) { /* noop */ }
     const seg = window.location.pathname.split('/').filter(Boolean)[1];
     if (!seg) return '';
-    try {
-      return decodeURIComponent(seg).replace(/_/g, ' ');
-    } catch (_err) {
-      return seg;
-    }
+    try { return decodeURIComponent(seg).replace(/_/g, ' '); } catch (_err) { return seg; }
   }
 
-  function encodeTitle(title) {
-    return Array.from(title).map((ch) => (ch === ' ' ? '_' : encodeURIComponent(ch))).join('');
+  const encodeTitle = (title) => Array.from(title).map((ch) => (ch === ' ' ? '_' : encodeURIComponent(ch))).join('');
+
+  function parseArticlePath(pathname) {
+    try {
+      const segs = pathname.split('/').filter(Boolean);
+      if (segs.length < 2 || segs[1] === 'search') return null;
+      const project = decodeURIComponent(segs[0]);
+      const title = decodeURIComponent(segs.slice(1).join('/')).replace(/_/g, ' ').trim();
+      return project && title ? { project, title } : null;
+    } catch (_err) { return null; }
   }
 
   /* ---------- カーソル墨黒固定（CSS キャッシュ・ダークテーマ後読み対策） ---------- */
-  const CURSOR_FIX_CSS = [
-    'html:root, html[data-project-theme] { --cursor-color: #151515 !important; }',
-    'html:root .cursor svg rect, html[data-project-theme] .cursor svg rect, html .cursor svg rect, html .editor .cursor svg rect { fill: #151515 !important; }',
-    'html:root .editor .text-input, html[data-project-theme] .editor .text-input, html .editor .text-input, html .editor .text-input.convert-mode { color: var(--cb-ink, #151515) !important; caret-color: var(--cb-ink, #151515) !important; }',
-    'html:root .editor .text-input.convert-mode, html[data-project-theme] .editor .text-input.convert-mode, html .editor .text-input.convert-mode { background-color: var(--cb-paper, #F6F3EA) !important; }',
-    'html:root .editor .selections .selection, html[data-project-theme] .editor .selections .selection, html .editor .selections .selection { background-color: var(--cb-mint, #3BC093) !important; opacity: 0.45; }',
-    'html:root .navbar .search-form .form-group input, html .navbar .search-form .form-group input { caret-color: var(--cb-ink, #151515) !important; }',
-  ].join('\n');
+  const CURSOR_FIX_CSS = `html:root { --cursor-color: #151515 !important; }
+html:root .cursor svg rect { fill: #151515 !important; }
+html:root .editor .text-input, html:root .editor .text-input.convert-mode { color: var(--cb-ink, #151515) !important; caret-color: var(--cb-ink, #151515) !important; }
+html:root .editor .text-input.convert-mode { background-color: var(--cb-paper, #F6F3EA) !important; }
+html:root .editor .selections .selection { background-color: var(--cb-mint, #3BC093) !important; opacity: 0.45; }
+html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #151515) !important; }`;
 
   function injectCursorFix() {
     const head = document.head || root;
     if (!head) return;
-    let el = document.getElementById('crapbox-core-cursor-fix');
-    if (!el) {
-      el = document.createElement('style');
-      el.id = 'crapbox-core-cursor-fix';
-      el.textContent = CURSOR_FIX_CSS;
-    }
-    if (head.lastElementChild !== el) head.appendChild(el);
+    let style = document.getElementById('crapbox-core-cursor-fix');
+    if (!style) style = el('style', { id: 'crapbox-core-cursor-fix', text: CURSOR_FIX_CSS });
+    if (head.lastElementChild !== style) head.appendChild(style);
   }
 
-  /* ---------- YORE 用 SVG フィルター ---------- */
+  /* ---------- EROSION 用 SVG フィルター（互換 ID は crapbox-yore-filter） ---------- */
+  const FILTER_SVG = '<svg id="crapbox-yore-svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none"><defs><filter id="crapbox-yore-filter" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.018 0.05" numOctaves="2" seed="7" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>';
+
   function injectFilter() {
     if (!document.getElementById('crapbox-yore-filter')) {
-      const ns = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(ns, 'svg');
-      svg.setAttribute('id', 'crapbox-yore-svg');
-      svg.setAttribute('width', '0');
-      svg.setAttribute('height', '0');
-      svg.setAttribute('aria-hidden', 'true');
-      svg.setAttribute('focusable', 'false');
-      svg.style.position = 'absolute';
-      svg.style.width = '0';
-      svg.style.height = '0';
-      svg.style.overflow = 'hidden';
-      svg.style.pointerEvents = 'none';
-
-      const defs = document.createElementNS(ns, 'defs');
-      const filter = document.createElementNS(ns, 'filter');
-      filter.setAttribute('id', 'crapbox-yore-filter');
-      filter.setAttribute('x', '-8%');
-      filter.setAttribute('y', '-8%');
-      filter.setAttribute('width', '116%');
-      filter.setAttribute('height', '116%');
-      filter.setAttribute('color-interpolation-filters', 'sRGB');
-
-      const turbulence = document.createElementNS(ns, 'feTurbulence');
-      turbulence.setAttribute('type', 'fractalNoise');
-      turbulence.setAttribute('baseFrequency', '0.018 0.05');
-      turbulence.setAttribute('numOctaves', '2');
-      turbulence.setAttribute('seed', '7');
-      turbulence.setAttribute('result', 'noise');
-
-      const displacement = document.createElementNS(ns, 'feDisplacementMap');
-      displacement.setAttribute('in', 'SourceGraphic');
-      displacement.setAttribute('in2', 'noise');
-      displacement.setAttribute('scale', '9');
-      displacement.setAttribute('xChannelSelector', 'R');
-      displacement.setAttribute('yChannelSelector', 'G');
-
-      filter.appendChild(turbulence);
-      filter.appendChild(displacement);
-      defs.appendChild(filter);
-      svg.appendChild(defs);
-      document.body.appendChild(svg);
+      document.body.appendChild(el('div', { html: FILTER_SVG }).firstElementChild);
     }
     yoreDisp = document.querySelector('#crapbox-yore-filter feDisplacementMap');
     if (yoreDisp) {
@@ -328,27 +216,26 @@
   }
 
   function clearKasureAmt() {
-    if (ef.lastKasureAmt === null && !root.style.getPropertyValue('--cb-kasure-amt')) return;
+    if (ef.lastKasureAmt === null) return;
     ef.lastKasureAmt = null;
     root.style.removeProperty('--cb-kasure-amt');
   }
 
   function setOttAmt(v) {
-    root.style.setProperty('--cb-ott-amt', clamp01(v).toFixed(2));
+    const s = clamp01(v).toFixed(2);
+    if (ef.lastOttAmt === s) return;
+    ef.lastOttAmt = s;
+    root.style.setProperty('--cb-ott-amt', s);
   }
 
   function clearOttAmt() {
-    if (root.style.getPropertyValue('--cb-ott-amt')) root.style.removeProperty('--cb-ott-amt');
+    if (ef.lastOttAmt === null) return;
+    ef.lastOttAmt = null;
+    root.style.removeProperty('--cb-ott-amt');
   }
 
-  function anyMapOn() {
-    const m = state.ef.maps;
-    return !!(m.kasure || m.yore || m.foldback || m.ott || m.bouncy || m.gate || m.selfFall);
-  }
-
-  function clearAttr(attr) {
-    document.querySelectorAll('[' + attr + ']').forEach((el) => el.removeAttribute(attr));
-  }
+  const anyMapOn = () => ALL_MAP_KEYS.some((k) => state.ef.maps[k]);
+  const clearAttr = (attr) => document.querySelectorAll('[' + attr + ']').forEach((node) => node.removeAttribute(attr));
 
   /* ---------- 独立コンセプトプレート：1-bit 歩く人（FX RACK と分離して常時表示） ---------- */
   const FIGURE = ['.###.', '.###.', '..#..', '.###.', '#####', '.###.', '..#..'];
@@ -356,16 +243,13 @@
   const LEGS_B = ['..#..', '..#.#', '.#.#.'];
   const LEGS_STAND = ['..#..', '..#..', '.#.#.'];
   const WALKER_TICK_MS = 100;
-
   const plateWalk = { pos: 14, dir: 1, step: 0, rev: 0, dashUntil: 0, hopUntil: 0, flipUntil: 0, prints: [] };
   let walkerEl = null;
-  let walkerStage = null;
   let walkerCanvas = null;
   let walkerCtx = null;
   let walkerDirEl = null;
   let walkerRevEl = null;
   let walkerTimer = 0;
-  let walkerIo = null;
   let walkerInView = true;
 
   function walkerDims() {
@@ -378,34 +262,30 @@
   function walkerBounds() {
     const d = walkerDims();
     const min = d.compact ? 6 : 10;
-    const max = Math.max(min + 16, d.w - 16 - 5 * d.s);
-    return { min, max };
+    return { min, max: Math.max(min + 16, d.w - 16 - 5 * d.s) };
   }
 
   function drawWalkerPlate() {
     if (!walkerCtx || !walkerCanvas) return;
-    const d = walkerDims();
-    const W = d.w;
-    const H = d.h;
-    const s = d.s;
+    const { w: W, h: H, compact, s } = walkerDims();
     const ink = palette.ink || '#151515';
     const paper = palette.paper || '#F6F3EA';
     const ctx = walkerCtx;
     const now = performance.now();
-    const groundY = d.compact ? H - 8 : H - 12;
+    const groundY = compact ? H - 8 : H - 12;
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = ink;
-
     for (let x = 4; x <= W - 4; x += 3) ctx.fillRect(x, groundY, 1, 1);
     for (let x = 8; x <= W - 8; x += 12) ctx.fillRect(x, groundY + 1, 2, 1);
     ctx.fillRect(2, groundY - 1, 2, 2);
     ctx.fillRect(W - 4, groundY - 1, 2, 2);
 
-    const hopT = plateWalk.hopUntil > now ? 1 - (plateWalk.hopUntil - now) / 300 : 0;
-    const printHop = plateWalk.hopUntil > now ? Math.round(Math.abs(Math.sin(hopT * Math.PI * 2)) * (d.compact ? 3 : 5)) : 0;
+    const hopping = plateWalk.hopUntil > now;
+    const hopT = hopping ? 1 - (plateWalk.hopUntil - now) / 300 : 0;
+    const printHop = hopping ? Math.round(Math.abs(Math.sin(hopT * Math.PI * 2)) * (compact ? 3 : 5)) : 0;
     for (let i = 0; i < plateWalk.prints.length; i++) {
       const px = Math.round(plateWalk.prints[i]);
-      ctx.fillRect(px, groundY - 8 - printHop, 2, d.compact ? 1 : 2);
+      ctx.fillRect(px, groundY - 8 - printHop, 2, compact ? 1 : 2);
       ctx.fillRect(px + 2, groundY - 10 - printHop, 1, 1);
     }
 
@@ -414,36 +294,33 @@
     let legs = standing ? LEGS_STAND : plateWalk.step % 2 === 1 ? LEGS_B : LEGS_A;
     if (dashing && !standing) legs = plateWalk.step % 2 === 0 ? LEGS_B : LEGS_A;
     const rows = FIGURE.concat(legs);
-    const fw = 5;
     let yOff = 0;
     if (now < plateWalk.flipUntil) {
-      const ft = 1 - (plateWalk.flipUntil - now) / 260;
-      yOff = -Math.round(Math.sin(ft * Math.PI) * (d.compact ? 4 : 6));
+      yOff = -Math.round(Math.sin((1 - (plateWalk.flipUntil - now) / 260) * Math.PI) * (compact ? 4 : 6));
     }
     const px = Math.round(plateWalk.pos);
     const baseY = groundY - rows.length * s + yOff;
     for (let y = 0; y < rows.length; y++) {
       const row = rows[y];
-      for (let x = 0; x < fw; x++) {
+      for (let x = 0; x < 5; x++) {
         if (row.charAt(x) !== '#') continue;
-        const dx = plateWalk.dir >= 0 ? x : fw - 1 - x;
-        ctx.fillRect(px + dx * s, baseY + y * s, s, s);
+        ctx.fillRect(px + (plateWalk.dir >= 0 ? x : 4 - x) * s, baseY + y * s, s, s);
       }
     }
 
-    const r = d.compact ? 8 : 11;
+    const r = compact ? 8 : 11;
     const cx = W - r - 6;
-    const cy = d.compact ? r + 3 : r + 7;
+    const cy = compact ? r + 3 : r + 7;
     ctx.fillStyle = ink;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = paper;
-    const eye = d.compact ? 2 : 3;
+    const eye = compact ? 2 : 3;
     ctx.fillRect(Math.round(cx - r * 0.5 - eye / 2), Math.round(cy - r * 0.3), eye, eye);
     ctx.fillRect(Math.round(cx + r * 0.5 - eye / 2), Math.round(cy - r * 0.3), eye, eye);
     ctx.strokeStyle = paper;
-    ctx.lineWidth = d.compact ? 1.6 : 2.2;
+    ctx.lineWidth = compact ? 1.6 : 2.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.arc(cx, cy + r * 0.08, r * 0.5, Math.PI * 0.18, Math.PI * 0.82);
@@ -451,14 +328,14 @@
   }
 
   function updateWalkerDirUi() {
-    const dirTxt = plateWalk.dir >= 0 ? '──▶' : '◀──';
+    const right = plateWalk.dir >= 0;
+    const dirTxt = right ? '──▶' : '◀──';
     if (walkerDirEl && walkerDirEl.textContent !== dirTxt) {
       walkerDirEl.textContent = dirTxt;
-      walkerDirEl.setAttribute('aria-label', plateWalk.dir >= 0 ? '現在の進行向き：右' : '現在の進行向き：左');
+      walkerDirEl.setAttribute('aria-label', right ? '現在の進行向き：右' : '現在の進行向き：左');
     }
-    const revTxt = 'REV ' + String(plateWalk.rev).padStart(2, '0');
-    if (walkerRevEl && walkerRevEl.textContent !== revTxt) walkerRevEl.textContent = revTxt;
-    if (walkerEl) walkerEl.setAttribute('data-dir', plateWalk.dir >= 0 ? 'right' : 'left');
+    setText(walkerRevEl, 'REV ' + String(plateWalk.rev).padStart(2, '0'));
+    setAttr(walkerEl, 'data-dir', right ? 'right' : 'left');
   }
 
   function resizeWalkerCanvas() {
@@ -470,10 +347,7 @@
       if (rect.width > 40 && rect.height > 30) {
         w = Math.round(rect.width);
         h = Math.round(rect.height);
-      } else {
-        w = 200;
-        h = 68;
-      }
+      } else { w = 200; h = 68; }
     }
     if (walkerCanvas.width !== w || walkerCanvas.height !== h) {
       walkerCanvas.width = w;
@@ -484,55 +358,37 @@
     drawWalkerPlate();
   }
 
-  function walkerCanAnimate() {
-    return !!walkerEl && walkerEl.isConnected && !document.hidden && !reduceMotion.matches && walkerInView;
-  }
+  const walkerCanAnimate = () => !!walkerEl && walkerEl.isConnected && !document.hidden && !reduceMotion.matches && walkerInView;
 
   function updateWalkerLoop() {
     if (walkerCanAnimate()) {
       if (!walkerTimer) walkerTimer = window.setInterval(walkerTick, WALKER_TICK_MS);
     } else {
-      if (walkerTimer) {
-        window.clearInterval(walkerTimer);
-        walkerTimer = 0;
-      }
+      if (walkerTimer) { window.clearInterval(walkerTimer); walkerTimer = 0; }
       drawWalkerPlate();
     }
   }
 
   function walkerTick() {
-    if (!walkerCanAnimate()) {
-      updateWalkerLoop();
-      return;
-    }
-    resizeWalkerCanvas();
+    if (!walkerCanAnimate()) { updateWalkerLoop(); return; }
     const now = performance.now();
     const d = walkerDims();
     const b = walkerBounds();
     const dashing = now < plateWalk.dashUntil;
-    const efLive = state.open || shouldRun();
-    const boost = efLive ? clamp01(ef.value) * 1.1 : 0;
-    const speed = dashing ? 7 : 2 + boost;
-    plateWalk.pos += plateWalk.dir * speed;
+    const boost = state.open || shouldRun() ? clamp01(ef.value) * 1.1 : 0;
+    plateWalk.pos += plateWalk.dir * (dashing ? 7 : 2 + boost);
     plateWalk.step += 1;
     let reversed = false;
     if (plateWalk.pos <= b.min) {
       plateWalk.pos = b.min;
-      if (plateWalk.dir < 0 && !dashing) {
-        plateWalk.dir = 1;
-        reversed = true;
-      }
+      if (plateWalk.dir < 0 && !dashing) { plateWalk.dir = 1; reversed = true; }
     }
     if (plateWalk.pos >= b.max) {
       plateWalk.pos = b.max;
-      if (plateWalk.dir > 0 && !dashing) {
-        plateWalk.dir = -1;
-        reversed = true;
-      }
+      if (plateWalk.dir > 0 && !dashing) { plateWalk.dir = -1; reversed = true; }
     }
     if (plateWalk.step % 2 === 0) {
-      const foot = plateWalk.step % 4 === 0 ? -2 : 2;
-      const cx = Math.round(plateWalk.pos + 2.5 * d.s + foot);
+      const cx = Math.round(plateWalk.pos + 2.5 * d.s + (plateWalk.step % 4 === 0 ? -2 : 2));
       plateWalk.prints.push(clamp(cx, 4, Math.max(4, d.w - 6)));
       if (plateWalk.prints.length > 12) plateWalk.prints.shift();
     }
@@ -540,73 +396,56 @@
     drawWalkerPlate();
   }
 
-  function reverseWalkerFromClick() {
-    plateWalk.rev += 1;
+  function kickWalker(reverse, dashMs, useMax) {
+    if (reverse) plateWalk.rev += 1;
     plateWalk.dir *= -1;
     plateWalk.step = 0;
     if (!reduceMotion.matches) {
       const now = performance.now();
-      plateWalk.dashUntil = now + 440;
-      plateWalk.hopUntil = now + 300;
-      plateWalk.flipUntil = now + 260;
+      if (useMax) {
+        plateWalk.dashUntil = Math.max(plateWalk.dashUntil, now + dashMs);
+        plateWalk.hopUntil = Math.max(plateWalk.hopUntil, now + 300);
+        plateWalk.flipUntil = Math.max(plateWalk.flipUntil, now + 260);
+      } else {
+        plateWalk.dashUntil = now + dashMs;
+        plateWalk.hopUntil = now + 300;
+        plateWalk.flipUntil = now + 260;
+      }
       updateWalkerLoop();
     }
     updateWalkerDirUi();
     drawWalkerPlate();
   }
-
-  function nudgeWalkerDash() {
-    plateWalk.dir *= -1;
-    plateWalk.step = 0;
-    if (!reduceMotion.matches) {
-      const now = performance.now();
-      plateWalk.dashUntil = Math.max(plateWalk.dashUntil, now + 420);
-      plateWalk.hopUntil = Math.max(plateWalk.hopUntil, now + 300);
-      plateWalk.flipUntil = Math.max(plateWalk.flipUntil, now + 260);
-      updateWalkerLoop();
-    }
-    updateWalkerDirUi();
-    drawWalkerPlate();
-  }
+  const reverseWalkerFromClick = () => kickWalker(true, 440, false);
+  const nudgeWalkerDash = () => kickWalker(false, 420, true);
 
   const WALKER_FIXED_W = 184;
   const WALKER_FIXED_RIGHT = 20;
   const WALKER_CLEARANCE = 8;
 
-  function walkerDesiredMode() {
-    const pg = document.querySelector('.page');
-    if (pg) {
-      if (window.innerWidth < 1180) return 'flow';
-      const pageRect = pg.getBoundingClientRect();
-      const free = window.innerWidth - pageRect.right;
-      let rightEdge = pageRect.right;
-      document.querySelectorAll('.tool-btn').forEach((el) => {
-        const r = el.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0 && r.left >= pageRect.right - 2 && r.right > rightEdge) {
-          rightEdge = r.right;
-        }
-      });
-      const needed = Math.max(0, rightEdge - pageRect.right) + WALKER_CLEARANCE + WALKER_FIXED_W + WALKER_FIXED_RIGHT;
-      return free >= needed ? 'fixed' : 'flow';
-    }
-    if (document.querySelector('.page-list')) return 'flow';
-    return '';
-  }
-
-  function walkerTarget(mode) {
-    if (mode === 'fixed') return { parent: document.body, before: null };
-    const pg = document.querySelector('.page');
-    if (pg && pg.parentNode) return { parent: pg.parentNode, before: pg };
-    const ql = document.querySelector('.quick-launch');
-    if (ql && ql.parentNode) return { parent: ql.parentNode, before: ql };
-    return null;
+  function walkerDesiredMode(pg) {
+    if (!pg) return document.querySelector('.page-list') ? 'flow' : '';
+    if (window.innerWidth < 1180) return 'flow';
+    const pageRect = pg.getBoundingClientRect();
+    const free = window.innerWidth - pageRect.right;
+    let rightEdge = pageRect.right;
+    document.querySelectorAll('.tool-btn').forEach((node) => {
+      const r = node.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.left >= pageRect.right - 2 && r.right > rightEdge) rightEdge = r.right;
+    });
+    const needed = Math.max(0, rightEdge - pageRect.right) + WALKER_CLEARANCE + WALKER_FIXED_W + WALKER_FIXED_RIGHT;
+    return free >= needed ? 'fixed' : 'flow';
   }
 
   function syncWalkerPlacement() {
     if (!walkerEl) return;
-    const mode = walkerDesiredMode();
+    const pg = document.querySelector('.page');
+    const mode = walkerDesiredMode(pg);
     if (!mode) return;
-    const target = walkerTarget(mode);
+    const target = mode === 'fixed'
+      ? { parent: document.body, before: null }
+      : pg && pg.parentNode ? { parent: pg.parentNode, before: pg }
+        : (() => { const ql = document.querySelector('.quick-launch'); return ql && ql.parentNode ? { parent: ql.parentNode, before: ql } : null; })();
     if (!target) return;
     const curMode = walkerEl.getAttribute('data-mode');
     const placed = target.before
@@ -618,96 +457,67 @@
       else target.parent.appendChild(walkerEl);
       resizeWalkerCanvas();
     }
-    placeEchoStack();
+    placeEchoStack(pg);
   }
 
   function scheduleWalkerPlacement() {
     if (placementTimer) return;
-    placementTimer = window.setTimeout(() => {
-      placementTimer = 0;
-      syncWalkerPlacement();
-    }, 80);
+    placementTimer = window.setTimeout(() => { placementTimer = 0; syncWalkerPlacement(); }, 80);
   }
 
   function mountWalker() {
     if (document.getElementById('crapbox-concept-walker')) return;
-
-    walkerEl = makeEl('div', '');
-    walkerEl.id = 'crapbox-concept-walker';
-    walkerEl.setAttribute('data-mode', 'flow');
-    walkerEl.setAttribute('data-dir', 'right');
-    walkerEl.setAttribute('role', 'region');
-    walkerEl.setAttribute('aria-label', 'HIKIKAESU：常時表示の歩く人コンセプトプレート');
-
-    const head = makeEl('div', 'cb-walker-head');
-    head.appendChild(makeEl('span', 'cb-walker-title', 'HIKIKAESU'));
-    const meta = makeEl('span', 'cb-walker-meta');
-    walkerDirEl = makeEl('span', 'cb-walker-dir', '──▶');
-    walkerDirEl.setAttribute('aria-label', '現在の進行向き：右');
-    walkerRevEl = makeEl('span', 'cb-walker-rev', 'REV 00');
-    meta.appendChild(walkerDirEl);
-    meta.appendChild(walkerRevEl);
-    head.appendChild(meta);
-
-    walkerStage = makeEl('button', 'cb-walker-stage');
-    walkerStage.type = 'button';
-    walkerStage.setAttribute('aria-label', '1-bit 歩く人：クリックで逆走');
-    walkerStage.title = 'クリックで逆走（ページは移動しません）';
-    walkerCanvas = document.createElement('canvas');
-    walkerCanvas.className = 'cb-walker-canvas';
-    walkerCanvas.width = 176;
-    walkerCanvas.height = 104;
-    walkerCanvas.setAttribute('aria-hidden', 'true');
-    walkerStage.appendChild(walkerCanvas);
-    walkerStage.addEventListener('click', (ev) => {
-      ev.preventDefault();
-      reverseWalkerFromClick();
+    walkerDirEl = el('span', { class: 'cb-walker-dir', text: '──▶', 'aria-label': '現在の進行向き：右' });
+    walkerRevEl = el('span', { class: 'cb-walker-rev', text: 'REV 00' });
+    walkerCanvas = el('canvas', { class: 'cb-walker-canvas', width: 176, height: 104, 'aria-hidden': 'true' });
+    const stage = btn({
+      class: 'cb-walker-stage', 'aria-label': '1-bit 歩く人：クリックで逆走', title: 'クリックで逆走（ページは移動しません）',
+      on: { click: (ev) => { ev.preventDefault(); reverseWalkerFromClick(); } },
+    }, walkerCanvas);
+    jumpBtn = btn({
+      class: 'cb-walker-jump', text: '引き返す ↺', 'aria-label': '引き返す：ランダムなページへ跳躍', title: '引き返す：実ページからランダムに1枚へ跳躍',
+      on: { click: () => jump() },
     });
-
-    const foot = makeEl('div', 'cb-walker-foot');
-    jumpBtn = makeEl('button', 'cb-walker-jump', '引き返す ↺');
-    jumpBtn.type = 'button';
-    jumpBtn.setAttribute('aria-label', '引き返す：ランダムなページへ跳躍');
-    jumpBtn.title = '引き返す：実ページからランダムに1枚へ跳躍';
-    jumpBtn.addEventListener('click', () => {
-      jump();
-    });
-    foot.appendChild(jumpBtn);
-
-    walkerEl.appendChild(head);
-    walkerEl.appendChild(walkerStage);
-    walkerEl.appendChild(foot);
+    walkerEl = el('div', {
+      id: 'crapbox-concept-walker', 'data-mode': 'flow', 'data-dir': 'right', role: 'region', 'aria-label': 'HIKIKAESU：常時表示の歩く人コンセプトプレート',
+    },
+      el('div', { class: 'cb-walker-head' },
+        el('span', { class: 'cb-walker-title', text: 'HIKIKAESU' }),
+        el('span', { class: 'cb-walker-meta' }, walkerDirEl, walkerRevEl)),
+      stage,
+      el('div', { class: 'cb-walker-foot' }, jumpBtn));
 
     walkerCtx = walkerCanvas.getContext('2d');
     document.body.appendChild(walkerEl);
     root.setAttribute('data-crapbox-walker', 'ready');
 
     if (typeof IntersectionObserver === 'function') {
-      walkerIo = new IntersectionObserver(
-        (entries) => {
-          const last = entries[entries.length - 1];
-          walkerInView = !!(last && last.isIntersecting);
-          updateWalkerLoop();
-        },
-        { threshold: 0 }
-      );
-      walkerIo.observe(walkerEl);
+      new IntersectionObserver((entries) => {
+        const last = entries[entries.length - 1];
+        walkerInView = !!(last && last.isIntersecting);
+        updateWalkerLoop();
+      }, { threshold: 0 }).observe(walkerEl);
     }
-
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver((entries) => {
+        const last = entries[entries.length - 1];
+        if (!last || last.contentRect.width <= 0 || last.contentRect.height <= 0) return;
+        resizeWalkerCanvas();
+        updateWalkerLoop();
+      }).observe(walkerCanvas);
+    }
     syncWalkerPlacement();
     updateWalkerDirUi();
     resizeWalkerCanvas();
     updateWalkerLoop();
-    window.requestAnimationFrame(() => {
-      resizeWalkerCanvas();
-      updateWalkerLoop();
-    });
+    window.requestAnimationFrame(() => { resizeWalkerCanvas(); updateWalkerLoop(); });
   }
 
   /* ---------- 1-bit オシロスコープ ---------- */
   let scopeCanvas = null;
   let scopeCtx = null;
   let scopeEf = null;
+  let scopeBg = null;
 
   function readPalette() {
     const cs = window.getComputedStyle(root);
@@ -719,51 +529,56 @@
     ef.dirty = true;
   }
 
+  function scopeBackground(paper, ink) {
+    const key = paper + '|' + ink;
+    if (scopeBg && scopeBg.key === key) return scopeBg.canvas;
+    const canvas = el('canvas', { width: 288, height: 38 });
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, 288, 38);
+    ctx.fillStyle = ink;
+    for (let x = 2; x < 286; x += 8) ctx.fillRect(x, 36, 2, 1);
+    ctx.fillRect(2, 35, 1, 3);
+    ctx.fillRect(285, 35, 1, 3);
+    scopeBg = { key, canvas };
+    return canvas;
+  }
+
   function drawScope() {
     if (!scopeCtx || !scopeCanvas) return;
     const W = 288;
-    const H = 38;
     const ground = 35;
-    const paper = palette.paper;
-    const ink = palette.ink;
-    const mint = palette.mint;
+    const { paper, ink, mint } = palette;
     const n = ef.hist.length;
     const step = (W - 8) / n;
-    scopeCtx.imageSmoothingEnabled = false;
-    scopeCtx.fillStyle = paper;
-    scopeCtx.fillRect(0, 0, W, H);
+    const ctx = scopeCtx;
+    ctx.drawImage(scopeBackground(paper, ink), 0, 0);
 
-    scopeCtx.fillStyle = ink;
-    for (let x = 2; x < W - 2; x += 8) scopeCtx.fillRect(x, ground + 1, 2, 1);
-    scopeCtx.fillRect(2, ground, 1, 3);
-    scopeCtx.fillRect(W - 3, ground, 1, 3);
-
+    ctx.fillStyle = ink;
     for (let i = 0; i < ef.trans.length; i++) {
       const tv = ef.trans[i];
       if (tv < 0.03) continue;
       const bh = Math.max(1, Math.round(clamp01(tv) * 14));
-      const x = Math.round(4 + i * step);
-      scopeCtx.fillRect(x, ground - bh, 3, bh);
+      ctx.fillRect(Math.round(4 + i * step), ground - bh, 3, bh);
     }
 
-    scopeCtx.fillStyle = mint;
+    ctx.fillStyle = mint;
     let prevY = null;
     for (let i = 0; i < n; i++) {
       const x0 = Math.round(4 + i * step);
       const x1 = Math.round(4 + (i + 1) * step);
       const y = ground - Math.round(clamp01(ef.hist[i]) * 28);
-      scopeCtx.fillRect(x0, y, Math.max(1, x1 - x0), 2);
-      if (prevY !== null && prevY !== y) {
-        scopeCtx.fillRect(x0, Math.min(prevY, y), 2, Math.abs(prevY - y) + 2);
-      }
+      ctx.fillRect(x0, y, Math.max(1, x1 - x0), 2);
+      if (prevY !== null && prevY !== y) ctx.fillRect(x0, Math.min(prevY, y), 2, Math.abs(prevY - y) + 2);
       prevY = y;
     }
 
     const headY = ground - Math.round(clamp01(ef.value) * 28);
-    scopeCtx.fillStyle = ink;
-    scopeCtx.fillRect(W - 9, headY - 2, 5, 5);
-    scopeCtx.fillStyle = mint;
-    scopeCtx.fillRect(W - 7, headY, 2, 2);
+    ctx.fillStyle = ink;
+    ctx.fillRect(W - 9, headY - 2, 5, 5);
+    ctx.fillStyle = mint;
+    ctx.fillRect(W - 7, headY, 2, 2);
   }
 
   /* ---------- 行メタ・DOM テキスト非破壊の FX 適用 ---------- */
@@ -775,8 +590,7 @@
       const w = parseFloat(im.style.width || '0');
       if (w > 0) return Math.round(w / 1.5);
     }
-    const text = line.textContent || '';
-    const m = text.match(/^\t+/);
+    const m = (line.textContent || '').match(/^\t+/);
     return m ? m[0].length : 0;
   }
 
@@ -784,134 +598,87 @@
     const text = cleanText(line);
     const depth = getDepth(line);
     const links = line.querySelectorAll('a.page-link, a.link').length;
-    const weight =
-      (Math.min(text.length, 110) / 110) * 0.62 + Math.min(links, 3) * 0.1 + Math.min(depth, 4) * 0.09;
-    return { depth, len: text.length, links, weight };
+    const weight = (Math.min(text.length, 110) / 110) * 0.62 + Math.min(links, 3) * 0.1 + Math.min(depth, 4) * 0.09;
+    return { v: metaVersion, depth, len: text.length, links, weight };
   }
 
-  function refreshLineMeta() {
-    document.querySelectorAll('.lines .line').forEach((line) => {
-      lineMeta.set(line, computeLineMeta(line));
-    });
+  function lineMetaOf(line) {
+    let meta = lineMeta.get(line);
+    if (!meta || meta.v !== metaVersion) {
+      meta = computeLineMeta(line);
+      lineMeta.set(line, meta);
+    }
+    return meta;
   }
 
-  function isProtectedLine(line) {
-    if (!line) return true;
-    if (line.matches('.line-title, .cursor-line, .quote, .code-block, .table-block, .gyazo')) return true;
-    if (line.closest('.cursor-line')) return true;
-    if (line.querySelector('.code-block, .table-block, .gyazo, img, .quote, .line-title, .cursor-line, .cursor, pre, table, code')) return true;
-    return false;
-  }
+  const refreshLineMeta = () => { metaVersion += 1; };
+
+  const isProtectedLine = (line) =>
+    !line || line.matches('.line-title, .cursor-line, .quote, .code-block, .table-block, .gyazo') ||
+    !!line.closest('.cursor-line') ||
+    !!line.querySelector('.code-block, .table-block, .gyazo, img, .quote, .line-title, .cursor-line, .cursor, pre, table, code');
 
   function applyDepthAttrs() {
-    const on = !!state.ott;
+    if (!state.ott) {
+      document.querySelectorAll('.lines .line[' + DEPTH_ATTR + ']').forEach((line) => line.removeAttribute(DEPTH_ATTR));
+      return;
+    }
     document.querySelectorAll('.lines .line').forEach((line) => {
-      let meta = lineMeta.get(line);
-      if (!meta) {
-        meta = computeLineMeta(line);
-        lineMeta.set(line, meta);
-      }
-      if (on && !isProtectedLine(line)) {
-        const d = String(Math.min(meta.depth, 4));
-        if (line.getAttribute(DEPTH_ATTR) !== d) line.setAttribute(DEPTH_ATTR, d);
-      } else if (line.hasAttribute(DEPTH_ATTR)) {
-        line.removeAttribute(DEPTH_ATTR);
-      }
+      setAttr(line, DEPTH_ATTR, isProtectedLine(line) ? null : Math.min(lineMetaOf(line).depth, 4));
     });
   }
 
+  const KASURE_SEL = FX_ATTR.kasure;
+
   function applyKasure() {
-    const on = !!state.kasure;
+    if (!state.kasure) {
+      document.querySelectorAll(`.page-list-item .description[${KASURE_SEL}], .lines .line[${KASURE_SEL}]`).forEach((node) => node.removeAttribute(KASURE_SEL));
+      metrics.kasureTotal = 0;
+      metrics.kasureMarked = 0;
+      metrics.kasureRate = 0;
+      return;
+    }
     let total = 0;
     let marked = 0;
-
     document.querySelectorAll('.page-list-item .description').forEach((desc) => {
-      if (!on) {
-        if (desc.hasAttribute(KASURE_ATTR)) desc.removeAttribute(KASURE_ATTR);
-        return;
-      }
-      if (desc.querySelector('.code-block, .table-block, .gyazo, img, .quote')) {
-        if (desc.hasAttribute(KASURE_ATTR)) desc.removeAttribute(KASURE_ATTR);
-        return;
-      }
       const text = cleanText(desc);
-      if (text.length < 6) {
-        if (desc.hasAttribute(KASURE_ATTR)) desc.removeAttribute(KASURE_ATTR);
-        return;
-      }
+      if (desc.querySelector('.code-block, .table-block, .gyazo, img, .quote') || text.length < 6) { setAttr(desc, KASURE_SEL, null); return; }
       const host = desc.closest('.page-list-item');
-      const title = host
-        ? host.getAttribute('data-page-title') || cleanText(host.querySelector('.title') || host).slice(0, 60)
-        : '';
+      const title = host ? host.getAttribute('data-page-title') || cleanText(host.querySelector('.title') || host).slice(0, 60) : '';
       total += 1;
       const hit = hashStr('desc|' + title + '|' + text.slice(0, 120)) % 100 < 46;
-      if (hit) {
-        if (desc.getAttribute(KASURE_ATTR) !== '1') desc.setAttribute(KASURE_ATTR, '1');
-        marked += 1;
-      } else if (desc.hasAttribute(KASURE_ATTR)) {
-        desc.removeAttribute(KASURE_ATTR);
-      }
+      setAttr(desc, KASURE_SEL, hit ? '1' : null);
+      if (hit) marked += 1;
     });
-
     document.querySelectorAll('.lines .line').forEach((line) => {
-      const blocked = isProtectedLine(line);
-      if (!on || blocked) {
-        if (line.hasAttribute(KASURE_ATTR)) line.removeAttribute(KASURE_ATTR);
-        return;
-      }
+      if (isProtectedLine(line)) { setAttr(line, KASURE_SEL, null); return; }
       const text = cleanText(line);
-      if (text.length < 4) {
-        if (line.hasAttribute(KASURE_ATTR)) line.removeAttribute(KASURE_ATTR);
-        return;
-      }
+      if (text.length < 4) { setAttr(line, KASURE_SEL, null); return; }
       total += 1;
       const hit = hashStr('kasure|' + (line.id || '') + '|' + text.slice(0, 120)) % 100 < 42;
-      if (hit) {
-        if (line.getAttribute(KASURE_ATTR) !== '1') line.setAttribute(KASURE_ATTR, '1');
-        marked += 1;
-      } else if (line.hasAttribute(KASURE_ATTR)) {
-        line.removeAttribute(KASURE_ATTR);
-      }
+      setAttr(line, KASURE_SEL, hit ? '1' : null);
+      if (hit) marked += 1;
     });
-
     metrics.kasureTotal = total;
     metrics.kasureMarked = marked;
     metrics.kasureRate = total ? marked / total : 0;
   }
 
-  function foldScore(meta) {
-    const lenScore = Math.min(meta.len, 70) / 70;
-    return lenScore * 0.68 + Math.min(meta.depth, 4) * 0.22 + Math.min(meta.links, 2) * 0.04;
-  }
+  const foldScore = (meta) => (Math.min(meta.len, 70) / 70) * 0.68 + Math.min(meta.depth, 4) * 0.22 + Math.min(meta.links, 2) * 0.04;
+  const clearFoldMetrics = () => { metrics.foldTotal = 0; metrics.foldMarked = 0; metrics.foldRate = 0; ef.lastFoldThreshold = -1; };
+  const clearGateMetrics = () => { metrics.gateTotal = 0; metrics.gateMarked = 0; ef.lastGateThreshold = -1; };
 
   function applyFoldback(threshold) {
     const thr = typeof threshold === 'number' && Number.isFinite(threshold) ? threshold : FOLD_BASE;
     let total = 0;
     let marked = 0;
     document.querySelectorAll('.lines .line').forEach((line) => {
-      let meta = lineMeta.get(line);
-      if (!meta) {
-        meta = computeLineMeta(line);
-        lineMeta.set(line, meta);
-      }
-      const blocked = isProtectedLine(line);
-      if (blocked) {
-        if (line.hasAttribute(FOLD_ATTR)) line.removeAttribute(FOLD_ATTR);
-        return;
-      }
-      const text = cleanText(line);
-      if (text.length < 2) {
-        if (line.hasAttribute(FOLD_ATTR)) line.removeAttribute(FOLD_ATTR);
-        return;
-      }
+      if (isProtectedLine(line)) { setAttr(line, FOLD_ATTR, null); return; }
+      if (cleanText(line).length < 2) { setAttr(line, FOLD_ATTR, null); return; }
       total += 1;
-      const hit = !!state.foldback && foldScore(meta) >= thr;
-      if (hit) {
-        if (line.getAttribute(FOLD_ATTR) !== '1') line.setAttribute(FOLD_ATTR, '1');
-        marked += 1;
-      } else if (line.hasAttribute(FOLD_ATTR)) {
-        line.removeAttribute(FOLD_ATTR);
-      }
+      const hit = !!state.foldback && foldScore(lineMetaOf(line)) >= thr;
+      setAttr(line, FOLD_ATTR, hit ? '1' : null);
+      if (hit) marked += 1;
     });
     metrics.foldTotal = total;
     metrics.foldMarked = marked;
@@ -920,24 +687,17 @@
   }
 
   function gateScore(item) {
-    const title =
-      item.getAttribute('data-page-title') ||
-      cleanText(item.querySelector('.title') || item).slice(0, 80) ||
+    const title = item.getAttribute('data-page-title') || cleanText(item.querySelector('.title') || item).slice(0, 80) ||
       (item.querySelector('a') ? item.querySelector('a').getAttribute('href') || '' : '');
     return (hashStr('gate|' + title) % 1000) / 1000;
   }
 
   function applyGate(threshold) {
     const thr = typeof threshold === 'number' && Number.isFinite(threshold) ? threshold : 0.3;
-    const items = Array.from(document.querySelectorAll('.related-page-list .page-list-item:not(.pin)')).filter(
-      (el) => !el.classList.contains('pin')
-    );
-    const scored = items.map((el) => ({ el, score: gateScore(el) }));
+    const scored = Array.from(document.querySelectorAll('.related-page-list .page-list-item:not(.pin)')).map((node) => ({ el: node, score: gateScore(node) }));
     const chosen = new Set();
     if (thr > 0) {
-      scored.forEach((s) => {
-        if (s.score < thr) chosen.add(s.el);
-      });
+      scored.forEach((s) => { if (s.score < thr) chosen.add(s.el); });
       if (chosen.size === 0 && scored.length >= 2) {
         let min = scored[0];
         for (const s of scored) if (s.score < min.score) min = s;
@@ -949,16 +709,8 @@
         chosen.delete(max.el);
       }
     }
-    document.querySelectorAll('[' + GATED_ATTR + ']').forEach((el) => {
-      if (!chosen.has(el)) el.removeAttribute(GATED_ATTR);
-    });
-    scored.forEach((s) => {
-      if (chosen.has(s.el)) {
-        if (s.el.getAttribute(GATED_ATTR) !== '1') s.el.setAttribute(GATED_ATTR, '1');
-      } else if (s.el.hasAttribute(GATED_ATTR)) {
-        s.el.removeAttribute(GATED_ATTR);
-      }
-    });
+    document.querySelectorAll('[' + GATED_ATTR + ']').forEach((node) => { if (!chosen.has(node)) node.removeAttribute(GATED_ATTR); });
+    scored.forEach((s) => { if (chosen.has(s.el)) setAttr(s.el, GATED_ATTR, '1'); });
     metrics.gateTotal = scored.length;
     metrics.gateMarked = chosen.size;
     ef.lastGateThreshold = thr;
@@ -969,30 +721,16 @@
     applyDepthAttrs();
     applyKasure();
     if (state.foldback) applyFoldback(ef.lastFoldThreshold >= 0 ? ef.lastFoldThreshold : FOLD_BASE);
-    else {
-      clearAttr(FOLD_ATTR);
-      metrics.foldMarked = 0;
-      metrics.foldTotal = 0;
-      metrics.foldRate = 0;
-      ef.lastFoldThreshold = -1;
-    }
+    else { clearAttr(FOLD_ATTR); clearFoldMetrics(); }
     if (state.gate) applyGate(ef.lastGateThreshold >= 0 ? ef.lastGateThreshold : 0.3);
-    else {
-      clearAttr(GATED_ATTR);
-      metrics.gateTotal = 0;
-      metrics.gateMarked = 0;
-      ef.lastGateThreshold = -1;
-    }
+    else { clearAttr(GATED_ATTR); clearGateMetrics(); }
     if (state.ott && state.ef.maps.ott) applyEfMaps();
     ef.dirty = true;
   }
 
   function scheduleApply() {
     if (applyTimer) return;
-    applyTimer = window.setTimeout(() => {
-      applyTimer = 0;
-      applyAllDom();
-    }, 110);
+    applyTimer = window.setTimeout(() => { applyTimer = 0; applyAllDom(); }, 110);
   }
 
   /* ---------- EF エンジン（無音・テキスト制御） ---------- */
@@ -1000,24 +738,24 @@
     const lines = document.querySelectorAll('.lines .line');
     if (!lines.length) return 0;
     const vh = window.innerHeight || 900;
-    const topEdge = 44;
+    const scrollY = window.scrollY || 0;
+    const viewTop = scrollY + 44;
+    const viewBottom = scrollY + vh;
     let sum = 0;
     let visible = 0;
     for (const line of lines) {
-      let meta = lineMeta.get(line);
-      if (!meta) {
-        meta = computeLineMeta(line);
-        lineMeta.set(line, meta);
+      const meta = lineMetaOf(line);
+      let rect = meta.rect;
+      if (!rect || rect.v !== layoutVersion) {
+        const r = line.getBoundingClientRect();
+        rect = { v: layoutVersion, top: r.top + scrollY, bottom: r.bottom + scrollY, height: r.height };
+        meta.rect = rect;
       }
-      const r = line.getBoundingClientRect();
-      if (r.bottom <= topEdge || r.top >= vh || r.height <= 0) continue;
-      const vis = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, topEdge)) / r.height;
-      sum += meta.weight * vis;
+      if (rect.bottom <= viewTop || rect.top >= viewBottom || rect.height <= 0) continue;
+      sum += meta.weight * (Math.max(0, Math.min(rect.bottom, viewBottom) - Math.max(rect.top, viewTop)) / rect.height);
       visible += 1;
     }
-    if (!visible) return 0;
-    const avg = sum / visible;
-    return clamp01(Math.tanh(avg * 1.35 + sum / 36));
+    return visible ? clamp01(Math.tanh((sum / visible) * 1.35 + sum / 36)) : 0;
   }
 
   function decayTyping(now, dt) {
@@ -1026,49 +764,31 @@
     if (typing.transient < 0.001) typing.transient = 0;
   }
 
-  function computeTyping() {
-    const rate = typing.lastKeys.length / 7;
-    return clamp01(Math.tanh(rate * 0.9 + typing.transient * 1.3));
-  }
+  const computeTyping = () => clamp01(Math.tanh((typing.lastKeys.length / 7) * 0.9 + typing.transient * 1.3));
 
   function computePostFx() {
     const kas = state.kasure ? metrics.kasureRate : 0;
     const fold = state.foldback ? metrics.foldRate : 0;
     const yore = state.yore ? (state.ef.maps.yore ? ef.value : 0.7) : 0;
     const echo = state.echo ? clamp01(ef.echoActivity) : 0;
-    return clamp01(Math.tanh(kas * 1.1 + fold * 1.4 + yore * 0.9 + echo * 1.0));
+    return clamp01(Math.tanh(kas * 1.1 + fold * 1.4 + yore * 0.9 + echo));
   }
 
   function applyEfMaps() {
     const maps = state.ef.maps;
+    if (state.kasure && maps.kasure) setKasureAmt(0.16 + ef.value * 0.84);
+    else clearKasureAmt();
 
-    if (state.kasure) {
-      if (maps.kasure) setKasureAmt(0.16 + ef.value * 0.84);
-      else clearKasureAmt();
-    } else {
-      clearKasureAmt();
-    }
-
-    if (state.yore) {
-      if (maps.yore) setYoreScale(1.2 + ef.value * 7.3);
-      else setYoreScale(9);
-    } else {
-      setYoreScale(9);
-    }
+    if (state.yore && maps.yore) setYoreScale(1.2 + ef.value * 7.3);
+    else setYoreScale(9);
 
     if (state.foldback) {
-      const thr = maps.foldback
-        ? clamp(FOLD_BASE - Math.max(0, ef.value - 0.35) * 0.42, 0.92, FOLD_BASE)
-        : FOLD_BASE;
+      const thr = maps.foldback ? clamp(FOLD_BASE - Math.max(0, ef.value - 0.35) * 0.42, 0.92, FOLD_BASE) : FOLD_BASE;
       if (ef.lastFoldThreshold < 0 || Math.abs(thr - ef.lastFoldThreshold) > 0.025) applyFoldback(thr);
     }
 
-    if (state.ott) {
-      if (maps.ott) setOttAmt(0.15 + ef.value * 0.85);
-      else clearOttAmt();
-    } else {
-      clearOttAmt();
-    }
+    if (state.ott && maps.ott) setOttAmt(0.15 + ef.value * 0.85);
+    else clearOttAmt();
 
     if (state.gate) {
       const thr = 0.3 + (anyMapOn() ? ef.value * 0.36 : 0);
@@ -1077,23 +797,16 @@
   }
 
   function updateEfReadout() {
-    if (scopeEf) {
-      const txt = 'OUT ' + ef.value.toFixed(2);
-      if (scopeEf.textContent !== txt) scopeEf.textContent = txt;
-    }
+    if (scopeEf) setText(scopeEf, 'OUT ' + ef.value.toFixed(2));
     const pct = Math.round(ef.value * 20) * 5;
-    if (efMiniFill && pct !== ef.lastBarPct) {
-      ef.lastBarPct = pct;
-      efMiniFill.style.width = pct + '%';
-    }
+    if (efMiniFill && pct !== ef.lastBarPct) { ef.lastBarPct = pct; setWidth(efMiniFill, pct); }
     CV_KEYS.forEach((key) => {
       const meter = pedalMeters[key];
       if (!meter) return;
-      const active = !!state[key] && !!state.ef.maps[key];
-      const w = active ? pct : 0;
+      const w = state[key] && state.ef.maps[key] ? pct : 0;
       if (meterState[key] === w) return;
       meterState[key] = w;
-      meter.fill.style.width = w + '%';
+      setWidth(meter.fill, w);
     });
   }
 
@@ -1107,24 +820,19 @@
     else if (state.ef.source === 'postfx') src = postfx;
 
     let target = src;
-    if (state.ef.mode === 'fb') {
-      target = clamp01(Math.tanh(src + state.ef.fb * ef.value * (0.35 + 0.65 * postfx)));
-    }
+    if (state.ef.mode === 'fb') target = clamp01(Math.tanh(src + state.ef.fb * ef.value * (0.35 + 0.65 * postfx)));
 
-    const rising = target > ef.value;
     const riseMs = 40 + (1 - state.ef.rise) * 720;
     let fallMs = 60 + state.ef.fall * 1200;
     if (state.ef.maps.selfFall) fallMs *= 1 + ef.value * 3.5;
-    const tau = Math.max(20, rising ? riseMs : fallMs);
-    const alpha = 1 - Math.exp(-dt / tau);
-    ef.value = clamp01(ef.value + (target - ef.value) * alpha);
+    const tau = Math.max(20, target > ef.value ? riseMs : fallMs);
+    ef.value = clamp01(ef.value + (target - ef.value) * (1 - Math.exp(-dt / tau)));
     ef.src = src;
     ef.carrier = carrier;
     ef.typing = typingVal;
     ef.postfx = postfx;
     ef.effectiveRiseMs = riseMs;
     ef.effectiveFallMs = fallMs;
-    ef.lastValue = ef.value;
 
     ef.hist.push(ef.value);
     ef.hist.shift();
@@ -1137,34 +845,17 @@
 
     applyEfMaps();
     updateEfReadout();
-
-    if (state.open) {
-      if (!reduceMotion.matches || ef.dirty) {
-        drawScope();
-        ef.dirty = false;
-      }
+    if (state.open && (!reduceMotion.matches || ef.dirty)) {
+      drawScope();
+      ef.dirty = false;
     }
   }
 
-  function shouldRun() {
-    return (
-      state.open ||
-      state.yore ||
-      state.kasure ||
-      state.foldback ||
-      state.ott ||
-      state.bouncy ||
-      state.echo ||
-      state.gate
-    );
-  }
+  const shouldRun = () => state.open || FX_ORDER.some((k) => !!state[k]);
 
   function tick(now) {
     ef.raf = 0;
-    if (!shouldRun() || document.hidden) {
-      ef.running = false;
-      return;
-    }
+    if (!shouldRun() || document.hidden) { ef.running = false; return; }
     if (now - ef.last >= EF_TICK_MS) {
       const dt = Math.min(240, Math.max(16, now - ef.last));
       ef.last = now;
@@ -1199,11 +890,10 @@
   let lastMouseY = 0;
 
   function isCosenseSuggestionOpen() {
-    const nodes = document.querySelectorAll('scrapbox-select-suggestion, .quick-search, .popup-menu, .dropdown-menu.open, .dropdown-menu.show');
-    for (const el of nodes) {
-      const r = el.getBoundingClientRect();
+    for (const node of document.querySelectorAll('scrapbox-select-suggestion, .quick-search, .popup-menu, .dropdown-menu.open, .dropdown-menu.show')) {
+      const r = node.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) continue;
-      const cs = window.getComputedStyle(el);
+      const cs = window.getComputedStyle(node);
       if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
       return true;
     }
@@ -1223,16 +913,10 @@
     const active = document.activeElement;
     const inDock = !!(t && t.closest && t.closest('#crapbox-toy-dock'));
     const activeInDock = !!(active && active.closest && active.closest('#crapbox-toy-dock'));
+    const editable = (node) => node && (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA' || node.isContentEditable);
     const inEditor =
-      (!inDock && t && t.closest && !!t.closest('.editor')) ||
-      (!inDock && t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) ||
-      (!activeInDock &&
-        active &&
-        (active.id === 'text-input' ||
-          active.tagName === 'INPUT' ||
-          active.tagName === 'TEXTAREA' ||
-          active.isContentEditable ||
-          (active.closest && !!active.closest('.editor'))));
+      (!inDock && t && ((t.closest && !!t.closest('.editor')) || editable(t))) ||
+      (!activeInDock && active && (active.id === 'text-input' || editable(active) || (active.closest && !!active.closest('.editor'))));
     if (ev.key === 'Escape') {
       hideBouncy();
       if (state.open && !inEditor && !isCosenseSuggestionOpen()) {
@@ -1246,15 +930,13 @@
         cl.setAttribute(KEYFLASH_ATTR, '1');
         window.clearTimeout(keyflashTimer);
         keyflashTimer = window.setTimeout(() => {
-          document.querySelectorAll('[' + KEYFLASH_ATTR + ']').forEach((el) => el.removeAttribute(KEYFLASH_ATTR));
+          document.querySelectorAll('[' + KEYFLASH_ATTR + ']').forEach((node) => node.removeAttribute(KEYFLASH_ATTR));
         }, 130);
       }
       if (dock) {
         dock.setAttribute('data-keyflash', '1');
         window.clearTimeout(dockFlashTimer);
-        dockFlashTimer = window.setTimeout(() => {
-          if (dock) dock.removeAttribute('data-keyflash');
-        }, 90);
+        dockFlashTimer = window.setTimeout(() => { if (dock) dock.removeAttribute('data-keyflash'); }, 90);
       }
     }
   }
@@ -1272,11 +954,7 @@
   }
 
   function handleMouseMove(ev) {
-    if (!shouldRun()) {
-      lastMouseX = ev.clientX;
-      lastMouseY = ev.clientY;
-      return;
-    }
+    if (!shouldRun()) { lastMouseX = ev.clientX; lastMouseY = ev.clientY; return; }
     const now = performance.now();
     if (now - lastMoveAt < 40) return;
     const dx = ev.clientX - lastMouseX;
@@ -1297,7 +975,7 @@
     ef.dirty = true;
   }
 
-  /* ---------- BOUNCY：1-hop 跳ね覗き ---------- */
+  /* ---------- BOUNCE：1-hop 跳ね覗き ---------- */
   const bouncyCache = new Map();
   const bouncyInflight = new Map();
   const bouncyMiss = new Map();
@@ -1312,74 +990,42 @@
 
   function ensureBouncyTip() {
     if (bouncyTip) return bouncyTip;
-    const tip = makeEl('div', '');
-    tip.id = 'crapbox-bouncy-tip';
-    tip.hidden = true;
-    tip.setAttribute('aria-hidden', 'true');
-    const bar = makeEl('div', 'cb-bouncy-bar');
-    bar.appendChild(makeEl('span', '', 'BOUNCY 1-HOP'));
-    bar.appendChild(makeEl('span', '', 'GET'));
-    const body = makeEl('div', 'cb-bouncy-body');
-    bouncyTitleEl = makeEl('p', 'cb-bouncy-title', '');
-    bouncyLinesEl = makeEl('div', '');
-    body.appendChild(bouncyTitleEl);
-    body.appendChild(bouncyLinesEl);
-    tip.appendChild(bar);
-    tip.appendChild(body);
-    document.body.appendChild(tip);
-    bouncyTip = tip;
-    return tip;
+    bouncyTitleEl = el('p', { class: 'cb-bouncy-title', text: '' });
+    bouncyLinesEl = el('div');
+    bouncyTip = el('div', { id: 'crapbox-bouncy-tip', hidden: true, 'aria-hidden': 'true' },
+      el('div', { class: 'cb-bouncy-bar' }, el('span', { text: 'BOUNCY 1-HOP' }), el('span', { text: 'GET' })),
+      el('div', { class: 'cb-bouncy-body' }, bouncyTitleEl, bouncyLinesEl));
+    document.body.appendChild(bouncyTip);
+    return bouncyTip;
   }
 
   function linkInfo(link) {
-    if (!link) return null;
-    if (link.classList.contains('icon') || link.closest('.icon') || link.querySelector('img')) return null;
-    if (link.hasAttribute('download')) return null;
+    if (!link || link.classList.contains('icon') || link.closest('.icon') || link.querySelector('img') || link.hasAttribute('download')) return null;
     const href = link.getAttribute('href') || '';
     if (!href || href.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(href)) return null;
     let u;
-    try {
-      u = new URL(link.href, window.location.href);
-    } catch (_err) {
-      return null;
-    }
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
-    if (u.origin !== window.location.origin) return null;
-    const segs = u.pathname.split('/').filter(Boolean);
-    if (segs.length < 2 || segs[1] === 'search') return null;
-    let project = segs[0];
-    let title = '';
-    try {
-      project = decodeURIComponent(segs[0]);
-      title = decodeURIComponent(segs.slice(1).join('/')).replace(/_/g, ' ').trim();
-    } catch (_err) {
-      return null;
-    }
+    try { u = new URL(link.href, window.location.href); } catch (_err) { return null; }
+    if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.origin !== window.location.origin) return null;
+    const info = parseArticlePath(u.pathname);
+    if (!info) return null;
     const dp = link.getAttribute('data-page-title');
-    if (dp && dp.trim()) title = dp.trim();
-    if (!title || !project) return null;
-    if (project !== detectProject()) return null;
+    const title = dp && dp.trim() ? dp.trim() : info.title;
+    if (info.project !== detectProject()) return null;
     if (u.pathname === window.location.pathname) return null;
     if (title === detectTitle().trim()) return null;
-    return { project, title };
+    return { project: info.project, title };
   }
 
   function parseExcerpt(json, title) {
     const raw = Array.isArray(json.lines)
       ? json.lines.map((l) => (l && typeof l.text === 'string' ? l.text : ''))
-      : Array.isArray(json.descriptions)
-        ? json.descriptions
-        : [];
+      : Array.isArray(json.descriptions) ? json.descriptions : [];
     const out = [];
     for (let i = 0; i < raw.length && out.length < 3; i++) {
       let text = String(raw[i] || '').replace(/^\s+/, '');
       if (!text) continue;
       if (out.length === 0 && i === 0 && (text === title || text === json.title)) continue;
-      text = text
-        .replace(/\[([^\]]+)\.icon\]/g, '')
-        .replace(/\[([^\]]+)\]/g, '$1')
-        .replace(/\s+/g, ' ')
-        .trim();
+      text = text.replace(/\[([^\]]+)\.icon\]/g, '').replace(/\[([^\]]+)\]/g, '$1').replace(/\s+/g, ' ').trim();
       if (!text) continue;
       if (out.length === 0 && (text === title || text === json.title)) continue;
       out.push(text.length > 64 ? text.slice(0, 63) + '…' : text);
@@ -1387,38 +1033,27 @@
     return out;
   }
 
-  function fetchExcerpt(project, title) {
+  async function fetchExcerpt(project, title) {
     const key = project + '|' + title;
     const missAt = bouncyMiss.get(key);
     if (missAt) {
-      if (Date.now() - missAt < BOUNCY_MISS_MS) return Promise.resolve({ title, lines: [], missing: true });
+      if (Date.now() - missAt < BOUNCY_MISS_MS) return { title, lines: [], missing: true };
       bouncyMiss.delete(key);
     }
     if (bouncyCache.has(key)) {
       const v = bouncyCache.get(key);
       bouncyCache.delete(key);
       bouncyCache.set(key, v);
-      return Promise.resolve(v);
+      return v;
     }
     if (bouncyInflight.has(key)) return bouncyInflight.get(key);
-    const url =
-      '/api/pages/v2/' +
-      encodeURIComponent(project) +
-      '/' +
-      encodeURIComponent(title) +
-      '?followRename=true';
-    const p = window
-      .fetch(url, { method: 'GET', headers: { Accept: 'application/json' }, credentials: 'same-origin' })
-      .then((res) => {
-        if (res.status === 404) {
-          const err = new Error('HTTP 404');
-          err.status = 404;
-          throw err;
-        }
+    const p = (async () => {
+      try {
+        const res = await window.fetch('/api/pages/v2/' + encodeURIComponent(project) + '/' + encodeURIComponent(title) + '?followRename=true',
+          { method: 'GET', headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        if (res.status === 404) { const err = new Error('HTTP 404'); err.status = 404; throw err; }
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then((json) => {
+        const json = await res.json();
         const lines = parseExcerpt(json || {}, title);
         const data = { title: (json && json.title) || title, lines };
         if (!lines.length) {
@@ -1427,35 +1062,28 @@
         } else {
           bouncyMiss.delete(key);
           bouncyCache.set(key, data);
-          if (bouncyCache.size > BOUNCY_CACHE_MAX) {
-            const first = bouncyCache.keys().next().value;
-            bouncyCache.delete(first);
-          }
+          if (bouncyCache.size > BOUNCY_CACHE_MAX) bouncyCache.delete(bouncyCache.keys().next().value);
         }
-        bouncyInflight.delete(key);
         return data;
-      })
-      .catch((err) => {
-        bouncyInflight.delete(key);
+      } catch (err) {
         if (err && err.status === 404) {
           bouncyMiss.set(key, Date.now());
           if (bouncyMiss.size > BOUNCY_CACHE_MAX) bouncyMiss.delete(bouncyMiss.keys().next().value);
         }
         throw err;
-      });
+      } finally {
+        bouncyInflight.delete(key);
+      }
+    })();
     bouncyInflight.set(key, p);
     return p;
   }
 
-  function bouncyDelay() {
-    if (state.ef.maps.bouncy) return clamp(300 - ef.value * 140, 160, 300);
-    return 180;
-  }
+  const bouncyDelay = () => (state.ef.maps.bouncy ? clamp(300 - ef.value * 140, 160, 300) : 180);
 
   function shouldShowBouncy() {
     if (!state.ef.maps.bouncy) return true;
-    const prob = 0.72 + clamp01(ef.value) * 0.28;
-    return (bouncyHoverCount - 1) % 4 < Math.round(prob * 4);
+    return (bouncyHoverCount - 1) % 4 < Math.round((0.72 + clamp01(ef.value) * 0.28) * 4);
   }
 
   function hideBouncyTipOnly() {
@@ -1465,15 +1093,12 @@
   }
 
   function showBouncyTip(link, data) {
-    if (!data || !Array.isArray(data.lines) || !data.lines.length) {
-      hideBouncyTipOnly();
-      return;
-    }
+    if (!data || !Array.isArray(data.lines) || !data.lines.length) { hideBouncyTipOnly(); return; }
     const tip = ensureBouncyTip();
     bouncyTitleEl.textContent = data.title;
     bouncyLinesEl.textContent = '';
     tip.classList.remove('is-empty');
-    data.lines.forEach((text) => bouncyLinesEl.appendChild(makeEl('p', 'cb-bouncy-line', text)));
+    data.lines.forEach((text) => bouncyLinesEl.appendChild(el('p', { class: 'cb-bouncy-line', text })));
     tip.style.maxWidth = Math.max(120, Math.min(244, window.innerWidth - 16)) + 'px';
     tip.hidden = false;
     tip.classList.remove('is-pop');
@@ -1485,16 +1110,14 @@
     const tw = tip.offsetWidth;
     const th = tip.offsetHeight;
     let left = rect.left + Math.min(rect.width / 2, 120) - tw / 2;
-    const maxLeft = Math.max(8, vw - tw - 8);
-    left = clamp(left, 8, maxLeft);
+    left = clamp(left, 8, Math.max(8, vw - tw - 8));
     let top = rect.bottom + 8;
     if (top + th > vh - 8) {
       const above = rect.top - th - 8;
       if (above >= 48) top = above;
       else top = rect.top > vh / 2 ? above : top;
     }
-    const maxTop = Math.max(8, vh - th - 8);
-    top = clamp(top, 8, maxTop);
+    top = clamp(top, 8, Math.max(8, vh - th - 8));
     tip.style.left = Math.round(left) + 'px';
     tip.style.top = Math.round(top) + 'px';
   }
@@ -1512,15 +1135,10 @@
       fetchExcerpt(data.project, data.title)
         .then((res) => {
           if (req !== bouncyReq || bouncyActive !== link || !state.bouncy) return;
-          if (!res || !Array.isArray(res.lines) || !res.lines.length) {
-            hideBouncy();
-            return;
-          }
+          if (!res || !Array.isArray(res.lines) || !res.lines.length) { hideBouncy(); return; }
           showBouncyTip(link, res);
         })
-        .catch(() => {
-          if (req === bouncyReq && bouncyActive === link) hideBouncy();
-        });
+        .catch(() => { if (req === bouncyReq && bouncyActive === link) hideBouncy(); });
     }, delay);
   }
 
@@ -1534,16 +1152,11 @@
 
   function handleBouncyOver(ev) {
     if (!state.bouncy) return;
-    const t = ev.target;
-    const link = t && t.closest ? t.closest('.lines a.page-link, .editor a.page-link') : null;
-    if (!link) return;
-    if (link === bouncyActive) return;
+    const link = ev.target && ev.target.closest ? ev.target.closest('.lines a.page-link, .editor a.page-link') : null;
+    if (!link || link === bouncyActive) return;
     if (ev.relatedTarget && link.contains(ev.relatedTarget)) return;
     const info = linkInfo(link);
-    if (!info) {
-      if (bouncyActive) hideBouncy();
-      return;
-    }
+    if (!info) { if (bouncyActive) hideBouncy(); return; }
     window.clearTimeout(bouncyTimer);
     bouncyReq += 1;
     hideBouncyTipOnly();
@@ -1567,32 +1180,20 @@
     if (typeof url !== 'string' || url.charAt(0) !== '/' || url.charAt(1) === '/') return false;
     try {
       const u = new URL(url, window.location.origin);
-      if (u.origin !== window.location.origin) return false;
-      const segs = u.pathname.split('/').filter(Boolean);
-      if (segs.length < 2 || segs[1] === 'search') return false;
-      const title = decodeURIComponent(segs.slice(1).join('/')).replace(/_/g, ' ').trim();
-      return !!title;
-    } catch (_err) {
-      return false;
-    }
+      return u.origin === window.location.origin && !!parseArticlePath(u.pathname);
+    } catch (_err) { return false; }
   }
 
   function isArticleRoute() {
     const segs = window.location.pathname.split('/').filter(Boolean);
-    if (segs.length < 2 || segs[1] === 'search') return false;
-    return !!detectTitle().trim();
+    return segs.length >= 2 && segs[1] !== 'search' && !!detectTitle().trim();
   }
 
   function normalizeEchoItem(item) {
-    if (!item || typeof item !== 'object') return null;
-    if (typeof item.url !== 'string' || typeof item.title !== 'string') return null;
+    if (!item || typeof item !== 'object' || typeof item.url !== 'string' || typeof item.title !== 'string') return null;
     const title = item.title.trim();
     if (!title || !isArticleUrl(item.url)) return null;
-    return {
-      title: title.slice(0, 120),
-      line: typeof item.line === 'string' ? item.line.slice(0, 100) : '',
-      url: item.url,
-    };
+    return { title: title.slice(0, 120), line: typeof item.line === 'string' ? item.line.slice(0, 100) : '', url: item.url };
   }
 
   function currentPageSnapshot() {
@@ -1600,68 +1201,51 @@
     const title = detectTitle().trim();
     if (!title) return null;
     let line = '';
-    const lines = document.querySelectorAll('.lines .line:not(.line-title)');
-    for (const l of lines) {
+    for (const l of document.querySelectorAll('.lines .line:not(.line-title)')) {
       const t = cleanText(l);
-      if (t.length >= 2 && !/^from\s+\d{4}\/\d{2}\/\d{2}$/.test(t)) {
-        line = t;
-        break;
-      }
+      if (t.length >= 2 && !/^from\s+\d{4}\/\d{2}\/\d{2}$/.test(t)) { line = t; break; }
     }
     return { title: title.slice(0, 120), line: line.slice(0, 100), url: window.location.pathname };
   }
 
   function ensureEchoStack() {
     if (echoStack) return echoStack;
-    echoStack = makeEl('div', '');
-    echoStack.id = 'crapbox-echo-stack';
-    echoStack.setAttribute('aria-label', 'ECHO：直前に見たページ');
-    echoStack.hidden = true;
+    echoStack = el('div', { id: 'crapbox-echo-stack', 'aria-label': 'ECHO：直前に見たページ', hidden: true });
     document.body.appendChild(echoStack);
     return echoStack;
   }
 
-  function placeEchoStack() {
+  function placeEchoStack(pg) {
     if (!echoStack) return;
-    const anchor = document.querySelector('.page') || document.querySelector('.page-list');
+    const anchor = pg || document.querySelector('.page') || document.querySelector('.page-list');
     const anchorRect = anchor ? anchor.getBoundingClientRect() : null;
-    if (anchorRect) {
+    if (anchorRect && Math.floor(anchorRect.left) >= 120) {
       const leftGap = Math.floor(anchorRect.left);
-      if (leftGap >= 120) {
-        echoStack.style.left = '10px';
-        echoStack.style.right = 'auto';
-        echoStack.style.top = '54px';
-        echoStack.style.bottom = 'auto';
-        echoStack.style.maxWidth = Math.min(200, leftGap - 20) + 'px';
-        return;
-      }
+      Object.assign(echoStack.style, { left: '10px', right: 'auto', top: '54px', bottom: 'auto', maxWidth: Math.min(200, leftGap - 20) + 'px' });
+      return;
     }
-    echoStack.style.left = 'auto';
-    echoStack.style.right = '12px';
-    echoStack.style.top = 'auto';
-    echoStack.style.bottom = '56px';
-    echoStack.style.maxWidth = 'min(200px, calc(100vw - 24px))';
+    Object.assign(echoStack.style, { left: 'auto', right: '12px', top: 'auto', bottom: '56px', maxWidth: 'min(200px, calc(100vw - 24px))' });
   }
+
+  const uniqByUrl = (list, initial) => {
+    const seen = new Set(initial);
+    return list.filter((item) => !seen.has(item.url) && seen.add(item.url));
+  };
 
   function renderEcho() {
     const stack = ensureEchoStack();
     const show = !!state.echo && echoHist.length > 0;
     stack.textContent = '';
     stack.hidden = !show;
-    if (!show) {
-      placeEchoStack();
-      return;
-    }
+    if (!show) { placeEchoStack(); return; }
     echoHist.slice(0, 3).forEach((item, idx) => {
-      const a = makeEl('a', 'cb-echo-item');
-      a.href = item.url;
-      a.setAttribute('data-cb-echo', '-' + (idx + 1));
-      a.setAttribute('aria-label', 'ECHO -' + (idx + 1) + '：' + item.title + ' へ戻る');
       const detail = item.title + (item.line ? ' — ' + item.line : '');
-      a.title = detail;
-      a.appendChild(makeEl('span', 'cb-echo-tag', 'ECHO -' + (idx + 1)));
-      a.appendChild(makeEl('span', 'cb-echo-text', detail));
-      stack.appendChild(a);
+      stack.appendChild(el('a', {
+        class: 'cb-echo-item', href: item.url, 'data-cb-echo': '-' + (idx + 1), title: detail,
+        'aria-label': 'ECHO -' + (idx + 1) + '：' + item.title + ' へ戻る',
+      },
+        el('span', { class: 'cb-echo-tag', text: 'ECHO -' + (idx + 1) }),
+        el('span', { class: 'cb-echo-text', text: detail })));
     });
     placeEchoStack();
   }
@@ -1670,14 +1254,9 @@
     const cur = currentPageSnapshot();
     const rawHist = loadJsonSession(ECHO_HIST_KEY);
     let hist = Array.isArray(rawHist) ? rawHist.map(normalizeEchoItem).filter(Boolean) : [];
-    let last = normalizeEchoItem(loadJsonSession(ECHO_LAST_KEY));
+    const last = normalizeEchoItem(loadJsonSession(ECHO_LAST_KEY));
     if (!cur) {
-      const seen = new Set();
-      echoHist = hist.filter((item) => {
-        if (seen.has(item.url)) return false;
-        seen.add(item.url);
-        return true;
-      }).slice(0, 3);
+      echoHist = uniqByUrl(hist).slice(0, 3);
       renderEcho();
       return;
     }
@@ -1685,12 +1264,7 @@
       hist = [last, ...hist.filter((item) => item.url !== last.url && item.url !== cur.url)];
       ef.echoActivity = 1;
     }
-    const seen = new Set([cur.url]);
-    hist = hist.filter((item) => {
-      if (seen.has(item.url)) return false;
-      seen.add(item.url);
-      return true;
-    }).slice(0, 3);
+    hist = uniqByUrl(hist, [cur.url]).slice(0, 3);
     saveJsonSession(ECHO_HIST_KEY, hist);
     saveJsonSession(ECHO_LAST_KEY, cur);
     echoHist = hist;
@@ -1698,9 +1272,7 @@
   }
 
   /* ---------- 状態の適用 ---------- */
-  function saveEf() {
-    savePref(STORE.ef, JSON.stringify(state.ef));
-  }
+  const saveEf = () => savePref(STORE.ef, JSON.stringify(state.ef));
 
   function setTheme(next, persist) {
     state.theme = next === 'fors' ? 'fors' : 'manila';
@@ -1715,10 +1287,8 @@
   function setFx(key, on, persist) {
     if (!(key in FX_ATTR)) return;
     state[key] = !!on;
-    if (state[key]) {
-      state.bypass = false;
-      root.setAttribute(FX_ATTR[key], 'on');
-    } else root.removeAttribute(FX_ATTR[key]);
+    if (state[key]) { state.bypass = false; setAttr(root, FX_ATTR[key], 'on'); }
+    else setAttr(root, FX_ATTR[key], null);
     if (!state[key] && key in state.ef.maps && state.ef.maps[key]) {
       state.ef.maps[key] = false;
       saveEf();
@@ -1730,41 +1300,20 @@
       applyKasure();
       if (state.kasure) applyEfMaps();
     } else if (key === 'foldback') {
-      if (state.foldback) {
-        applyFoldback(FOLD_BASE);
-        applyEfMaps();
-      } else {
-        clearAttr(FOLD_ATTR);
-        metrics.foldTotal = 0;
-        metrics.foldMarked = 0;
-        metrics.foldRate = 0;
-        ef.lastFoldThreshold = -1;
-      }
+      if (state.foldback) { applyFoldback(FOLD_BASE); applyEfMaps(); }
+      else { clearAttr(FOLD_ATTR); clearFoldMetrics(); }
     } else if (key === 'ott') {
       applyDepthAttrs();
-      if (!state.ott) {
-        clearAttr(DEPTH_ATTR);
-        clearOttAmt();
-        root.removeAttribute(KEYFLASH_ATTR);
-      } else {
-        applyEfMaps();
-      }
+      if (!state.ott) { clearAttr(DEPTH_ATTR); clearOttAmt(); root.removeAttribute(KEYFLASH_ATTR); }
+      else applyEfMaps();
     } else if (key === 'gate') {
       if (state.gate) applyGate(0.3);
-      else {
-        clearAttr(GATED_ATTR);
-        metrics.gateTotal = 0;
-        metrics.gateMarked = 0;
-        ef.lastGateThreshold = -1;
-      }
+      else { clearAttr(GATED_ATTR); clearGateMetrics(); }
     } else if (key === 'yore') {
       if (state.yore) applyEfMaps();
       else setYoreScale(9);
-    } else if (key === 'bouncy') {
-      if (!state.bouncy) hideBouncy();
-    } else if (key === 'echo') {
-      renderEcho();
-    }
+    } else if (key === 'bouncy') { if (!state.bouncy) hideBouncy(); }
+    else if (key === 'echo') renderEcho();
     ef.dirty = true;
     updateLoop();
     syncUi();
@@ -1787,21 +1336,14 @@
   function flashScreen() {
     if (reduceMotion.matches) return;
     root.setAttribute('data-crapbox-flash', '1');
-    window.setTimeout(() => root.removeAttribute('data-crapbox-flash'), 120);
+    window.setTimeout(() => { if (root.hasAttribute('data-crapbox-flash')) root.removeAttribute('data-crapbox-flash'); }, 120);
   }
 
-  function randomSkip(count) {
-    const max = Math.max(0, count - JUMP_LIMIT);
-    return Math.floor(Math.random() * (max + 1));
-  }
+  const randomSkip = (count) => Math.floor(Math.random() * (Math.max(0, count - JUMP_LIMIT) + 1));
 
   async function fetchPageSlice(project, skip) {
-    const url = '/api/pages/' + encodeURIComponent(project) + '?limit=' + JUMP_LIMIT + '&skip=' + skip;
-    const res = await window.fetch(url, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      credentials: 'same-origin',
-    });
+    const res = await window.fetch('/api/pages/' + encodeURIComponent(project) + '?limit=' + JUMP_LIMIT + '&skip=' + skip,
+      { method: 'GET', headers: { Accept: 'application/json' }, credentials: 'same-origin' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
   }
@@ -1811,31 +1353,19 @@
     const current = detectTitle();
     let count = knownCount || Number(loadSession('crapbox-core:count:' + project)) || 0;
     let slice;
-
     if (!count) {
       slice = await fetchPageSlice(project, 0);
       count = Number(slice.count) || (Array.isArray(slice.pages) ? slice.pages.length : 0);
-      if (count > 0) {
-        knownCount = count;
-        saveSession('crapbox-core:count:' + project, String(count));
-      }
-      if (count > JUMP_LIMIT) {
-        slice = await fetchPageSlice(project, randomSkip(count));
-      }
-    } else {
-      slice = await fetchPageSlice(project, randomSkip(count));
-    }
+      if (count > 0) { knownCount = count; saveSession('crapbox-core:count:' + project, String(count)); }
+      if (count > JUMP_LIMIT) slice = await fetchPageSlice(project, randomSkip(count));
+    } else slice = await fetchPageSlice(project, randomSkip(count));
 
-    const pages = (Array.isArray(slice.pages) ? slice.pages : []).filter(
-      (page) => page && typeof page.title === 'string' && page.title.length > 0
-    );
-    if (pages.length === 0) throw new Error('No pages returned');
-
+    const pages = (Array.isArray(slice.pages) ? slice.pages : []).filter((page) => page && typeof page.title === 'string' && page.title.length > 0);
+    if (!pages.length) throw new Error('No pages returned');
     const pool = pages.filter((page) => page.title !== current);
     const source = pool.length ? pool : pages;
     const pick = source[Math.floor(Math.random() * source.length)];
-    const url = '/' + encodeURIComponent(project) + '/' + encodeTitle(pick.title);
-    return { title: pick.title, url, count, skip: slice.skip, project };
+    return { title: pick.title, url: '/' + encodeURIComponent(project) + '/' + encodeTitle(pick.title), count, skip: slice.skip, project };
   }
 
   function finishJumping() {
@@ -1853,63 +1383,18 @@
     syncUi();
     flashScreen();
     nudgeWalkerDash();
-
     let target;
-    try {
-      target = await chooseJumpTarget();
-    } catch (_err) {
+    try { target = await chooseJumpTarget(); } catch (_err) {
       finishJumping();
       setMessage('HIKIKAESU: GET 失敗（再試行）');
       return;
     }
-
     lastJump = target;
     const remain = reduceMotion.matches ? 0 : Math.max(0, 120 - (performance.now() - jumpingStartedAt));
-    jumpingTimer = window.setTimeout(() => {
-      window.location.href = target.url;
-    }, remain);
+    jumpingTimer = window.setTimeout(() => { window.location.href = target.url; }, remain);
   }
 
   /* ---------- TOY FX ミニスキフ（ユーロラック／ペダルボード） ---------- */
-  const FX_ORDER = ['bouncy', 'echo', 'gate', 'kasure', 'yore', 'foldback', 'ott'];
-  const SOURCE_LABEL = { carrier: 'CARRIER', typing: 'TRIG', postfx: 'POST' };
-  const PRESETS = [
-    {
-      id: 'crunch',
-      label: '01 CRUNCH',
-      fx: ['kasure', 'ott'],
-      maps: ['kasure', 'ott'],
-      source: 'typing',
-      mode: 'ff',
-    },
-    {
-      id: 'fold',
-      label: '02 FOLD',
-      fx: ['foldback', 'kasure'],
-      maps: ['foldback', 'kasure'],
-      source: 'carrier',
-      mode: 'ff',
-    },
-    {
-      id: '1hop',
-      label: '03 1-HOP',
-      fx: ['bouncy', 'echo', 'gate'],
-      maps: [],
-      source: 'carrier',
-      mode: 'ff',
-    },
-    {
-      id: 'self',
-      label: '04 SELF',
-      fx: ['yore', 'kasure'],
-      maps: ['yore', 'kasure', 'selfFall'],
-      source: 'postfx',
-      mode: 'fb',
-      fb: 0.72,
-    },
-  ];
-  const PRESET_ALIAS = { 'kasure-ott': 'crunch', foldback: 'fold', bouncy: '1hop', chaos: 'self' };
-
   let dock = null;
   let toggleBtn = null;
   let toggleLed = null;
@@ -1936,55 +1421,30 @@
 
   function setMessage(text) {
     if (!messageEl) return;
-    if (text) {
-      messageEl.textContent = text;
-      messageEl.hidden = false;
-    } else {
-      messageEl.textContent = '';
-      messageEl.hidden = true;
-    }
+    setText(messageEl, text || '');
+    messageEl.hidden = !text;
   }
 
-  function cvDestNames() {
-    return CV_DEST_ORDER.filter((k) => state.ef.maps[k]).map((k) => CV_NAME[k]);
-  }
+  const cvDestNames = () => CV_DEST_ORDER.filter((k) => state.ef.maps[k]).map((k) => CV_NAME[k]);
 
   function activePresetId() {
+    const maps = state.ef.maps;
     for (const p of PRESETS) {
       if (state.ef.source !== p.source || state.ef.mode !== p.mode) continue;
-      let match = true;
-      for (const k of FX_ORDER) {
-        if (!!state[k] !== p.fx.includes(k)) {
-          match = false;
-          break;
-        }
-      }
-      if (match) {
-        for (const k of ALL_MAP_KEYS) {
-          if (!!state.ef.maps[k] !== p.maps.includes(k)) {
-            match = false;
-            break;
-          }
-        }
-      }
-      if (match) return p.id;
+      if (FX_ORDER.some((k) => !!state[k] !== p.fx.includes(k))) continue;
+      if (ALL_MAP_KEYS.some((k) => !!maps[k] !== p.maps.includes(k))) continue;
+      return p.id;
     }
     return '';
   }
 
   function applyPreset(id) {
-    const preset = PRESETS.find((p) => p.id === (PRESET_ALIAS[id] || id));
+    const preset = PRESETS.find((p) => p.id === id);
     if (!preset) return;
     state.bypass = false;
-    ALL_MAP_KEYS.forEach((k) => {
-      state.ef.maps[k] = false;
-    });
-    FX_ORDER.forEach((k) => {
-      setFx(k, preset.fx.includes(k), true);
-    });
-    preset.maps.forEach((k) => {
-      state.ef.maps[k] = true;
-    });
+    ALL_MAP_KEYS.forEach((k) => { state.ef.maps[k] = false; });
+    FX_ORDER.forEach((k) => setFx(k, preset.fx.includes(k), true));
+    preset.maps.forEach((k) => { state.ef.maps[k] = true; });
     state.ef.source = preset.source;
     state.ef.mode = preset.mode;
     if (typeof preset.fb === 'number') state.ef.fb = preset.fb;
@@ -1998,12 +1458,8 @@
 
   function allOff() {
     state.bypass = false;
-    FX_ORDER.forEach((k) => {
-      setFx(k, false, true);
-    });
-    ALL_MAP_KEYS.forEach((k) => {
-      state.ef.maps[k] = false;
-    });
+    FX_ORDER.forEach((k) => setFx(k, false, true));
+    ALL_MAP_KEYS.forEach((k) => { state.ef.maps[k] = false; });
     state.ef.mode = 'ff';
     saveEf();
     applyEfMaps();
@@ -2013,18 +1469,10 @@
   }
 
   function setBypass(on) {
-    if (!on) {
-      state.bypass = false;
-      syncUi();
-      return;
-    }
+    if (!on) { state.bypass = false; syncUi(); return; }
     state.bypass = true;
-    FX_ORDER.forEach((k) => {
-      setFx(k, false, true);
-    });
-    ALL_MAP_KEYS.forEach((k) => {
-      state.ef.maps[k] = false;
-    });
+    FX_ORDER.forEach((k) => setFx(k, false, true));
+    ALL_MAP_KEYS.forEach((k) => { state.ef.maps[k] = false; });
     state.ef.mode = 'ff';
     hideBouncy();
     saveEf();
@@ -2039,9 +1487,7 @@
     state.ef.maps[key] = !!on;
     if (state.ef.maps[key]) {
       state.bypass = false;
-      if (key !== 'selfFall' && !state[key]) {
-        setFx(key, true, true);
-      }
+      if (key !== 'selfFall' && !state[key]) setFx(key, true, true);
     }
     saveEf();
     handleMapChange(key);
@@ -2049,138 +1495,78 @@
 
   function toggleCvJack(key) {
     if (!(key in state.ef.maps)) return;
-    if (state.ef.maps[key]) {
-      setMap(key, false);
-      return;
-    }
+    if (state.ef.maps[key]) { setMap(key, false); return; }
     state.bypass = false;
     state.ef.maps[key] = true;
-    if (!state[key]) {
-      setFx(key, true, true);
-    }
+    if (!state[key]) setFx(key, true, true);
     saveEf();
     handleMapChange(key);
-  }
-
-  function makeSegButton(attr, value, label, title, store) {
-    const btn = makeEl('button', 'cb-seg-btn', label);
-    btn.type = 'button';
-    btn.setAttribute(attr, value);
-    btn.setAttribute('aria-pressed', 'false');
-    btn.setAttribute('aria-label', title);
-    btn.title = title;
-    store[value] = btn;
-    return btn;
-  }
-
-  function makeFaderInput(key, aria, value) {
-    const input = document.createElement('input');
-    input.type = 'range';
-    input.className = 'cb-range';
-    input.min = '0';
-    input.max = '100';
-    input.step = '1';
-    input.setAttribute('data-cb-range', key);
-    input.setAttribute('aria-label', aria);
-    input.title = aria;
-    input.value = String(Math.round(value * 100));
-    rangeInputs[key] = input;
-    return input;
-  }
-
-  function makeFader(key, label, value) {
-    const col = makeEl('div', 'cb-fader');
-    col.setAttribute('data-range-row', key);
-    const top = makeEl('div', 'cb-fader-top');
-    top.appendChild(makeEl('span', 'cb-fader-label', label));
-    const out = makeEl('span', 'cb-fader-val', String(Math.round(value * 100)));
-    top.appendChild(out);
-    col.appendChild(top);
-    col.appendChild(makeFaderInput(key, label + ' エンベロープ', value));
-    rangeOuts[key] = out;
-    return col;
   }
 
   function updateClock() {
     if (!clockEl) return;
     const d = new Date();
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    clockEl.textContent = hh + ':' + mm;
+    setText(clockEl, String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'));
   }
 
   function syncUi() {
     if (!toggleBtn) return;
-    const isFors = state.theme === 'fors';
-    controls.theme.btn.setAttribute('aria-pressed', isFors ? 'true' : 'false');
+    setAttr(controls.theme.btn, 'aria-pressed', state.theme === 'fors' ? 'true' : 'false');
 
     FX_ORDER.forEach((key) => {
       const c = controls[key];
       if (!c) return;
       const on = !!state[key];
-      c.btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      setAttr(c.btn, 'aria-pressed', on ? 'true' : 'false');
       const pm = pedalMeters[key];
       if (pm) {
         const active = on && !!state.ef.maps[key];
-        pm.row.setAttribute('data-cv-active', active ? '1' : '0');
-        if (!active && meterState[key] !== 0) {
-          meterState[key] = 0;
-          pm.fill.style.width = '0%';
-        }
+        setAttr(pm.row, 'data-cv-active', active ? '1' : '0');
+        if (!active && meterState[key] !== 0) { meterState[key] = 0; setWidth(pm.fill, 0); }
       }
     });
 
-    CV_KEYS.forEach((k) => {
-      if (cvBtns[k]) cvBtns[k].setAttribute('aria-pressed', state.ef.maps[k] ? 'true' : 'false');
-    });
-    if (selfBtn) selfBtn.setAttribute('aria-pressed', state.ef.maps.selfFall ? 'true' : 'false');
+    CV_KEYS.forEach((k) => setAttr(cvBtns[k], 'aria-pressed', state.ef.maps[k] ? 'true' : 'false'));
+    setAttr(selfBtn, 'aria-pressed', state.ef.maps.selfFall ? 'true' : 'false');
 
     const dests = cvDestNames();
+    const destTxt = dests.length ? dests.join(' · ') : 'UNPATCHED';
     if (cvOutEl) {
-      const txt = dests.length ? dests.join(' · ') : 'UNPATCHED';
-      if (cvOutEl.textContent !== txt) cvOutEl.textContent = txt;
-      cvOutEl.title = txt;
-      cvOutEl.setAttribute('data-empty', dests.length ? '0' : '1');
+      setText(cvOutEl, destTxt);
+      setAttr(cvOutEl, 'title', destTxt);
+      setAttr(cvOutEl, 'data-empty', dests.length ? '0' : '1');
     }
 
     const activePreset = activePresetId();
-    Object.keys(presetBtns).forEach((id) => {
-      presetBtns[id].setAttribute('aria-pressed', id === activePreset ? 'true' : 'false');
-    });
-
-    Object.keys(sourceBtns).forEach((k) => {
-      sourceBtns[k].setAttribute('aria-pressed', state.ef.source === k ? 'true' : 'false');
-    });
+    Object.keys(presetBtns).forEach((id) => setAttr(presetBtns[id], 'aria-pressed', id === activePreset ? 'true' : 'false'));
+    Object.keys(sourceBtns).forEach((k) => setAttr(sourceBtns[k], 'aria-pressed', state.ef.source === k ? 'true' : 'false'));
 
     const fbOn = state.ef.mode === 'fb';
-    if (modeBtn) {
-      modeBtn.setAttribute('aria-pressed', fbOn ? 'true' : 'false');
-      modeBtn.setAttribute('data-mode', fbOn ? 'fb' : 'ff');
-    }
+    setAttr(modeBtn, 'aria-pressed', fbOn ? 'true' : 'false');
+    setAttr(modeBtn, 'data-mode', fbOn ? 'fb' : 'ff');
 
     ['rise', 'fall', 'fb'].forEach((key) => {
-      const v = Math.round(state.ef[key] * 100);
-      if (rangeInputs[key]) rangeInputs[key].value = String(v);
-      if (rangeOuts[key]) rangeOuts[key].textContent = String(v);
+      const v = String(Math.round(state.ef[key] * 100));
+      if (rangeInputs[key] && rangeInputs[key].value !== v) rangeInputs[key].value = v;
+      setText(rangeOuts[key], v);
     });
-    if (fbRow) fbRow.setAttribute('data-disabled', fbOn ? 'false' : 'true');
+    setAttr(fbRow, 'data-disabled', fbOn ? 'false' : 'true');
     if (fbInput) fbInput.disabled = !fbOn;
-
-    if (bypassBtn) bypassBtn.setAttribute('aria-pressed', state.bypass ? 'true' : 'false');
+    setAttr(bypassBtn, 'aria-pressed', state.bypass ? 'true' : 'false');
 
     const anyOn = FX_ORDER.some((k) => state[k]) || !!state.ef.maps.selfFall;
     if (toggleLed) toggleLed.classList.toggle('is-on', anyOn);
-    toggleBtn.setAttribute('data-any-on', anyOn ? '1' : '0');
-    toggleBtn.setAttribute('aria-expanded', state.open ? 'true' : 'false');
-    toggleBtn.setAttribute('aria-label', state.open ? 'FX RACK を閉じる' : 'FX RACK を開く');
-    caretEl.textContent = state.open ? '−' : '+';
+    setAttr(toggleBtn, 'data-any-on', anyOn ? '1' : '0');
+    setAttr(toggleBtn, 'aria-expanded', state.open ? 'true' : 'false');
+    setAttr(toggleBtn, 'aria-label', state.open ? 'FX RACK を閉じる' : 'FX RACK を開く');
+    setText(caretEl, state.open ? '−' : '+');
     if (panelEl) panelEl.hidden = !state.open;
 
     if (jumpBtn) {
       jumpBtn.disabled = state.jumping;
-      jumpBtn.setAttribute('aria-busy', state.jumping ? 'true' : 'false');
+      setAttr(jumpBtn, 'aria-busy', state.jumping ? 'true' : 'false');
     }
-    if (walkerEl) walkerEl.setAttribute('data-jumping', state.jumping ? '1' : '0');
+    setAttr(walkerEl, 'data-jumping', state.jumping ? '1' : '0');
     updateEfReadout();
   }
 
@@ -2191,316 +1577,171 @@
       drawWalkerPlate();
       drawScope();
       updateEfReadout();
-    } else {
-      hideBouncy();
-    }
+    } else hideBouncy();
     updateLoop();
     syncUi();
+  }
+
+  function makeFader(key, label, value, topExtra) {
+    const out = el('span', { class: 'cb-fader-val', text: String(Math.round(value * 100)) });
+    const input = el('input', {
+      class: 'cb-range', type: 'range', min: '0', max: '100', step: '1', 'data-cb-range': key,
+      'aria-label': label + ' エンベロープ', title: label + ' エンベロープ', value: String(Math.round(value * 100)),
+    });
+    rangeInputs[key] = input;
+    rangeOuts[key] = out;
+    return el('div', { class: 'cb-fader', 'data-range-row': key },
+      el('div', { class: 'cb-fader-top' }, el('span', { class: 'cb-fader-label', text: label }), topExtra, out), input);
   }
 
   function mountDock() {
     if (document.getElementById('crapbox-toy-dock')) return;
 
-    dock = makeEl('div', '');
-    dock.id = 'crapbox-toy-dock';
-    dock.setAttribute('role', 'region');
-    dock.setAttribute('aria-label', 'FX RACK');
+    toggleLed = el('span', { class: 'cb-dock-led', 'aria-hidden': 'true' });
+    efMiniFill = el('span', { class: 'cb-dock-ef-fill' });
+    clockEl = el('span', { class: 'cb-dock-clock', text: '--:--', 'aria-label': '現在時刻' });
+    caretEl = el('span', { class: 'cb-dock-caret', text: '+', 'aria-hidden': 'true' });
+    toggleBtn = btn({
+      class: 'cb-dock-toggle', 'aria-controls': 'crapbox-toy-panel', 'aria-expanded': 'false',
+      on: { click: () => setOpen(!state.open) },
+    }, toggleLed, el('span', { class: 'cb-dock-title', text: 'FX RACK' }), el('span', { class: 'cb-dock-ef', 'aria-hidden': 'true' }, efMiniFill), clockEl, caretEl);
 
-    toggleBtn = makeEl('button', 'cb-dock-toggle');
-    toggleBtn.type = 'button';
-    toggleBtn.setAttribute('aria-controls', 'crapbox-toy-panel');
-    toggleBtn.setAttribute('aria-expanded', 'false');
-    toggleLed = makeEl('span', 'cb-dock-led');
-    toggleLed.setAttribute('aria-hidden', 'true');
-    const title = makeEl('span', 'cb-dock-title', 'FX RACK');
-    const efMini = makeEl('span', 'cb-dock-ef');
-    efMini.setAttribute('aria-hidden', 'true');
-    efMiniFill = makeEl('span', 'cb-dock-ef-fill');
-    efMini.appendChild(efMiniFill);
-    clockEl = makeEl('span', 'cb-dock-clock', '--:--');
-    clockEl.setAttribute('aria-label', '現在時刻');
-    caretEl = makeEl('span', 'cb-dock-caret', '+');
-    caretEl.setAttribute('aria-hidden', 'true');
-    toggleBtn.appendChild(toggleLed);
-    toggleBtn.appendChild(title);
-    toggleBtn.appendChild(efMini);
-    toggleBtn.appendChild(clockEl);
-    toggleBtn.appendChild(caretEl);
-    toggleBtn.addEventListener('click', () => setOpen(!state.open));
-
-    panelEl = makeEl('div', 'cb-dock-panel');
-    panelEl.id = 'crapbox-toy-panel';
-    panelEl.hidden = true;
-
-    const skiff = makeEl('div', 'cb-skiff');
-    ['tl', 'tr', 'bl', 'br'].forEach((pos) => {
-      const screw = makeEl('span', 'cb-screw cb-screw-' + pos, '⊕');
-      screw.setAttribute('aria-hidden', 'true');
-      skiff.appendChild(screw);
-    });
-
-    /* スキッフトップバー：FX SKIFF ＋ FORS ＋ BYPASS（歩く人と引き返すは独立プレートへ分離） */
-    const top = makeEl('div', 'cb-skiff-top');
-    top.appendChild(makeEl('span', 'cb-skiff-title', 'FX SKIFF'));
-
-    const themeBtn = makeEl('button', 'cb-tgl cb-fors');
-    themeBtn.type = 'button';
-    themeBtn.setAttribute('data-cb-switch', 'theme');
-    themeBtn.setAttribute('aria-pressed', 'false');
-    themeBtn.setAttribute('aria-label', 'FORS 盤へ切替');
-    themeBtn.title = 'FORS 盤（マスタード盤 ⇄ アルミ灰盤）';
-    const themeLed = makeEl('span', 'cb-tgl-led');
-    themeLed.setAttribute('aria-hidden', 'true');
-    themeBtn.appendChild(themeLed);
-    themeBtn.appendChild(document.createTextNode('FORS'));
+    const themeBtn = btn({
+      class: 'cb-tgl cb-fors', 'data-cb-switch': 'theme', 'aria-pressed': 'false', 'aria-label': 'FORS 盤へ切替', title: 'FORS 盤（マスタード盤 ⇄ アルミ灰盤）',
+      on: { click: () => setTheme(state.theme === 'fors' ? 'manila' : 'fors', true) },
+    }, el('span', { class: 'cb-tgl-led', 'aria-hidden': 'true' }), 'FORS');
     controls.theme = { btn: themeBtn };
-    themeBtn.addEventListener('click', () => setTheme(state.theme === 'fors' ? 'manila' : 'fors', true));
 
-    bypassBtn = makeEl('button', 'cb-bypass', 'BYPASS');
-    bypassBtn.type = 'button';
-    bypassBtn.setAttribute('data-cb-bypass', '1');
-    bypassBtn.setAttribute('aria-pressed', 'false');
-    bypassBtn.setAttribute('aria-label', 'BYPASS：全 FX・CV パッチ・FB を一括バイパス');
-    bypassBtn.title = 'BYPASS：全 FX・CV パッチ・FB を一括バイパス';
-    bypassBtn.addEventListener('click', () => {
-      if (state.bypass) setBypass(false);
-      else setBypass(true);
+    bypassBtn = btn({
+      class: 'cb-bypass', 'data-cb-bypass': '1', 'aria-pressed': 'false', text: 'BYPASS',
+      'aria-label': 'BYPASS：全 FX・CV パッチ・FB を一括バイパス', title: 'BYPASS：全 FX・CV パッチ・FB を一括バイパス',
+      on: { click: () => setBypass(!state.bypass) },
     });
 
-    top.appendChild(themeBtn);
-    top.appendChild(bypassBtn);
-    skiff.appendChild(top);
+    const patch = el('section', { class: 'cb-patch', 'aria-label': 'PATCH' },
+      el('div', { class: 'cb-row-head' }, el('span', { class: 'cb-row-title', text: 'PATCH' }), el('span', { class: 'cb-row-sub', text: 'BANK 01–04' })),
+      el('div', { class: 'cb-banks', role: 'group', 'aria-label': 'PATCH プリセット' },
+        PRESETS.map((p) => {
+          const b = btn({
+            class: 'cb-bank', 'data-cb-preset': p.id, 'aria-pressed': 'false', text: p.label, 'aria-label': p.label + ' パッチ',
+            title: p.label + '：' + SOURCE_LABEL[p.source] + ' → ' + p.fx.map((k) => k.toUpperCase()).join(' + '),
+            on: { click: () => applyPreset(p.id) },
+          });
+          presetBtns[p.id] = b;
+          return b;
+        })));
 
-    /* PATCH：1クリック・プリセット4連 */
-    const patch = makeEl('section', 'cb-patch');
-    patch.setAttribute('aria-label', 'PATCH');
-    const patchHead = makeEl('div', 'cb-row-head');
-    patchHead.appendChild(makeEl('span', 'cb-row-title', 'PATCH'));
-    patchHead.appendChild(makeEl('span', 'cb-row-sub', 'BANK 01–04'));
-    patch.appendChild(patchHead);
-    const banks = makeEl('div', 'cb-banks');
-    banks.setAttribute('role', 'group');
-    banks.setAttribute('aria-label', 'PATCH プリセット');
-    PRESETS.forEach((p) => {
-      const b = makeEl('button', 'cb-bank', p.label);
-      b.type = 'button';
-      b.setAttribute('data-cb-preset', p.id);
-      b.setAttribute('aria-pressed', 'false');
-      b.setAttribute('aria-label', p.label + ' パッチ');
-      b.title = p.label + '：' + SOURCE_LABEL[p.source] + ' → ' + p.fx.map((k) => k.toUpperCase()).join(' + ');
-      b.addEventListener('click', () => applyPreset(p.id));
-      presetBtns[p.id] = b;
-      banks.appendChild(b);
+    scopeCanvas = el('canvas', {
+      class: 'cb-scope-canvas', id: 'crapbox-ef-scope', width: 288, height: 38, role: 'img', 'aria-label': 'CV OUT の 1-bit オシロスコープ',
     });
-    patch.appendChild(banks);
-    skiff.appendChild(patch);
+    scopeEf = el('span', { class: 'cb-mod-out', text: 'OUT 0.00' });
 
-    /* MOD // ENV FOLLOWER */
-    const mod = makeEl('section', 'cb-mod');
-    mod.setAttribute('aria-label', 'MOD // ENV FOLLOWER');
-    const modHead = makeEl('div', 'cb-mod-head');
-    modHead.appendChild(makeEl('span', 'cb-mod-title', 'MOD // ENV FOLLOWER'));
-    scopeEf = makeEl('span', 'cb-mod-out', 'OUT 0.00');
-    modHead.appendChild(scopeEf);
-    mod.appendChild(modHead);
-
-    scopeCanvas = document.createElement('canvas');
-    scopeCanvas.className = 'cb-scope-canvas';
-    scopeCanvas.id = 'crapbox-ef-scope';
-    scopeCanvas.width = 288;
-    scopeCanvas.height = 38;
-    scopeCanvas.setAttribute('role', 'img');
-    scopeCanvas.setAttribute('aria-label', 'CV OUT の 1-bit オシロスコープ');
-    mod.appendChild(scopeCanvas);
-
-    const srcRow = makeEl('div', 'cb-src-row');
-    srcRow.appendChild(makeEl('span', 'cb-mini-label', 'SRC'));
-    const srcSeg = makeEl('div', 'cb-seg');
-    srcSeg.setAttribute('role', 'group');
-    srcSeg.setAttribute('aria-label', 'SRC');
-    [
-      ['carrier', 'CARRIER', 'CARRIER：視界テキストの密度'],
-      ['typing', 'TRIG', 'TRIG：打鍵・スクロール'],
-      ['postfx', 'POST', 'POST：FX 後の出力'],
-    ].forEach(([key, label, title]) => {
-      const b = makeSegButton('data-cb-source', key, label, title, sourceBtns);
-      b.addEventListener('click', () => {
-        state.ef.source = key;
-        saveEf();
-        ef.dirty = true;
-        syncUi();
-      });
-      srcSeg.appendChild(b);
-    });
-    srcRow.appendChild(srcSeg);
-    mod.appendChild(srcRow);
-
-    const faders = makeEl('div', 'cb-faders');
-    faders.setAttribute('role', 'group');
-    faders.setAttribute('aria-label', 'ENV');
-    faders.appendChild(makeFader('rise', 'RISE', state.ef.rise));
-    faders.appendChild(makeFader('fall', 'FALL', state.ef.fall));
-
-    fbRow = makeEl('div', 'cb-fader');
-    fbRow.setAttribute('data-range-row', 'fb');
-    const fbTop = makeEl('div', 'cb-fader-top');
-    fbTop.appendChild(makeEl('span', 'cb-fader-label', 'FB'));
-    modeBtn = makeEl('button', 'cb-mode-btn', 'FF/FB');
-    modeBtn.type = 'button';
-    modeBtn.setAttribute('data-cb-mode', '1');
-    modeBtn.setAttribute('aria-pressed', 'false');
-    modeBtn.setAttribute('aria-label', 'FF / FB トグル：FB で OUT を FALL へ再帰');
-    modeBtn.title = 'FF / FB トグル：FB で OUT を FALL へ再帰';
-    modeBtn.addEventListener('click', () => {
-      state.ef.mode = state.ef.mode === 'fb' ? 'ff' : 'fb';
-      saveEf();
-      ef.dirty = true;
-      updateLoop();
-      syncUi();
-    });
-    fbTop.appendChild(modeBtn);
-    const fbOut = makeEl('span', 'cb-fader-val', String(Math.round(state.ef.fb * 100)));
-    fbTop.appendChild(fbOut);
-    fbRow.appendChild(fbTop);
-    fbInput = makeFaderInput('fb', 'FB フィードバック量', state.ef.fb);
-    fbRow.appendChild(fbInput);
-    rangeOuts.fb = fbOut;
-    faders.appendChild(fbRow);
-    mod.appendChild(faders);
-
-    const cvRow = makeEl('div', 'cb-cv-row');
-    const cvOut = makeEl('div', 'cb-cv-out');
-    cvOut.appendChild(makeEl('span', 'cb-cv-label', 'CV OUT ──▶'));
-    cvOutEl = makeEl('span', 'cb-cv-dest', 'UNPATCHED');
-    cvOutEl.setAttribute('data-empty', '1');
-    cvOut.appendChild(cvOutEl);
-    selfBtn = makeEl('button', 'cb-self-btn');
-    selfBtn.type = 'button';
-    selfBtn.setAttribute('data-cb-self', '1');
-    selfBtn.setAttribute('aria-pressed', 'false');
-    selfBtn.setAttribute('aria-label', 'SELF：OUT を自身の FALL へ再帰パッチ');
-    selfBtn.title = 'SELF：OUT を自身の FALL へ再帰パッチ';
-    const selfLed = makeEl('span', 'cb-led');
-    selfLed.setAttribute('aria-hidden', 'true');
-    selfBtn.appendChild(selfLed);
-    selfBtn.appendChild(makeEl('span', '', '◎ SELF'));
-    selfBtn.addEventListener('click', () => {
-      setMap('selfFall', !state.ef.maps.selfFall);
-    });
-    cvRow.appendChild(cvOut);
-    cvRow.appendChild(selfBtn);
-    mod.appendChild(cvRow);
-    skiff.appendChild(mod);
-
-    /* FX CHAIN：MIDI FX (3) → AUDIO FX (4) の縦列ペダルボード */
-    const chain = makeEl('section', 'cb-chain');
-    chain.setAttribute('aria-label', 'FX CHAIN');
-    const chainHead = makeEl('div', 'cb-chain-head');
-    chainHead.appendChild(makeEl('span', 'cb-chain-title', 'FX CHAIN'));
-    chainHead.appendChild(makeEl('span', 'cb-chain-path', 'MIDI → AUDIO'));
-    chain.appendChild(chainHead);
-
-    const addGroup = (label, defs) => {
-      chain.appendChild(makeEl('div', 'cb-chain-sec', label));
-      const group = makeEl('div', 'cb-chain-group');
-      defs.forEach(([key, name, tag, hasCv]) => {
-        const row = makeEl('div', 'cb-pedal');
-        row.setAttribute('data-cb-pedal', key);
-        const sw = makeEl('button', 'cb-pedal-sw');
-        sw.type = 'button';
-        sw.setAttribute('data-cb-switch', key);
-        sw.setAttribute('aria-pressed', 'false');
-        sw.setAttribute('aria-label', name + ' / ' + tag + ' ペダル ON/OFF');
-        sw.title = name + ' / ' + tag;
-        const ledEl = makeEl('span', 'cb-pedal-led');
-        ledEl.setAttribute('aria-hidden', 'true');
-        sw.appendChild(ledEl);
-        sw.appendChild(makeEl('span', 'cb-pedal-name', name));
-        sw.appendChild(makeEl('span', 'cb-pedal-tag', tag));
-        const meter = makeEl('span', 'cb-pedal-meter');
-        meter.setAttribute('aria-hidden', 'true');
-        const fill = makeEl('span', 'cb-pedal-meter-fill');
-        meter.appendChild(fill);
-        sw.appendChild(meter);
-        sw.addEventListener('click', () => {
-          state.bypass = false;
-          setFx(key, !state[key], true);
+    const srcSeg = el('div', { class: 'cb-seg', role: 'group', 'aria-label': 'SRC' },
+      SOURCES.map(([key, label, title]) => {
+        const b = btn({
+          class: 'cb-seg-btn', text: label, 'data-cb-source': key, 'aria-pressed': 'false', 'aria-label': title, title,
+          on: { click: () => { state.ef.source = key; saveEf(); ef.dirty = true; syncUi(); } },
         });
-        row.appendChild(sw);
-        if (hasCv) {
-          const jack = makeEl('button', 'cb-jack');
-          jack.type = 'button';
-          jack.setAttribute('data-cb-cv', key);
-          jack.setAttribute('aria-pressed', 'false');
-          jack.setAttribute('aria-label', name + ' CV IN ジャック');
-          jack.title = 'CV IN ── ' + name + '（クリックでパッチ／解除）';
-          const glyph = makeEl('span', 'cb-jack-glyph', '◎');
-          glyph.setAttribute('aria-hidden', 'true');
-          jack.appendChild(glyph);
-          jack.appendChild(makeEl('span', 'cb-jack-txt', 'CV'));
-          jack.addEventListener('click', () => toggleCvJack(key));
-          row.appendChild(jack);
-          cvBtns[key] = jack;
-        } else {
-          const tap = makeEl('span', 'cb-tap', '3-TAP');
-          tap.setAttribute('aria-hidden', 'true');
-          row.appendChild(tap);
-        }
-        pedalMeters[key] = { row, fill };
-        controls[key] = { btn: sw };
-        group.appendChild(row);
-      });
+        sourceBtns[key] = b;
+        return b;
+      }));
+
+    modeBtn = btn({
+      class: 'cb-mode-btn', text: 'FF/FB', 'data-cb-mode': '1', 'aria-pressed': 'false',
+      'aria-label': 'FF / FB トグル：FB で OUT を FALL へ再帰', title: 'FF / FB トグル：FB で OUT を FALL へ再帰',
+      on: { click: () => { state.ef.mode = state.ef.mode === 'fb' ? 'ff' : 'fb'; saveEf(); ef.dirty = true; updateLoop(); syncUi(); } },
+    });
+
+    fbRow = el('div', { class: 'cb-fader', 'data-range-row': 'fb' },
+      el('div', { class: 'cb-fader-top' },
+        el('span', { class: 'cb-fader-label', text: 'FB' }),
+        modeBtn,
+        rangeOuts.fb = el('span', { class: 'cb-fader-val', text: String(Math.round(state.ef.fb * 100)) })),
+      fbInput = el('input', {
+        class: 'cb-range', type: 'range', min: '0', max: '100', step: '1', 'data-cb-range': 'fb',
+        'aria-label': 'FB フィードバック量', title: 'FB フィードバック量', value: String(Math.round(state.ef.fb * 100)),
+      }));
+    rangeInputs.fb = fbInput;
+
+    const faders = el('div', { class: 'cb-faders', role: 'group', 'aria-label': 'ENV' },
+      makeFader('rise', 'RISE', state.ef.rise), makeFader('fall', 'FALL', state.ef.fall), fbRow);
+
+    cvOutEl = el('span', { class: 'cb-cv-dest', text: 'UNPATCHED', 'data-empty': '1' });
+    selfBtn = btn({
+      class: 'cb-self-btn', 'data-cb-self': '1', 'aria-pressed': 'false',
+      'aria-label': 'SELF：OUT を自身の FALL へ再帰パッチ', title: 'SELF：OUT を自身の FALL へ再帰パッチ',
+      on: { click: () => setMap('selfFall', !state.ef.maps.selfFall) },
+    }, el('span', { class: 'cb-led', 'aria-hidden': 'true' }), el('span', { text: '◎ SELF' }));
+
+    const mod = el('section', { class: 'cb-mod', 'aria-label': 'MOD // ENV FOLLOWER' },
+      el('div', { class: 'cb-mod-head' }, el('span', { class: 'cb-mod-title', text: 'MOD // ENV FOLLOWER' }), scopeEf),
+      scopeCanvas,
+      el('div', { class: 'cb-src-row' }, el('span', { class: 'cb-mini-label', text: 'SRC' }), srcSeg),
+      faders,
+      el('div', { class: 'cb-cv-row' },
+        el('div', { class: 'cb-cv-out' }, el('span', { class: 'cb-cv-label', text: 'CV OUT ──▶' }), cvOutEl),
+        selfBtn));
+
+    const chain = el('section', { class: 'cb-chain', 'aria-label': 'FX CHAIN' },
+      el('div', { class: 'cb-chain-head' }, el('span', { class: 'cb-chain-title', text: 'FX CHAIN' }), el('span', { class: 'cb-chain-path', text: 'MIDI → AUDIO' })));
+    PEDALS.forEach(([label, defs]) => {
+      const group = el('div', { class: 'cb-chain-group' },
+        defs.map(([key, name, tag, hasCv]) => {
+          const fill = el('span', { class: 'cb-pedal-meter-fill' });
+          const sw = btn({
+            class: 'cb-pedal-sw', 'data-cb-switch': key, 'aria-pressed': 'false',
+            'aria-label': name + ' / ' + tag + ' ペダル ON/OFF', title: name + ' / ' + tag,
+            on: { click: () => { state.bypass = false; setFx(key, !state[key], true); } },
+          },
+            el('span', { class: 'cb-pedal-led', 'aria-hidden': 'true' }),
+            el('span', { class: 'cb-pedal-name', text: name }),
+            el('span', { class: 'cb-pedal-tag', text: tag }),
+            el('span', { class: 'cb-pedal-meter', 'aria-hidden': 'true' }, fill));
+          let cvSlot;
+          if (hasCv) {
+            cvBtns[key] = btn({
+              class: 'cb-jack', 'data-cb-cv': key, 'aria-pressed': 'false',
+              'aria-label': name + ' CV IN ジャック', title: 'CV IN ── ' + name + '（クリックでパッチ／解除）',
+              on: { click: () => toggleCvJack(key) },
+            }, el('span', { class: 'cb-jack-glyph', text: '◎', 'aria-hidden': 'true' }), el('span', { class: 'cb-jack-txt', text: 'CV' }));
+            cvSlot = cvBtns[key];
+          } else cvSlot = el('span', { class: 'cb-tap', text: '3-TAP', 'aria-hidden': 'true' });
+          const row = el('div', { class: 'cb-pedal', 'data-cb-pedal': key }, sw, cvSlot);
+          pedalMeters[key] = { row, fill };
+          controls[key] = { btn: sw };
+          return row;
+        }));
+      chain.appendChild(el('div', { class: 'cb-chain-sec', text: label }));
       chain.appendChild(group);
-    };
-    addGroup('MIDI FX (3)', [
-      ['bouncy', 'BOUNCE', '1-HOP', true],
-      ['echo', 'ECHO', 'DELAY', false],
-      ['gate', 'GATE', 'THRESH', true],
-    ]);
-    addGroup('AUDIO FX (4)', [
-      ['kasure', 'KASURE', 'CRUNCH', true],
-      ['yore', 'EROSION', 'WOBBLE', true],
-      ['foldback', 'FOLDBACK', 'INVERT', true],
-      ['ott', 'OTT', 'COMP', true],
-    ]);
-    skiff.appendChild(chain);
+    });
 
-    messageEl = makeEl('p', 'cb-dock-msg', '');
-    messageEl.setAttribute('role', 'status');
-    messageEl.setAttribute('aria-live', 'polite');
-    messageEl.hidden = true;
-    skiff.appendChild(messageEl);
+    messageEl = el('p', { class: 'cb-dock-msg', role: 'status', 'aria-live': 'polite', text: '', hidden: true });
+    const skiff = el('div', { class: 'cb-skiff' },
+      ['tl', 'tr', 'bl', 'br'].map((pos) => el('span', { class: 'cb-screw cb-screw-' + pos, text: '⊕', 'aria-hidden': 'true' })),
+      el('div', { class: 'cb-skiff-top' }, el('span', { class: 'cb-skiff-title', text: 'FX SKIFF' }), themeBtn, bypassBtn),
+      patch, mod, chain, messageEl);
+    panelEl = el('div', { class: 'cb-dock-panel', id: 'crapbox-toy-panel', hidden: true }, skiff);
 
-    panelEl.appendChild(skiff);
-
-    /* イベント（ENV フェーダー） */
     ['rise', 'fall', 'fb'].forEach((key) => {
       rangeInputs[key].addEventListener('input', () => {
         const v = Number(rangeInputs[key].value);
         if (!Number.isFinite(v)) return;
         state.ef[key] = clamp01(v / 100);
-        if (rangeOuts[key]) rangeOuts[key].textContent = String(Math.round(state.ef[key] * 100));
+        setText(rangeOuts[key], String(Math.round(state.ef[key] * 100)));
         saveEf();
         ef.dirty = true;
       });
-      rangeInputs[key].addEventListener('change', () => {
-        saveEf();
-        ef.dirty = true;
-      });
+      rangeInputs[key].addEventListener('change', () => { saveEf(); ef.dirty = true; });
     });
 
+    dock = el('div', { id: 'crapbox-toy-dock', role: 'region', 'aria-label': 'FX RACK' }, toggleBtn, panelEl);
     dock.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Escape' && state.open) {
-        setOpen(false);
-        toggleBtn.focus();
-      }
+      if (ev.key === 'Escape' && state.open) { setOpen(false); toggleBtn.focus(); }
     });
-
-    dock.appendChild(toggleBtn);
-    dock.appendChild(panelEl);
     document.body.appendChild(dock);
 
-    if (scopeCanvas) scopeCtx = scopeCanvas.getContext('2d');
+    scopeCtx = scopeCanvas.getContext('2d');
+    scopeCtx.imageSmoothingEnabled = false;
     updateClock();
     if (!clockTimer) clockTimer = window.setInterval(updateClock, 1000);
   }
@@ -2510,6 +1751,7 @@
     const key = window.location.pathname + '|' + detectTitle();
     if (key === routeKey) return;
     routeKey = key;
+    layoutVersion += 1;
     hideBouncy();
     initEchoRoute();
     refreshLineMeta();
@@ -2520,56 +1762,33 @@
     if (state.open) drawScope();
   }
 
+  const OWN_UI = '#crapbox-toy-dock, #crapbox-concept-walker, #crapbox-echo-stack, #crapbox-bouncy-tip, #crapbox-core-cursor-fix, #crapbox-yore-svg, .scroll-bar-overlay';
+
   function startObserver() {
     if (observer || !document.body) return;
-    observer = new MutationObserver(() => {
+    observer = new MutationObserver((records) => {
+      if (!records.some((rec) => { const n = rec.target.nodeType === 1 ? rec.target : rec.target.parentElement; return !n || !n.closest || !n.closest(OWN_UI); })) return;
+      layoutVersion += 1;
       checkRoute();
       scheduleWalkerPlacement();
       if (state.kasure || state.foldback || state.ott || state.gate) scheduleApply();
     });
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class'],
-    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   }
 
   function loadState() {
     state.theme = loadPref(STORE.theme) === 'fors' ? 'fors' : 'manila';
-    state.yore = loadPref(STORE.yore) === 'on';
-    state.kasure = loadPref(STORE.kasure) === 'on';
-    state.foldback = loadPref(STORE.foldback) === 'on';
-    state.ott = loadPref(STORE.ott) === 'on';
-    state.bouncy = loadPref(STORE.bouncy) === 'on';
-    state.echo = loadPref(STORE.echo) === 'on';
-    state.gate = loadPref(STORE.gate) === 'on';
-
-    const next = {
-      source: 'carrier',
-      rise: 0.55,
-      fall: 0.5,
-      mode: 'ff',
-      fb: 0.35,
-      maps: { kasure: false, yore: false, foldback: false, ott: false, bouncy: false, gate: false, selfFall: false },
-    };
+    ['yore', 'kasure', 'foldback', 'ott', 'bouncy', 'echo', 'gate'].forEach((k) => { state[k] = loadPref(STORE[k]) === 'on'; });
+    const next = { source: 'carrier', rise: 0.55, fall: 0.5, mode: 'ff', fb: 0.35, maps: emptyMaps() };
     let saved = null;
-    try {
-      saved = JSON.parse(loadPref(STORE.ef) || 'null');
-    } catch (_err) {
-      saved = null;
-    }
+    try { saved = JSON.parse(loadPref(STORE.ef) || 'null'); } catch (_err) { saved = null; }
     if (saved && typeof saved === 'object') {
-      if (saved.source === 'carrier' || saved.source === 'typing' || saved.source === 'postfx') next.source = saved.source;
-      if (typeof saved.rise === 'number' && Number.isFinite(saved.rise)) next.rise = clamp01(saved.rise);
-      if (typeof saved.fall === 'number' && Number.isFinite(saved.fall)) next.fall = clamp01(saved.fall);
+      if (['carrier', 'typing', 'postfx'].includes(saved.source)) next.source = saved.source;
+      ['rise', 'fall', 'fb'].forEach((k) => {
+        if (typeof saved[k] === 'number' && Number.isFinite(saved[k])) next[k] = clamp01(saved[k]);
+      });
       if (saved.mode === 'fb') next.mode = 'fb';
-      if (typeof saved.fb === 'number' && Number.isFinite(saved.fb)) next.fb = clamp01(saved.fb);
-      if (saved.maps && typeof saved.maps === 'object') {
-        Object.keys(next.maps).forEach((k) => {
-          next.maps[k] = !!saved.maps[k];
-        });
-      }
+      if (saved.maps && typeof saved.maps === 'object') ALL_MAP_KEYS.forEach((k) => { next.maps[k] = !!saved.maps[k]; });
     }
     state.ef = next;
   }
@@ -2577,13 +1796,11 @@
   function init() {
     injectCursorFix();
     loadState();
-
     root.setAttribute('data-crapbox-theme', state.theme);
     Object.keys(FX_ATTR).forEach((key) => {
       if (state[key]) root.setAttribute(FX_ATTR[key], 'on');
-      else root.removeAttribute(FX_ATTR[key]);
+      else if (root.hasAttribute(FX_ATTR[key])) root.removeAttribute(FX_ATTR[key]);
     });
-
     injectFilter();
     readPalette();
     mountDock();
@@ -2596,13 +1813,11 @@
     document.addEventListener('mouseover', handleBouncyOver, true);
     document.addEventListener('mouseout', handleBouncyOut, true);
     window.addEventListener('popstate', checkRoute);
-    document.addEventListener('visibilitychange', () => {
-      updateLoop();
-      updateWalkerLoop();
-    });
+    document.addEventListener('visibilitychange', () => { updateLoop(); updateWalkerLoop(); });
 
     let walkerResizeTimer = 0;
     window.addEventListener('resize', () => {
+      layoutVersion += 1;
       hideBouncy();
       window.clearTimeout(walkerResizeTimer);
       walkerResizeTimer = window.setTimeout(() => {
@@ -2612,13 +1827,13 @@
         placeEchoStack();
       }, 80);
     });
+    document.addEventListener('load', () => { layoutVersion += 1; }, true);
+    if (document.fonts && document.fonts.addEventListener) {
+      document.fonts.addEventListener('loadingdone', () => { layoutVersion += 1; });
+    }
 
     const onMotionChange = () => {
-      if (reduceMotion.matches) {
-        plateWalk.dashUntil = 0;
-        plateWalk.hopUntil = 0;
-        plateWalk.flipUntil = 0;
-      }
+      if (reduceMotion.matches) { plateWalk.dashUntil = 0; plateWalk.hopUntil = 0; plateWalk.flipUntil = 0; }
       ef.dirty = true;
       updateWalkerLoop();
       if (state.open) drawScope();
@@ -2643,7 +1858,6 @@
     applyPreset,
     allOff,
     setBypass,
-    setTab: () => {},
     setOpen,
     setFx,
     setMap,
@@ -2652,59 +1866,27 @@
       return 'OUT ' + ef.value.toFixed(2) + ' → ' + (dests.length ? dests.join(' · ') : 'UNPATCHED');
     },
     getState: () => ({
-      theme: state.theme,
-      yore: state.yore,
-      kasure: state.kasure,
-      foldback: state.foldback,
-      ott: state.ott,
-      bouncy: state.bouncy,
-      echo: state.echo,
-      gate: state.gate,
-      bypass: state.bypass,
-      open: state.open,
-      jumping: state.jumping,
-      maps: Object.assign({}, state.ef.maps),
+      theme: state.theme, yore: state.yore, kasure: state.kasure, foldback: state.foldback, ott: state.ott,
+      bouncy: state.bouncy, echo: state.echo, gate: state.gate, bypass: state.bypass, open: state.open,
+      jumping: state.jumping, maps: Object.assign({}, state.ef.maps),
     }),
     getEf: () => ({
-      value: Math.round(ef.value * 1000) / 1000,
-      src: Math.round(ef.src * 1000) / 1000,
-      carrier: Math.round(ef.carrier * 1000) / 1000,
-      typing: Math.round(ef.typing * 1000) / 1000,
-      postfx: Math.round(ef.postfx * 1000) / 1000,
-      source: state.ef.source,
-      mode: state.ef.mode,
-      rise: state.ef.rise,
-      fall: state.ef.fall,
-      fb: state.ef.fb,
-      maps: Object.assign({}, state.ef.maps),
-      running: ef.running,
-      raf: ef.raf,
-      effectiveRiseMs: ef.effectiveRiseMs,
-      effectiveFallMs: ef.effectiveFallMs,
-      kasureAmt: ef.lastKasureAmt,
-      yoreScale: ef.lastYoreScale,
-      foldThreshold: ef.lastFoldThreshold,
-      gateThreshold: ef.lastGateThreshold,
-      metrics: Object.assign({}, metrics),
-      bouncyHoverCount,
-      echoHist: echoHist.slice(),
+      value: Math.round(ef.value * 1000) / 1000, src: Math.round(ef.src * 1000) / 1000, carrier: Math.round(ef.carrier * 1000) / 1000,
+      typing: Math.round(ef.typing * 1000) / 1000, postfx: Math.round(ef.postfx * 1000) / 1000,
+      source: state.ef.source, mode: state.ef.mode, rise: state.ef.rise, fall: state.ef.fall, fb: state.ef.fb,
+      maps: Object.assign({}, state.ef.maps), running: ef.running, raf: ef.raf,
+      effectiveRiseMs: ef.effectiveRiseMs, effectiveFallMs: ef.effectiveFallMs,
+      kasureAmt: ef.lastKasureAmt, yoreScale: ef.lastYoreScale, foldThreshold: ef.lastFoldThreshold, gateThreshold: ef.lastGateThreshold,
+      metrics: Object.assign({}, metrics), bouncyHoverCount, echoHist: echoHist.slice(),
     }),
     getLastJump: () => lastJump,
     getWalker: () => ({
-      mode: walkerEl ? walkerEl.getAttribute('data-mode') : '',
-      dir: plateWalk.dir,
-      rev: plateWalk.rev,
-      pos: Math.round(plateWalk.pos),
-      prints: plateWalk.prints.length,
-      running: !!walkerTimer,
-      inView: walkerInView,
+      mode: walkerEl ? walkerEl.getAttribute('data-mode') : '', dir: plateWalk.dir, rev: plateWalk.rev,
+      pos: Math.round(plateWalk.pos), prints: plateWalk.prints.length, running: !!walkerTimer, inView: walkerInView,
     }),
   };
 
   injectCursorFix();
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init, { once: true });
-  } else {
-    init();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
 })();
