@@ -61,6 +61,7 @@ Cosense（旧 Scrapbox）プロジェクト [`crapbox`](https://scrapbox.io/crap
 
 採用された案Cを、本家 `https://scrapbox.io/crapbox/` へ直接適用できる UserCSS と UserScript に移植しています。導入手順は [`cosense/README.md`](cosense/README.md)、ワンクリックコピー付きのガイドは [`cosense-install.html`](https://kobayashihawtin.github.io/crapbox-core/cosense-install.html) です。
 
+- **配信推奨は圧縮版**：`cosense/dist/style.min.css` と `cosense/dist/script.min.js`。可読ソースの正典である `cosense/style.css` / `cosense/script.js` から `npm run build:cosense` で決定論的に生成し、`npm run check:cosense` で再生成とのバイト一致・全行 3,500 バイト以下・`@import` 先頭・JS の ESM 構文・LF 改行を検証します。Cosense の `previewEdit` は1リクエスト約25〜30KBで HTTP 413 になるため、圧縮版は安全な構文境界で折り返した複数行（CSS 27行／JS 29行）にしてチャンク貼り付けできるようにしています。
 - **`cosense/style.css`（個人適用：`kbyshwtn` 等）**：`settings` は触らず自分のユーザーページから読み込むことで、他メンバーと位相をズラしたまま自分の画面だけ案Cへ切り替えます。Google Fonts（Space Grotesk / Zen Kaku Gothic New / JetBrains Mono）、`:root` のマスタード盤と `html[data-crapbox-theme="fors"]` の FORS盤、上部ナビ（生成り紙の検索フォーム・太枠四角の新規作成ボタン）、一覧の無地生成り紙カード＋ピン留めのクラシック窓バー、記事のクラシック窓（`.page::before` に `● ○ ○   crapbox — 役を与えない場`）、関連ページ一覧を CSS だけで成立させます。
 - **`.quick-launch::after` の固有チャーム（UserScript 無効時のフォールバック）**：ミント緑 `#3BC093` のプレート＋1-bit 歩く人＋脱力スマイルの `data:image/svg+xml`。`pointer-events: none` で一覧ボタンの操作を妨げません。UserScript が独立プレートをマウントすると `html[data-crapbox-walker="ready"]` が付き、二重表示を防ぐため非表示になります。
 - **常時表示の独立コンセプトプレート（`#crapbox-concept-walker`）**：歩く人と「引き返す」を FX RACK から分離した、案Cの顔となる大きめプレート（ミント `#3BC093` ステージ＋2px墨黒枠＋硬い影 `5px 5px 0`）。ヘッダに `HIKIKAESU` ＋ 進行向き `──▶` / `◀──` ＋ `REV 00` カウンタ、フッターに `引き返す ↺`。記事PCは右サイド余白（`fixed; right: 20px; top: 214px; width: 184px`、ステージ Canvas 176×104px）に常時固定し、一覧PC（312×76px）・モバイル（幅100%×74px）はフロー内の横長バナー（一覧は `.quick-launch` の直上、狭い記事は `.page` の直上、Canvas は 220×68px 前後）へ SPA 遷移に追従して自動切替。歩く人クリックでページ遷移せず何度でも逆走（小走り＋足跡が跳ねる＋`REV` カウントアップ）、`引き返す ↺` で逆走ダッシュ＋120ms 反転のあとランダム実ページへ遷移します。
@@ -107,6 +108,15 @@ Cosense（旧 Scrapbox）プロジェクト [`crapbox`](https://scrapbox.io/crap
 - `impeccable detect --json index.html prototypes/a-moere.html prototypes/b-kettle-rain.html prototypes/c-hoop-toy.html`：エラー・低コントラスト・見出し飛びなし。助言（advisory）は3件のみで、いずれも設計意図によるもの（Aの草刈り閉鎖行の斜線ハッチ、Cのネオブルータリズム指定の硬いオフセット影）。
 - Playwright で4画面（`index.html` と A/B/C 単体）を PC 1440×900・モバイル 390×844 で実測：コンソールエラー0・ページエラー0、横溢れ0px、Canvas 非単色描画、本文コントラスト AA 以上、最小文字12px以上、各案の全インタラクション（A: 草刈り移動・削り深度・閉鎖行強行突破・引き返す、B: 明滅・脊髄モード・絞り込み・検索・記事展開/復帰、C: YORE・伏せ帯・FORS 盤切替・HIKIKAESU・チャンネル・ビュー切替）を確認済み。
 
+## 圧縮配信ビルドと一致検証（2026-12-31）
+
+- ビルド：`npm install` → `npm run build:cosense`（`esbuild` で CSS を minify し、文字列・括弧ネストを理解した折り返しで 1,900 バイト目標／上限 3,500 バイトに分割。JS は `terser` の AST 安全な `max_line_len: 1600` で折り返し）。
+- チェック：`npm run check:cosense` で再生成結果と `cosense/dist/` のバイト一致、全行 3,500 バイト以下、CSS の `@import` 先頭、JS の ESM 構文（`node --check`）、LF 改行を確認。
+- Playwright 実サイト注入（`https://scrapbox.io/crapbox/` の記事・一覧 × PC 1440×900 / 1280×800 / モバイル 390×844、`serviceWorkers: 'block'`、同一オリジン `/api/code/crapbox/_test.{css,js}` をルート横取り）で可読版と圧縮版を比較し、主要要素＋全要素＋疑似要素の算出スタイル差分 0 件、コンソールエラー・ページエラー・CSP 違反 0 件を確認（カスタムプロパティの数値表記 `.5` / `0.5` のみ数値等価として正規化）。
+- 機能比較（可読版 vs 圧縮版で状態スナップショット 45 ステップが完全一致・各 34 チェック通過）：`PATCH 01〜04`・`BYPASS`・`FORS` 盤切替・7ペダル個別 ON/OFF・`◎CV` 6台の直刺しと連動解除・`◎SELF`・`FF/FB`・`SRC` 3択・カーソル墨黒 `rgb(21, 21, 21)` 固定。
+- `reducedMotion: 'reduce'`：両版とも `#crapbox-concept-walker` の Canvas ピクセルが時間経過で変化し（`pos 42→60`）、クリックで向き反転（`◀──`）＋`REV 00→01`。
+- 初期化時間中央値（注入→ready、5回）：記事 可読 530.7ms / 圧縮 519.9ms、コード記事 可読 1253.7ms / 圧縮 999.4ms。
+
 ## 実サイト注入検証（2026-12-31・TOY FX ミニスキフ刷新版）
 
 Playwright（Chromium）で `https://scrapbox.io/crapbox/`（一覧）と `https://scrapbox.io/crapbox/%E7%A7%81%E3%81%AB%E5%BD%B9%E3%82%92%E4%B8%8E%E3%81%88%E3%81%AA%E3%81%84`（記事）を開き、`cosense/style.css` を同一オリジンの外部スタイルシート、`cosense/script.js` を `type="module"` として注入して実測しました（`serviceWorkers: 'block'`、本家への書き込み・`submitEdit` なし）。
@@ -148,6 +158,14 @@ python -m http.server 8000
 
 `http://localhost:8000/` を開いてください。`http://localhost:8000/prototypes/a-moere.html` など単体でも開けます。
 
+Cosense 配信物の再生成と検証：
+
+```powershell
+npm install
+npm run build:cosense
+npm run check:cosense
+```
+
 ## 構成
 
 ```text
@@ -156,9 +174,17 @@ crapbox-core/
 ├─ cosense-install.html       本家 Cosense 導入ガイド（案C・ワンクリックコピー）
 ├─ legacy-usercss.html        旧 UserCSS 比較プレビュー（退避）
 ├─ preview.css / preview.js   旧比較プレビュー用
+├─ package.json / package-lock.json   Cosense 配信ビルド用（esbuild・terser、node_modules は除外）
+├─ scripts/
+│  ├─ cosense-build.mjs        minify・安全折り返し・統計の共通処理
+│  ├─ build-cosense.mjs        npm run build:cosense
+│  └─ check-cosense.mjs        npm run check:cosense
 ├─ cosense/
-│  ├─ style.css               本家 Cosense 用 UserCSS 本体（案C・個人ページ適用で位相をズラす）
-│  ├─ script.js               本家 Cosense 用 UserScript（TOY FX ミニスキフ＋独立歩く人プレート・個人ページ適用）
+│  ├─ style.css               本家 Cosense 用 UserCSS 正典（案C・個人ページ適用で位相をズラす）
+│  ├─ script.js               本家 Cosense 用 UserScript 正典（TOY FX ミニスキフ＋独立歩く人プレート・個人ページ適用）
+│  ├─ dist/
+│  │  ├─ style.min.css        配信推奨：圧縮＋安全折り返し版 UserCSS（生成物）
+│  │  └─ script.min.js        配信推奨：圧縮＋安全折り返し版 UserScript（生成物）
 │  └─ README.md               本家への導入手順・元に戻す手順
 ├─ prototypes/
 │  ├─ data.js                 共通記事データ14件・メンバー5名の8×8グリフ・日付グリフ・Bayer 4×4

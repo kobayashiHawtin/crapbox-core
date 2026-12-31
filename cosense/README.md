@@ -5,15 +5,29 @@
 
 ## ファイル
 
-- `cosense/style.css` — **UserCSS 本体**。自分のユーザーページ（例：`kbyshwtn`）から読み込むと、ログイン中の自分にだけ適用される（他メンバーの画面は変わらない）
-- `cosense/script.js` — **UserScript**。左下に完全無音のテキスト FX **ミニスキフ（ユーロラック／ペダルボード構成）** を出し、別枠で**常時表示の独立コンセプトプレート（`#crapbox-concept-walker`）** を配置する。`MOD // ENV FOLLOWER` ＋ `MIDI FX (3)` ＋ `AUDIO FX (4)` ＋ `◎ CV` パッチジャック ＋ `PATCH 01〜04` を1枚に収める。外部ライブラリ依存なし・Web Audio API 不使用
+- `cosense/dist/style.min.css` — **配信推奨の UserCSS**。`cosense/style.css` を minify し、1行 3,500 バイト未満の安全な境界で折り返した圧縮版（先頭に `@import` を保持）
+- `cosense/dist/script.min.js` — **配信推奨の UserScript**。`cosense/script.js` を minify し、AST 安全に折り返した圧縮版
+- `cosense/style.css` — UserCSS の可読ソース（正典）。自分のユーザーページ（例：`kbyshwtn`）から読み込むと、ログイン中の自分にだけ適用される（他メンバーの画面は変わらない）
+- `cosense/script.js` — UserScript の可読ソース（正典）。左下に完全無音のテキスト FX **ミニスキフ（ユーロラック／ペダルボード構成）** を出し、別枠で**常時表示の独立コンセプトプレート（`#crapbox-concept-walker`）** を配置する。`MOD // ENV FOLLOWER` ＋ `MIDI FX (3)` ＋ `AUDIO FX (4)` ＋ `◎ CV` パッチジャック ＋ `PATCH 01〜04` を1枚に収める。外部ライブラリ依存なし・Web Audio API 不使用
+
+### 配信用ビルド（圧縮版）
+
+`cosense/dist/` は `cosense/style.css` と `cosense/script.js` から決定論的に生成します。正典は常に可読ソースの2ファイルで、`cosense/dist/` は生成物を Git 管理（GitHub Pages 公開・Cosense 貼付用）しています。`node_modules/` はコミットしません。
+
+```powershell
+npm install
+npm run build:cosense   # 生成＋前後比較表を出力
+npm run check:cosense   # dist とのバイト一致・行長・@import・ESM 構文・LF を検証
+```
+
+Cosense の `previewEdit` API は 1 リクエスト約 25〜30KB で `HTTP 413 Payload Too Large` になるため、圧縮版は 1 行最大 3,500 バイト未満（大半 1,600〜1,900 バイト）に折り返しています。コードブロックへは**数行ずつ（25〜30KB 以内のチャンクに分けて）貼り付けて保存**してください。可読ソースは 1 行が長く 1 回の貼付量も大きいので比較・保守用です。
 
 ## 1. UserCSS を自分のページだけに適用する（他メンバーと位相をズラす）
 
 `settings` ページには書かず、自分のユーザーページ（例：`kbyshwtn`）にだけ読み込みます。他のメンバーからは通常の `crapbox` のまま見え、自分だけ案Cの位相で閲覧・編集できます。
 
 1. `https://scrapbox.io/crapbox/` で **`crapbox-core-style`** ページを新規作成する。
-2. `style.css` というコードブロックを作り、`cosense/style.css` の中身をそのまま貼り付けて保存する。
+2. `style.css` というコードブロックを作り、`cosense/dist/style.min.css`（推奨・圧縮版）の中身を 25〜30KB 以内のチャンクに分けて貼り付けて保存する。可読版 `cosense/style.css` でも同じ見た目になる。
 3. 自分のページ（例：`kbyshwtn`）の `style.css` コードブロックに、次の1行を追加して保存する。
 
 ```css
@@ -26,7 +40,7 @@
 
 ## 2. UserScript を自分のページだけに適用する
 
-1. `crapbox-core-script` ページを新規作成し、`script.js` というコードブロックに `cosense/script.js` の中身を貼り付けて保存する。
+1. `crapbox-core-script` ページを新規作成し、`script.js` というコードブロックに `cosense/dist/script.min.js`（推奨・圧縮版）の中身を 25〜30KB 以内のチャンクに分けて貼り付けて保存する。可読版 `cosense/script.js` でも同じ挙動になる。
 2. 自分のページ（例：`kbyshwtn`）の `script.js` コードブロックに、次の1行を追加して保存する（初回のみ Cosense のアカウント設定 → `Extensions` で UserScript を有効化）。
 
 ```js
@@ -112,6 +126,6 @@ UserScript はページへの書き込みを一切行いません（`GET` のみ
 
 - 実測済みの CSP（`style-src 'self' fonts.googleapis.com ... 'unsafe-inline'`、`font-src 'self' cdnjs.cloudflare.com fonts.gstatic.com`、`img-src * data: blob:`、`script-src 'self' ...`、`connect-src 'self' ...`）の範囲内だけで動きます。
 - 外部オリジンの CSS `@import` や画像 URL には依存しません（Google Fonts、`data:image/svg+xml`、同一オリジンの `/api/pages/…` のみ）。
-- `cosense-install.html` に載せている `style.css` / `script.js` は、実サイトで `serviceWorkers: 'block'` の Playwright から同一オリジンの `<link>` / `<script type="module">` として注入して検証しています（本番のキャッシュ済み素材ページとは別に、リポジトリの実ファイルを route で返す）。
+- `cosense-install.html` が配る `cosense/dist/style.min.css` / `cosense/dist/script.min.js` は、実サイトで `serviceWorkers: 'block'` の Playwright から同一オリジンの `<link>` / `<script type="module">` として注入し、可読版 `cosense/style.css` / `cosense/script.js` と算出スタイル・挙動が一致することを検証しています（本番のキャッシュ済み素材ページとは別に、リポジトリの実ファイルを route で返す）。
 - `xx202import` が行うピン留め独立表示・コード行番号・インデント縦線・箇条書き半減・外部リンク区別はそのまま残します。
 - 実サイトでの注入検証結果はルートの `DESIGN.md` と `README.md` に記録しています。

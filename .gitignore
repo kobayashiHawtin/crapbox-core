@@ -1,0 +1,8 @@
+node_modules/
+*.log
+.tmp/
+tmp/
+test-results/
+playwright-report/
+verify-*.mjs
+verify-*.png

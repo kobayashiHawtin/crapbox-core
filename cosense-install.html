@@ -368,7 +368,7 @@
       </div>
     </div>
 
-    <p class="note">対象は <code>https://scrapbox.io/crapbox/</code>。既存の <code>xx202import</code> と併用でき、外部オリジンの CSS・画像・フォントファイル以外の読み込みは足しません（Google Fonts・<code>data:image/svg+xml</code>・同一オリジンの <code>/api/pages/…</code> のみ使用）。UserScript は完全無音のテキスト FX <b>ミニスキフ（ユーロラック／ペダルボード構成）</b>で、<b>音（Web Audio API）は一切鳴らさず</b>、ページへも書き込まず <code>GET</code> だけで完結します。TOP BAR は <code>FX SKIFF</code> ＋ <code>FORS</code> ＋ <code>BYPASS</code> の1行に絞り、その下に <code>PATCH 01〜04</code>、<code>MOD // ENV FOLLOWER</code>、<code>MIDI FX (3)</code> → <code>AUDIO FX (4)</code> の縦列ペダルチェーンを1枚に収めています。歩く人と「引き返す」は FX RACK から分離し、<b>常時表示の独立コンセプトプレート</b>（記事PCは右サイド、一覧・モバイルはフロー内の横長バナー）として大きく表示します。</p>
+    <p class="note">対象は <code>https://scrapbox.io/crapbox/</code>。既存の <code>xx202import</code> と併用でき、外部オリジンの CSS・画像・フォントファイル以外の読み込みは足しません（Google Fonts・<code>data:image/svg+xml</code>・同一オリジンの <code>/api/pages/…</code> のみ使用）。UserScript は完全無音のテキスト FX <b>ミニスキフ（ユーロラック／ペダルボード構成）</b>で、<b>音（Web Audio API）は一切鳴らさず</b>、ページへも書き込まず <code>GET</code> だけで完結します。TOP BAR は <code>FX SKIFF</code> ＋ <code>FORS</code> ＋ <code>BYPASS</code> の1行に絞り、その下に <code>PATCH 01〜04</code>、<code>MOD // ENV FOLLOWER</code>、<code>MIDI FX (3)</code> → <code>AUDIO FX (4)</code> の縦列ペダルチェーンを1枚に収めています。歩く人と「引き返す」は FX RACK から分離し、<b>常時表示の独立コンセプトプレート</b>（記事PCは右サイド、一覧・モバイルはフロー内の横長バナー）として大きく表示します。配信ファイルは<b>圧縮版（<code>cosense/dist/style.min.css</code> / <code>cosense/dist/script.min.js</code>）</b>を推奨し、正典は可読ソース（<code>cosense/style.css</code> / <code>cosense/script.js</code>）としています。</p>
 
     <section class="win" aria-labelledby="css-title" data-impeccable-ignore="hard-offset-shadow">
       <div class="titlebar">
@@ -382,13 +382,14 @@
             <span class="step-num" aria-hidden="true">1</span>
             <div class="step-body">
               <h3>素材ページ <code>crapbox-core-style</code> を作る</h3>
-              <p><code>scrapbox.io/crapbox</code> で <code>crapbox-core-style</code> ページを新規作成し、<code>style.css</code> というコードブロックに下のファイルの中身をそのまま貼り付けて保存します。</p>
+              <p><code>scrapbox.io/crapbox</code> で <code>crapbox-core-style</code> ページを新規作成し、<code>style.css</code> というコードブロックに下の<b>圧縮版（推奨）</b>の中身を貼り付けて保存します。1リクエスト約25〜30KBで <code>HTTP 413</code> になるため、<b>数行ずつ（25〜30KB以内のチャンクに分けて）</b>貼り付けてください。</p>
               <div class="file-row">
-                <span class="file-name">cosense/style.css</span>
-                <button type="button" class="copy-btn" data-copy-file="cosense/style.css" data-label="style.css をコピー">style.css をコピー</button>
-                <a class="file-link" href="https://github.com/kobayashiHawtin/crapbox-core/blob/main/cosense/style.css" target="_blank" rel="noopener noreferrer">GitHub で開く ↗</a>
+                <span class="file-name">cosense/dist/style.min.css（推奨・圧縮版）</span>
+                <button type="button" class="copy-btn" data-copy-file="cosense/dist/style.min.css" data-label="style.min.css をコピー">style.min.css をコピー</button>
+                <a class="file-link" href="https://github.com/kobayashiHawtin/crapbox-core/blob/main/cosense/dist/style.min.css" target="_blank" rel="noopener noreferrer">GitHub で開く ↗</a>
               </div>
-              <p class="copy-msg" role="status" aria-live="polite" data-msg-for="cosense/style.css"></p>
+              <p class="copy-msg" role="status" aria-live="polite" data-msg-for="cosense/dist/style.min.css"></p>
+              <p class="hint">可読ソース（正典）は <a class="file-link" href="https://github.com/kobayashiHawtin/crapbox-core/blob/main/cosense/style.css" target="_blank" rel="noopener noreferrer">cosense/style.css</a>。圧縮版は <code>npm run build:cosense</code> で生成し、<code>npm run check:cosense</code> で可読ソースとの整合を検証しています。</p>
             </div>
           </li>
           <li class="step">
@@ -420,13 +421,14 @@
             <span class="step-num" aria-hidden="true">1</span>
             <div class="step-body">
               <h3>素材ページ <code>crapbox-core-script</code> を作る</h3>
-              <p><code>crapbox-core-script</code> ページを新規作成し、<code>script.js</code> というコードブロックに下のファイルの中身を貼り付けて保存します。</p>
+              <p><code>crapbox-core-script</code> ページを新規作成し、<code>script.js</code> というコードブロックに下の<b>圧縮版（推奨）</b>の中身を貼り付けて保存します。1リクエスト約25〜30KBで <code>HTTP 413</code> になるため、<b>数行ずつ（25〜30KB以内のチャンクに分けて）</b>貼り付けてください。</p>
               <div class="file-row">
-                <span class="file-name">cosense/script.js</span>
-                <button type="button" class="copy-btn" data-copy-file="cosense/script.js" data-label="script.js をコピー">script.js をコピー</button>
-                <a class="file-link" href="https://github.com/kobayashiHawtin/crapbox-core/blob/main/cosense/script.js" target="_blank" rel="noopener noreferrer">GitHub で開く ↗</a>
+                <span class="file-name">cosense/dist/script.min.js（推奨・圧縮版）</span>
+                <button type="button" class="copy-btn" data-copy-file="cosense/dist/script.min.js" data-label="script.min.js をコピー">script.min.js をコピー</button>
+                <a class="file-link" href="https://github.com/kobayashiHawtin/crapbox-core/blob/main/cosense/dist/script.min.js" target="_blank" rel="noopener noreferrer">GitHub で開く ↗</a>
               </div>
-              <p class="copy-msg" role="status" aria-live="polite" data-msg-for="cosense/script.js"></p>
+              <p class="copy-msg" role="status" aria-live="polite" data-msg-for="cosense/dist/script.min.js"></p>
+              <p class="hint">可読ソース（正典）は <a class="file-link" href="https://github.com/kobayashiHawtin/crapbox-core/blob/main/cosense/script.js" target="_blank" rel="noopener noreferrer">cosense/script.js</a>。圧縮版は <code>npm run build:cosense</code> で生成し、<code>npm run check:cosense</code> で可読ソースとの整合を検証しています。</p>
             </div>
           </li>
           <li class="step">

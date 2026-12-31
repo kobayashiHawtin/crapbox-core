@@ -1,0 +1,15 @@
+{
+  "name": "crapbox-core",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Cosense (scrapbox.io/crapbox) UserCSS/UserScript build tooling",
+  "scripts": {
+    "build:cosense": "node scripts/build-cosense.mjs",
+    "check:cosense": "node scripts/check-cosense.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "terser": "^5.39.0"
+  }
+}
