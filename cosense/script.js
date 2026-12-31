@@ -241,7 +241,6 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
   const FIGURE = ['.###.', '.###.', '..#..', '.###.', '#####', '.###.', '..#..'];
   const LEGS_A = ['..#..', '.#.#.', '#...#'];
   const LEGS_B = ['..#..', '..#.#', '.#.#.'];
-  const LEGS_STAND = ['..#..', '..#..', '.#.#.'];
   const WALKER_TICK_MS = 100;
   const plateWalk = { pos: 14, dir: 1, step: 0, rev: 0, dashUntil: 0, hopUntil: 0, flipUntil: 0, prints: [] };
   let walkerEl = null;
@@ -289,10 +288,8 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
       ctx.fillRect(px + 2, groundY - 10 - printHop, 1, 1);
     }
 
-    const standing = reduceMotion.matches;
     const dashing = now < plateWalk.dashUntil;
-    let legs = standing ? LEGS_STAND : plateWalk.step % 2 === 1 ? LEGS_B : LEGS_A;
-    if (dashing && !standing) legs = plateWalk.step % 2 === 0 ? LEGS_B : LEGS_A;
+    const legs = dashing ? (plateWalk.step % 2 === 0 ? LEGS_B : LEGS_A) : (plateWalk.step % 2 === 1 ? LEGS_B : LEGS_A);
     const rows = FIGURE.concat(legs);
     let yOff = 0;
     if (now < plateWalk.flipUntil) {
@@ -358,7 +355,7 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
     drawWalkerPlate();
   }
 
-  const walkerCanAnimate = () => !!walkerEl && walkerEl.isConnected && !document.hidden && !reduceMotion.matches && walkerInView;
+  const walkerCanAnimate = () => !!walkerEl && walkerEl.isConnected && !document.hidden && (walkerEl.getAttribute('data-mode') === 'fixed' || walkerInView);
 
   function updateWalkerLoop() {
     if (walkerCanAnimate()) {
@@ -400,19 +397,17 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
     if (reverse) plateWalk.rev += 1;
     plateWalk.dir *= -1;
     plateWalk.step = 0;
-    if (!reduceMotion.matches) {
-      const now = performance.now();
-      if (useMax) {
-        plateWalk.dashUntil = Math.max(plateWalk.dashUntil, now + dashMs);
-        plateWalk.hopUntil = Math.max(plateWalk.hopUntil, now + 300);
-        plateWalk.flipUntil = Math.max(plateWalk.flipUntil, now + 260);
-      } else {
-        plateWalk.dashUntil = now + dashMs;
-        plateWalk.hopUntil = now + 300;
-        plateWalk.flipUntil = now + 260;
-      }
-      updateWalkerLoop();
+    const now = performance.now();
+    if (useMax) {
+      plateWalk.dashUntil = Math.max(plateWalk.dashUntil, now + dashMs);
+      plateWalk.hopUntil = Math.max(plateWalk.hopUntil, now + 300);
+      plateWalk.flipUntil = Math.max(plateWalk.flipUntil, now + 260);
+    } else {
+      plateWalk.dashUntil = now + dashMs;
+      plateWalk.hopUntil = now + 300;
+      plateWalk.flipUntil = now + 260;
     }
+    updateWalkerLoop();
     updateWalkerDirUi();
     drawWalkerPlate();
   }
@@ -845,7 +840,7 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
 
     applyEfMaps();
     updateEfReadout();
-    if (state.open && (!reduceMotion.matches || ef.dirty)) {
+    if (state.open) {
       drawScope();
       ef.dirty = false;
     }
@@ -1833,7 +1828,6 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
     }
 
     const onMotionChange = () => {
-      if (reduceMotion.matches) { plateWalk.dashUntil = 0; plateWalk.hopUntil = 0; plateWalk.flipUntil = 0; }
       ef.dirty = true;
       updateWalkerLoop();
       if (state.open) drawScope();
