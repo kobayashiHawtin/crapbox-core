@@ -1,0 +1,1735 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ヒーロー試作：等高線と気象の逆再生 — crapbox-core</title>
+  <meta name="description" content="案2（地形図・等高線・軌跡・折り返し印）と案3（風・雨・時間逆再生）を融合した高精細インタラクティブ試作。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* impeccable-disable overused-font -- 案Cの指定書体（DESIGN.md のブランド指定） */
+    :root {
+      --harness-bg: #151515;
+      --harness-text: #F6F3EA;
+      --harness-sub: #C9C4B4;
+      --harness-line: #4A4840;
+      --harness-hover: #2A2A25;
+      --mint: #3BC093;
+      --mint-ink: #0E2A1F;
+      --display: "Space Grotesk", "Zen Kaku Gothic New", "Yu Gothic", sans-serif;
+      --jp: "Zen Kaku Gothic New", "Yu Gothic", "Hiragino Sans", sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+    }
+    body[data-board="paper"] {
+      --bg: #E8D48C;
+      --paper: #F6F3EA;
+      --ink: #151515;
+      --muted: #47443B;
+      --accent: #151515;
+      --pin-line: #151515;
+      --pin-w: 3px;
+      --pin-mark: #47443B;
+    }
+    body[data-board="fors"] {
+      --bg: #DFDFE2;
+      --paper: #F4F4F5;
+      --ink: #141418;
+      --muted: #44464F;
+      --accent: #6E5699;
+      --pin-line: #6E5699;
+      --pin-w: 2px;
+      --pin-mark: #44464F;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--jp);
+      -webkit-font-smoothing: antialiased;
+    }
+    body ::selection { background: var(--ink); color: var(--paper); }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    button, input { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+
+    /* 上部の比較コントロールバー（プレビュー用の墨地。本番の世界には混ぜない） */
+    .harness {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      min-height: 46px;
+      padding: 6px 16px;
+      background: var(--harness-bg);
+      color: var(--harness-text);
+      border-bottom: 2px solid #0A0A0A;
+    }
+    .hgroup { display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .hbtn {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      min-height: 30px;
+      padding: 5px 9px;
+      border: 1px solid var(--harness-line);
+      border-radius: 0;
+      background: transparent;
+      color: var(--harness-text);
+      font-family: var(--jp);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 60ms steps(1), color 60ms steps(1), border-color 60ms steps(1);
+    }
+    .hbtn:hover { background: var(--harness-hover); border-color: #6B685C; }
+    .hbtn:focus-visible { outline: 2px solid var(--mint); outline-offset: 1px; }
+    .hbtn .kb-num {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+    }
+    .hbtn .sub {
+      color: var(--harness-sub);
+      font-weight: 500;
+      font-size: 12px;
+      letter-spacing: 0.01em;
+    }
+    .hbtn[aria-pressed="true"] {
+      background: var(--mint);
+      border-color: var(--mint);
+      color: var(--mint-ink);
+    }
+    .hbtn[aria-pressed="true"] .sub { color: var(--mint-ink); }
+    .hbtn[aria-pressed="true"]:hover { background: var(--mint); border-color: var(--mint); }
+    .seg { gap: 0; }
+    .seg .hbtn { border-right-width: 0; }
+    .seg .hbtn:last-child { border-right-width: 1px; }
+    .seg .hbtn[aria-pressed="true"] {
+      background: var(--harness-text);
+      border-color: var(--harness-text);
+      color: var(--harness-bg);
+    }
+    .seg .hbtn[aria-pressed="true"] + .hbtn { border-left-color: var(--harness-text); }
+    .seg .hbtn .dim {
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 12px;
+      opacity: 0.72;
+    }
+    .ef-group { gap: 7px; }
+    .ef-label {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .ef-label .ef-key {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--mint);
+      letter-spacing: 0.04em;
+    }
+    .ef-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 116px;
+      height: 24px;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .ef-range::-webkit-slider-runnable-track {
+      height: 4px;
+      background: linear-gradient(to right, var(--mint) 0 var(--fill, 42%), #46443C var(--fill, 42%) 100%);
+      border-radius: 0;
+    }
+    .ef-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 16px;
+      margin-top: -6px;
+      background: var(--harness-text);
+      border: 2px solid var(--harness-bg);
+      border-radius: 0;
+    }
+    .ef-range::-moz-range-track {
+      height: 4px;
+      background: #46443C;
+      border-radius: 0;
+    }
+    .ef-range::-moz-range-progress { height: 4px; background: var(--mint); }
+    .ef-range::-moz-range-thumb {
+      width: 9px;
+      height: 13px;
+      background: var(--harness-text);
+      border: 2px solid var(--harness-bg);
+      border-radius: 0;
+    }
+    .ef-range:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+    .ef-out {
+      min-width: 3.1ch;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      color: var(--harness-text);
+    }
+    .pause-btn {
+      margin-left: auto;
+      min-width: 78px;
+      justify-content: center;
+      border-color: var(--harness-text);
+    }
+    .pause-btn[data-paused="true"] {
+      background: var(--mint);
+      border-color: var(--mint);
+      color: var(--mint-ink);
+    }
+
+    /* 本番イメージのモック画面 */
+    .mock-shell { background: var(--bg); min-height: 60vh; padding-bottom: 44px; }
+    .mock-nav {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      height: 42px;
+      padding: 0 20px;
+      background: var(--paper);
+      border-bottom: 2px solid var(--ink);
+    }
+    .mock-brand {
+      font-family: var(--display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .mock-count {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .mock-search {
+      flex: 1;
+      max-width: 420px;
+      margin: 0 auto;
+      height: 28px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .mock-search .key {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .mock-new {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .mock-container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 20px 0;
+    }
+
+    /* ステージ */
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 140px;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      box-shadow: 4px 4px 0 var(--ink);
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body[data-size="article"] .stage { height: 84px; }
+    .stage canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .turn-back {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 28px;
+      padding: 4px 10px;
+      background: var(--paper);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      box-shadow: 2px 2px 0 var(--ink);
+      font-family: var(--jp);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 60ms steps(1), color 60ms steps(1), box-shadow 60ms steps(1);
+    }
+    .turn-back:hover { background: var(--ink); color: var(--paper); }
+    .turn-back:active { background: #3BC093; color: #0E2A1F; box-shadow: 1px 1px 0 var(--ink); transform: translate(1px, 1px); }
+    .turn-back:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    body[data-board="fors"] .turn-back:active { background: #6E5699; color: #FFFFFF; }
+
+    /* 一覧カードのモック */
+    .cards-block { margin-top: 16px; }
+    .grid {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin: 0;
+      padding: 0;
+    }
+    .page-list-item { min-width: 0; }
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 1 / 1.1;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      box-shadow: 3px 3px 0 var(--ink);
+      color: var(--ink);
+      overflow: hidden;
+      transition: box-shadow 60ms steps(1), transform 60ms steps(1);
+    }
+    .card:hover {
+      box-shadow: 1px 1px 0 var(--ink);
+      transform: translate(2px, 2px);
+    }
+    .pin .card {
+      border-top: var(--pin-w) solid var(--pin-line);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+    .pin .card:hover { box-shadow: 2px 2px 0 var(--ink); }
+    .pin .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 0 7px 7px 0;
+      border-color: transparent var(--pin-mark) transparent transparent;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .card-header { padding: 10px 12px 6px; }
+    .card-title {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-desc {
+      margin: 0;
+      padding: 0 12px 12px;
+      font-family: var(--jp);
+      font-size: 12px;
+      line-height: 20px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .mock-note {
+      margin: 18px 0 0;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .mock-search { display: none; }
+      .mock-new { margin-left: auto; }
+    }
+    @media (max-width: 760px) {
+      .harness { position: static; padding: 8px 12px; gap: 6px; }
+      .hbtn .sub { display: none; }
+      .hbtn .dim { display: none; }
+      .presets { order: 1; width: 100%; }
+      .preset-btn { flex: 1 1 0; justify-content: center; padding-left: 6px; padding-right: 6px; }
+      .size-group { order: 2; }
+      .board-group { order: 3; }
+      .pause-btn { order: 4; min-width: 66px; margin-left: auto; }
+      .ef-group { order: 5; width: 100%; }
+      .ef-range { flex: 1 1 auto; width: auto; min-width: 0; }
+      .mock-nav { padding: 0 12px; gap: 10px; }
+      .mock-container { padding: 12px 12px 0; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .stage { box-shadow: 3px 3px 0 var(--ink); }
+      .cards-block { margin-top: 14px; }
+    }
+    @media (max-width: 380px) {
+      .hbtn { padding: 5px 7px; }
+      .ef-label { font-size: 12px; }
+    }
+  </style>
+</head>
+<body data-board="paper" data-preset="balance" data-size="list">
+  <header class="harness" role="region" aria-label="比較コントロール">
+    <div class="hgroup presets" role="group" aria-label="配合プリセット">
+      <button type="button" class="hbtn preset-btn" data-preset="terrain" aria-pressed="false" aria-label="01 地形寄り（案2強め）">
+        <span class="kb-num">01</span>地形寄り<span class="sub">案2強め</span>
+      </button>
+      <button type="button" class="hbtn preset-btn" data-preset="balance" aria-pressed="true" aria-label="02 バランス（案2×案3・初期値）">
+        <span class="kb-num">02</span>バランス<span class="sub">案2×案3・初期値</span>
+      </button>
+      <button type="button" class="hbtn preset-btn" data-preset="weather" aria-pressed="false" aria-label="03 気象寄り（案3強め）">
+        <span class="kb-num">03</span>気象寄り<span class="sub">案3強め</span>
+      </button>
+    </div>
+
+    <div class="hgroup seg size-group" role="group" aria-label="表示サイズ">
+      <button type="button" class="hbtn size-btn" data-size="list" aria-pressed="true" aria-label="一覧サイズ（高さ140px）">
+        一覧<span class="dim">140px</span>
+      </button>
+      <button type="button" class="hbtn size-btn" data-size="article" aria-pressed="false" aria-label="記事サイズ（高さ84px）">
+        記事<span class="dim">84px</span>
+      </button>
+    </div>
+
+    <div class="hgroup seg board-group" role="group" aria-label="盤の配色">
+      <button type="button" class="hbtn board-btn" data-board="paper" aria-pressed="true">紙面</button>
+      <button type="button" class="hbtn board-btn" data-board="fors" aria-pressed="false">FORS盤</button>
+    </div>
+
+    <div class="hgroup ef-group" role="group" aria-label="模擬打鍵 / EF レベル">
+      <label class="ef-label" for="efSlider">模擬打鍵 <span class="ef-key">EF</span></label>
+      <input class="ef-range" id="efSlider" type="range" min="0" max="1" step="0.01" value="0.42" aria-label="模擬打鍵 / EF レベル">
+      <output class="ef-out" id="efOut" for="efSlider">0.42</output>
+    </div>
+
+    <button type="button" class="hbtn pause-btn" id="pauseBtn" data-paused="false">一時停止</button>
+  </header>
+
+  <main class="mock-shell">
+    <h1 class="sr-only">等高線と気象の逆再生：ヒーロー試作</h1>
+    <div class="mock-nav" aria-hidden="true">
+      <span class="mock-brand">crapbox</span>
+      <span class="mock-count">3,851 pages</span>
+      <span class="mock-search"><span>ページを検索</span><span class="key">/</span></span>
+      <span class="mock-new">＋</span>
+    </div>
+
+    <div class="mock-container">
+      <section class="stage-block" aria-label="ヒーローステージ">
+        <div class="stage" id="stage" data-preset="balance" data-size="list" data-dir="forward" title="クリックで折り返し印を刻んで逆再生" data-impeccable-ignore="hard-offset-shadow">
+          <canvas id="heroCanvas" aria-hidden="true"></canvas>
+          <button type="button" class="turn-back" id="turnBack" aria-label="引き返す：折り返し印を刻んで逆再生する">引き返す</button>
+        </div>
+      </section>
+
+      <section class="cards-block" aria-label="一覧画面のモック">
+        <ul class="grid" id="cardGrid">
+          <li class="page-list-item pin">
+            <article class="card" data-impeccable-ignore="hard-offset-shadow">
+              <div class="card-header"><h2 class="card-title">引き返すこと</h2></div>
+              <p class="card-desc">とは宿命付けられた滑稽さである。</p>
+            </article>
+          </li>
+          <li class="page-list-item pin">
+            <article class="card" data-impeccable-ignore="hard-offset-shadow">
+              <div class="card-header"><h2 class="card-title">モエレ沼公園</h2></div>
+              <p class="card-desc">モダニズムは小さな綻びと戦い続け、いつまでも完成しない。</p>
+            </article>
+          </li>
+          <li class="page-list-item pin">
+            <article class="card" data-impeccable-ignore="hard-offset-shadow">
+              <div class="card-header"><h2 class="card-title">脊髄を観察する</h2></div>
+              <p class="card-desc">同じ形が反復する。よく見ると線はヨレて不均一だ。</p>
+            </article>
+          </li>
+          <li class="page-list-item pin">
+            <article class="card" data-impeccable-ignore="hard-offset-shadow">
+              <div class="card-header"><h2 class="card-title">私に役を与えない</h2></div>
+              <p class="card-desc">身振りという場。物語の専制に抗う最小限の足場。</p>
+            </article>
+          </li>
+          <li class="page-list-item">
+            <article class="card">
+              <div class="card-header"><h2 class="card-title">技術は滑稽</h2></div>
+              <p class="card-desc">成功してると見せかけて、遍く挫折が運命づけられている。</p>
+            </article>
+          </li>
+          <li class="page-list-item">
+            <article class="card">
+              <div class="card-header"><h2 class="card-title">把握する</h2></div>
+              <p class="card-desc">把握するには掴み取って自分へ引き戻す手の動きが含まれる。</p>
+            </article>
+          </li>
+          <li class="page-list-item">
+            <article class="card">
+              <div class="card-header"><h2 class="card-title">もの派</h2></div>
+              <p class="card-desc">ノグチ晩年の石を掘り削る作品が、もの派そのものに見えた。</p>
+            </article>
+          </li>
+          <li class="page-list-item">
+            <article class="card">
+              <div class="card-header"><h2 class="card-title">可塑性を枯らさない</h2></div>
+              <p class="card-desc">可塑性は自分のために取っておく。チグハグなままでいい。</p>
+            </article>
+          </li>
+          <li class="page-list-item">
+            <article class="card">
+              <div class="card-header"><h2 class="card-title">耳を飾る</h2></div>
+              <p class="card-desc">シンプルなフープにチャームを。フープ選びが難しい。</p>
+            </article>
+          </li>
+          <li class="page-list-item">
+            <article class="card">
+              <div class="card-header"><h2 class="card-title">日記の書き方</h2></div>
+              <p class="card-desc">書かないことも大事にしたい。今くらいでいいかな。</p>
+            </article>
+          </li>
+          <li class="page-list-item">
+            <article class="card">
+              <div class="card-header"><h2 class="card-title">crapboxのブログコア化</h2></div>
+              <p class="card-desc">いらない機能も乗せちゃう軽いノリが欲しい。</p>
+            </article>
+          </li>
+          <li class="page-list-item">
+            <article class="card">
+              <div class="card-header"><h2 class="card-title">2026/12/18</h2></div>
+              <p class="card-desc">ドイツ零年、ライヒの倍音、ベランダの洗濯と grasp。</p>
+            </article>
+          </li>
+        </ul>
+        <p class="mock-note">一覧カードは公開ページの題名・要旨によるモック表示（ピン留め4件＋通常8件）。</p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var TAU = Math.PI * 2;
+      var BAYER4 = [
+        [0, 8, 2, 10],
+        [12, 4, 14, 6],
+        [3, 11, 1, 9],
+        [15, 7, 13, 5]
+      ];
+      var PALETTES = {
+        paper: { paper: '#F6F3EA', ink: '#151515', inkRgb: '21,21,21', accent: '#1F8F6C', accentRgb: '31,143,108' },
+        fors: { paper: '#F4F4F5', ink: '#141418', inkRgb: '20,20,24', accent: '#6E5699', accentRgb: '110,86,153' }
+      };
+      var PRESETS = {
+        terrain: { contourMinor: 0.36, contourMajor: 0.72, dither: 0.60, rain: 0.22, wind: 0.18, mist: 0.16, marker: 1.00 },
+        balance: { contourMinor: 0.26, contourMajor: 0.58, dither: 0.46, rain: 0.62, wind: 0.55, mist: 0.42, marker: 0.95 },
+        weather: { contourMinor: 0.085, contourMajor: 0.18, dither: 0.20, rain: 1.35, wind: 1.25, mist: 1.00, marker: 0.90 }
+      };
+      var MS = [
+        [], [[3, 0]], [[0, 1]], [[3, 1]], [[1, 2]], [[3, 0], [1, 2]], [[0, 2]], [[3, 2]],
+        [[2, 3]], [[0, 2]], [[0, 1], [2, 3]], [[1, 2]], [[3, 1]], [[0, 1]], [[3, 0]], []
+      ];
+
+      var stage = document.getElementById('stage');
+      var canvas = document.getElementById('heroCanvas');
+      var turnBack = document.getElementById('turnBack');
+      var efSlider = document.getElementById('efSlider');
+      var efOut = document.getElementById('efOut');
+      var pauseBtn = document.getElementById('pauseBtn');
+      var ctx = canvas.getContext('2d', { alpha: false });
+
+      var state = {
+        preset: 'balance',
+        size: 'list',
+        board: 'paper',
+        ef: 0.42,
+        paused: false,
+        direction: 1,
+        folds: 0,
+        frame: 0,
+        fps: 0
+      };
+
+      var W = 0, H = 0, DPR = 1;
+      var palette = PALETTES.paper;
+      var preset = PRESETS.balance;
+      var grid = null;
+      var geo = null;
+      var contourCanvas = null;
+      var highlightCanvas = null;
+      var mistNear = null;
+      var mistFar = null;
+
+      var marker = { s: 0, sFrac: 0.18, trailA: 0, trailB: 0, ready: false };
+      var folds = [];
+      var direction = 1;
+      var dirValue = 1;
+      var dirVel = 0;
+      var simTime = 0;
+      var lastTs = 0;
+      var pausedDrawNeeded = false;
+
+      var pointer = { active: false, x: 0, y: 0, vx: 0, vy: 0, strength: 0, lastT: 0 };
+      var rainPool = [];
+      var windPool = [];
+      var rainCount = 0;
+      var windCount = 0;
+      var mistFarOff = 0;
+      var mistNearOff = 0;
+
+      /* ---------- 地形（正規化座標の高度場） ---------- */
+      function bump(u, v, cx, cy, sx, sy, amp) {
+        var dx = (u - cx) / sx;
+        var dy = (v - cy) / sy;
+        return amp * Math.exp(-(dx * dx + dy * dy) * 1.6);
+      }
+
+      function heightAt(u, v) {
+        var h = 0.20 + 0.035 * Math.sin(u * 7.2 + 0.6) + 0.02 * Math.cos(v * 6.4 + u * 3.1);
+        h += bump(u, v, 0.18, 0.54, 0.10, 0.30, 0.58);
+        h += bump(u, v, 0.34, 0.40, 0.085, 0.26, 0.42);
+        h += bump(u, v, 0.55, 0.62, 0.12, 0.26, 0.40);
+        h += bump(u, v, 0.82, 0.44, 0.10, 0.28, 0.46);
+        h -= bump(u, v, 0.47, 0.90, 0.08, 0.22, 0.20);
+        var warp = 0.016 * Math.sin(u * 23 + v * 4.0 + 0.4) + 0.008 * Math.sin(v * 6.5 - u * 9 + 1.3);
+        h += warp * (0.35 + h);
+        h += 0.006 * Math.sin(u * 45 + v * 5.2) * Math.sin(v * 9.1 - u * 13 + 0.5);
+        return h;
+      }
+
+      function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+      function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+      function bayerAt(x, y) { return (BAYER4[y & 3][x & 3] + 0.5) / 16; }
+
+      /* ---------- マーチングスクエア ---------- */
+      function edgePoint(edge, x, y, a, b, c, d, L, cell) {
+        if (edge === 0) return [x + (L - a) / (b - a) * cell, y];
+        if (edge === 1) return [x + cell, y + (L - b) / (c - b) * cell];
+        if (edge === 2) return [x + (L - d) / (c - d) * cell, y + cell];
+        return [x, y + (L - a) / (d - a) * cell];
+      }
+
+      function buildGrid() {
+        var cell = Math.max(1.6, W / 760);
+        var cols = Math.ceil(W / cell) + 1;
+        var rows = Math.ceil(H / cell) + 1;
+        var h = new Float32Array(cols * rows);
+        var gx = new Float32Array(cols * rows);
+        var gy = new Float32Array(cols * rows);
+        var i, j, idx;
+        for (j = 0; j < rows; j++) {
+          var v = Math.min(1, j * cell / H);
+          for (i = 0; i < cols; i++) {
+            var u = Math.min(1, i * cell / W);
+            h[j * cols + i] = heightAt(u, v);
+          }
+        }
+        for (j = 0; j < rows; j++) {
+          for (i = 0; i < cols; i++) {
+            idx = j * cols + i;
+            var il = i > 0 ? i - 1 : i;
+            var ir = i < cols - 1 ? i + 1 : i;
+            var jt = j > 0 ? j - 1 : j;
+            var jb = j < rows - 1 ? j + 1 : j;
+            gx[idx] = (h[j * cols + ir] - h[j * cols + il]) / ((ir - il) * cell || 1);
+            gy[idx] = (h[jb * cols + i] - h[jt * cols + i]) / ((jb - jt) * cell || 1);
+          }
+        }
+        grid = { cell: cell, cols: cols, rows: rows, h: h, gx: gx, gy: gy };
+      }
+
+      function levelSegments(level) {
+        var segs = [];
+        var cell = grid.cell, cols = grid.cols, rows = grid.rows, h = grid.h;
+        for (var j = 0; j < rows - 1; j++) {
+          var y = j * cell;
+          for (var i = 0; i < cols - 1; i++) {
+            var idx = j * cols + i;
+            var a = h[idx], b = h[idx + 1], d = h[idx + cols], c = h[idx + cols + 1];
+            var k = (a > level ? 1 : 0) | (b > level ? 2 : 0) | (c > level ? 4 : 0) | (d > level ? 8 : 0);
+            if (k === 0 || k === 15) continue;
+            var x = i * cell;
+            var pairs = MS[k];
+            for (var p = 0; p < pairs.length; p++) {
+              var p1 = edgePoint(pairs[p][0], x, y, a, b, c, d, level, cell);
+              var p2 = edgePoint(pairs[p][1], x, y, a, b, c, d, level, cell);
+              segs.push([p1[0], p1[1], p2[0], p2[1]]);
+            }
+          }
+        }
+        return segs;
+      }
+
+      function keyOf(x, y) { return Math.round(x * 100) + ',' + Math.round(y * 100); }
+
+      function chainSegments(segs) {
+        var map = new Map();
+        var i;
+        for (i = 0; i < segs.length; i++) {
+          var s = segs[i];
+          var ka = keyOf(s[0], s[1]);
+          var kb = keyOf(s[2], s[3]);
+          if (!map.has(ka)) map.set(ka, []);
+          if (!map.has(kb)) map.set(kb, []);
+          map.get(ka).push([i, 0]);
+          map.get(kb).push([i, 1]);
+        }
+        var used = new Uint8Array(segs.length);
+        var lines = [];
+        for (i = 0; i < segs.length; i++) {
+          if (used[i]) continue;
+          used[i] = 1;
+          var pts = [[segs[i][0], segs[i][1]], [segs[i][2], segs[i][3]]];
+          var guard = 0;
+          while (guard++ < segs.length + 4) {
+            var kf = keyOf(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+            var list = map.get(kf) || [];
+            var moved = false;
+            for (var m = 0; m < list.length; m++) {
+              var e = list[m];
+              if (used[e[0]]) continue;
+              used[e[0]] = 1;
+              var sg = segs[e[0]];
+              pts.push(e[1] === 0 ? [sg[2], sg[3]] : [sg[0], sg[1]]);
+              moved = true;
+              break;
+            }
+            if (!moved) break;
+          }
+          guard = 0;
+          while (guard++ < segs.length + 4) {
+            var kp = keyOf(pts[0][0], pts[0][1]);
+            var list2 = map.get(kp) || [];
+            var moved2 = false;
+            for (var n = 0; n < list2.length; n++) {
+              var e2 = list2[n];
+              if (used[e2[0]]) continue;
+              used[e2[0]] = 1;
+              var sg2 = segs[e2[0]];
+              pts.unshift(e2[1] === 0 ? [sg2[2], sg2[3]] : [sg2[0], sg2[1]]);
+              moved2 = true;
+              break;
+            }
+            if (!moved2) break;
+          }
+          var first = pts[0], last = pts[pts.length - 1];
+          var closed = pts.length > 3 && Math.hypot(first[0] - last[0], first[1] - last[1]) < 0.6;
+          lines.push({ pts: pts, closed: closed });
+        }
+        return lines;
+      }
+
+      function perimeterOf(pts) {
+        var total = 0;
+        for (var i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        return total;
+      }
+
+      function resampleLoop(pts) {
+        var src = pts.slice();
+        var f = src[0], l = src[src.length - 1];
+        if (Math.hypot(f[0] - l[0], f[1] - l[1]) > 0.01) src.push([f[0], f[1]]);
+        var cum = [0];
+        var i;
+        for (i = 1; i < src.length; i++) {
+          cum.push(cum[i - 1] + Math.hypot(src[i][0] - src[i - 1][0], src[i][1] - src[i - 1][1]));
+        }
+        var total = cum[cum.length - 1];
+        if (total < 60) return null;
+        var n = Math.max(24, Math.round(total / 2.5));
+        var step = total / n;
+        var out = [];
+        var seg = 0;
+        for (i = 0; i < n; i++) {
+          var target = i * step;
+          while (seg < cum.length - 2 && cum[seg + 1] < target) seg++;
+          var span = cum[seg + 1] - cum[seg] || 1e-6;
+          var t = (target - cum[seg]) / span;
+          out.push({
+            x: src[seg][0] + (src[seg + 1][0] - src[seg][0]) * t,
+            y: src[seg][1] + (src[seg + 1][1] - src[seg][1]) * t
+          });
+        }
+        return { path: out, n: n, length: total, step: step, closed: true };
+      }
+
+      function fallbackLoop(level) {
+        var pts = [];
+        var cx = W * 0.30, cy = H * 0.54, rx = W * 0.16, ry = H * 0.28;
+        for (var i = 0; i <= 72; i++) {
+          var a = i / 72 * TAU;
+          pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+        }
+        var r = resampleLoop(pts);
+        if (r) r.level = level;
+        return r;
+      }
+
+      function buildTerrain() {
+        buildGrid();
+
+        contourCanvas = document.createElement('canvas');
+        contourCanvas.width = canvas.width;
+        contourCanvas.height = canvas.height;
+        var oc = contourCanvas.getContext('2d');
+        oc.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+        highlightCanvas = document.createElement('canvas');
+        highlightCanvas.width = canvas.width;
+        highlightCanvas.height = canvas.height;
+        var hc = highlightCanvas.getContext('2d');
+        hc.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+        /* 1-bit Bayer ディザによる標高陰影（デバイス画素） */
+        var dw = canvas.width, dh = canvas.height;
+        var img = oc.createImageData(dw, dh);
+        var data = img.data;
+        var ink = palette.inkRgb.split(',').map(function (n) { return parseInt(n, 10); });
+        var cell = grid.cell, cols = grid.cols, rows = grid.rows, gh = grid.h, ggx = grid.gx, ggy = grid.gy;
+        var maxD = 0.36 * preset.dither;
+        var shade = 0.34;
+        for (var py = 0; py < dh; py++) {
+          var yCss = (py + 0.5) / DPR;
+          var fy = yCss / cell;
+          var j = Math.floor(fy);
+          if (j < 0) j = 0; else if (j > rows - 2) j = rows - 2;
+          var ty = clamp(fy - j, 0, 1);
+          for (var px = 0; px < dw; px++) {
+            var xCss = (px + 0.5) / DPR;
+            var fx = xCss / cell;
+            var i = Math.floor(fx);
+            if (i < 0) i = 0; else if (i > cols - 2) i = cols - 2;
+            var tx = clamp(fx - i, 0, 1);
+            var idx = j * cols + i;
+            var w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+            var hVal = gh[idx] * w00 + gh[idx + 1] * w10 + gh[idx + cols] * w01 + gh[idx + cols + 1] * w11;
+            if (hVal < shade) continue;
+            var elev = smooth((hVal - shade) / (0.81 - shade));
+            var gxVal = ggx[idx] * w00 + ggx[idx + 1] * w10 + ggx[idx + cols] * w01 + ggx[idx + cols + 1] * w11;
+            var gyVal = ggy[idx] * w00 + ggy[idx + 1] * w10 + ggy[idx + cols] * w01 + ggy[idx + cols + 1] * w11;
+            var nx = -gxVal * 26, ny = -gyVal * 26;
+            var inv = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+            var lam = Math.max(0, (nx * -0.48 + ny * -0.52 + 0.706) * inv);
+            var dens = maxD * elev * (0.30 + 0.90 * lam);
+            if (dens <= bayerAt(px, py)) continue;
+            var o = (py * dw + px) * 4;
+            data[o] = ink[0]; data[o + 1] = ink[1]; data[o + 2] = ink[2]; data[o + 3] = 225;
+          }
+        }
+        oc.putImageData(img, 0, 0);
+
+        /* 等高線 16 水準 */
+        var levels = [];
+        for (var k = 0; k < 16; k++) levels.push(0.08 + k * 0.0445);
+        var hair = Math.max(0.75, 1 / DPR);
+        var minorPaths = [], majorPaths = [];
+        var best = null;
+        for (k = 0; k < levels.length; k++) {
+          var segs = levelSegments(levels[k]);
+          var path = new Path2D();
+          for (var s = 0; s < segs.length; s++) {
+            path.moveTo(segs[s][0], segs[s][1]);
+            path.lineTo(segs[s][2], segs[s][3]);
+          }
+          var major = (k % 4 === 1);
+          if (major) majorPaths.push(path); else minorPaths.push(path);
+
+          if (k >= 3 && k <= 12) {
+            var lines = chainSegments(segs);
+            for (var li = 0; li < lines.length; li++) {
+              if (!lines[li].closed) continue;
+              var per = perimeterOf(lines[li].pts);
+              if (!best || per > best.per) best = { per: per, pts: lines[li].pts, level: levels[k] };
+            }
+          }
+        }
+
+        oc.lineCap = 'round';
+        oc.lineJoin = 'round';
+        var minorA = preset.contourMinor;
+        var majorA = preset.contourMajor;
+        oc.strokeStyle = 'rgba(' + palette.inkRgb + ',' + minorA + ')';
+        oc.lineWidth = hair;
+        for (k = 0; k < minorPaths.length; k++) oc.stroke(minorPaths[k]);
+        oc.strokeStyle = 'rgba(' + palette.inkRgb + ',' + majorA + ')';
+        oc.lineWidth = hair * 1.55;
+        for (k = 0; k < majorPaths.length; k++) oc.stroke(majorPaths[k]);
+
+        /* 座標 ticks と極小ラベル */
+        drawTicks(oc, hair);
+
+        /* ハイライト用の等高線 */
+        hc.lineCap = 'round';
+        hc.lineJoin = 'round';
+        hc.strokeStyle = 'rgba(' + palette.accentRgb + ',0.55)';
+        hc.lineWidth = hair * 1.15;
+        for (k = 0; k < minorPaths.length; k++) hc.stroke(minorPaths[k]);
+        hc.strokeStyle = 'rgba(' + palette.accentRgb + ',0.95)';
+        hc.lineWidth = hair * 1.9;
+        for (k = 0; k < majorPaths.length; k++) hc.stroke(majorPaths[k]);
+
+        if (best) {
+          geo = resampleLoop(best.pts);
+          if (geo) geo.level = best.level;
+        }
+        if (!geo) geo = fallbackLoop(0.3);
+      }
+
+      function drawTicks(c, hair) {
+        c.save();
+        c.strokeStyle = 'rgba(' + palette.inkRgb + ',0.42)';
+        c.lineWidth = hair;
+        c.beginPath();
+        var x, y, l;
+        for (x = 44; x < W - 16; x += 64) {
+          l = ((x - 44) / 64) % 4 === 0 ? 5 : 2.5;
+          c.moveTo(x + 0.5 / DPR, 2); c.lineTo(x + 0.5 / DPR, 2 + l);
+          if (x < W - 110) { c.moveTo(x + 0.5 / DPR, H - 2); c.lineTo(x + 0.5 / DPR, H - 2 - l); }
+        }
+        for (y = 18; y < H - 10; y += 20) {
+          c.moveTo(2, y + 0.5 / DPR); c.lineTo(5, y + 0.5 / DPR);
+          c.moveTo(W - 2, y + 0.5 / DPR); c.lineTo(W - 5, y + 0.5 / DPR);
+        }
+        c.moveTo(7, 14); c.lineTo(7, 7); c.lineTo(14, 7);
+        c.moveTo(W - 7, 14); c.lineTo(W - 7, 7); c.lineTo(W - 14, 7);
+        if (H > 90) {
+          c.moveTo(7, H - 14); c.lineTo(7, H - 7); c.lineTo(14, H - 7);
+          c.moveTo(W - 7, H - 14); c.lineTo(W - 7, H - 7); c.lineTo(W - 14, H - 7);
+        }
+        c.stroke();
+
+        c.font = '600 9px "JetBrains Mono", "Cascadia Mono", monospace';
+        c.textBaseline = 'top';
+        var labels = [
+          [52, 6, '141°26′E'],
+          [Math.round(W * 0.40), 6, '43°03′N'],
+          [Math.round(W * 0.64), 6, '141°27′E']
+        ];
+        if (H > 100) labels.push([Math.round(W * 0.24), H - 13, 'MOERENUMA / 43.06N']);
+        c.fillStyle = palette.paper;
+        for (var i = 0; i < labels.length; i++) {
+          var lb = labels[i];
+          if (lb[0] > W - 120) continue;
+          var w = c.measureText(lb[2]).width;
+          c.fillRect(lb[0] - 2, lb[1] - 1, w + 4, 11);
+        }
+        c.fillStyle = 'rgba(' + palette.inkRgb + ',0.62)';
+        for (i = 0; i < labels.length; i++) {
+          lb = labels[i];
+          if (lb[0] > W - 120) continue;
+          c.fillText(lb[2], lb[0], lb[1]);
+        }
+        c.restore();
+      }
+
+      /* ---------- 霧の 1-bit ディザタイル ---------- */
+      function buildMistTile(tileCssW, base, phase) {
+        var tw = Math.max(48, Math.round(tileCssW * DPR));
+        var th = canvas.height;
+        var c = document.createElement('canvas');
+        c.width = tw;
+        c.height = th;
+        var cc = c.getContext('2d');
+        var img = cc.createImageData(tw, th);
+        var d = img.data;
+        var ink = palette.inkRgb.split(',').map(function (n) { return parseInt(n, 10); });
+        for (var py = 0; py < th; py++) {
+          var v = py / th;
+          for (var px = 0; px < tw; px++) {
+            var ax = px / tw * TAU;
+            var band = 0.5 + 0.5 * Math.sin(v * TAU * 1.35 + Math.sin(ax * 2 + phase) * 0.85 + phase);
+            var band2 = 0.5 + 0.5 * Math.sin(v * TAU * 2.7 + ax * 3 + 1.7);
+            var dens = base * (0.28 + 0.52 * band + 0.20 * band2);
+            if (dens > bayerAt(px, py)) {
+              var o = (py * tw + px) * 4;
+              d[o] = ink[0]; d[o + 1] = ink[1]; d[o + 2] = ink[2]; d[o + 3] = 255;
+            }
+          }
+        }
+        cc.putImageData(img, 0, 0);
+        return c;
+      }
+
+      /* ---------- 粒子プール ---------- */
+      function makePools() {
+        var maxRain = Math.max(90, Math.min(620, Math.round(W * 0.5)));
+        var maxWind = Math.max(24, Math.min(190, Math.round(W * 0.17)));
+        var i;
+        rainPool = [];
+        for (i = 0; i < maxRain; i++) rainPool.push({ on: false, x: 0, y: 0, depth: 0, tint: 0 });
+        windPool = [];
+        for (i = 0; i < maxWind; i++) windPool.push({ on: false, x: 0, y: 0, len: 0, phase: 0, sp: 0, tint: 0 });
+      }
+
+      function initRain(r) {
+        r.depth = Math.random();
+        r.tint = Math.random() < 0.22 ? 1 : 0;
+        r.x = Math.random() * (W + 120) - 60;
+        r.y = Math.random() * (H + 40) - 20;
+      }
+
+      function initWind(p) {
+        p.x = Math.random() * (W + 60) - 30;
+        p.y = 6 + Math.random() * Math.max(1, H - 12);
+        p.len = 0.4 + Math.random() * 0.6;
+        p.phase = Math.random() * TAU;
+        p.sp = Math.random();
+        p.tint = Math.random() < 0.25 ? 1 : 0;
+      }
+
+      function primeWeather() {
+        var i;
+        rainCount = rainPool.length * preset.rain * (0.14 + 0.86 * state.ef);
+        windCount = windPool.length * preset.wind * (0.25 + 0.75 * state.ef);
+        var nR = Math.max(0, Math.min(rainPool.length, Math.round(rainCount)));
+        for (i = 0; i < rainPool.length; i++) {
+          var r = rainPool[i];
+          if (i < nR) { initRain(r); r.on = true; } else { r.on = false; }
+        }
+        var nW = Math.max(0, Math.min(windPool.length, Math.round(windCount)));
+        for (i = 0; i < windPool.length; i++) {
+          var w = windPool[i];
+          if (i < nW) { initWind(w); w.on = true; } else { w.on = false; }
+        }
+      }
+
+      /* ---------- サイズ・再構築 ---------- */
+      function buildAll() {
+        palette = PALETTES[state.board];
+        preset = PRESETS[state.preset];
+        var prevFrac = marker.ready ? marker.sFrac : -1;
+        buildTerrain();
+        mistFar = buildMistTile(171, 0.075, 0.4);
+        mistNear = buildMistTile(137, 0.105, 2.1);
+        makePools();
+
+        if (geo) {
+          if (prevFrac >= 0) {
+            marker.sFrac = prevFrac;
+          } else {
+            var targetX = W * 0.22, targetY = H * 0.5;
+            var bestI = 0, bestD = Infinity;
+            for (var i = 0; i < geo.n; i++) {
+              var dx = geo.path[i].x - targetX, dy = geo.path[i].y - targetY;
+              var d = dx * dx + dy * dy;
+              if (d < bestD) { bestD = d; bestI = i; }
+            }
+            marker.sFrac = bestI / geo.n;
+          }
+          marker.s = marker.sFrac * geo.length;
+          var seed = Math.min(170, geo.length * 0.22);
+          marker.trailA = marker.s - seed;
+          marker.trailB = marker.s;
+          marker.ready = true;
+        }
+        primeWeather();
+        direction = state.direction;
+        dirValue = direction;
+        dirVel = 0;
+        mistFarOff = 0;
+        mistNearOff = 0;
+      }
+
+      function syncSize() {
+        var cw = stage.clientWidth;
+        var ch = stage.clientHeight;
+        if (cw < 20 || ch < 10) return;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        if (cw === W && ch === H && dpr === DPR) return;
+        W = cw; H = ch; DPR = dpr;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        buildAll();
+        if (state.paused) drawScene(0, false); else drawScene(0.016, true);
+      }
+
+      /* ---------- 経路ユーティリティ ---------- */
+      function pointAt(s) {
+        if (!geo) return { x: W * 0.5, y: H * 0.5 };
+        var L = geo.length;
+        var m = s % L;
+        if (m < 0) m += L;
+        var idx = m / geo.step;
+        var i0 = Math.floor(idx) % geo.n;
+        var f = idx - Math.floor(idx);
+        var p0 = geo.path[i0];
+        var p1 = geo.path[(i0 + 1) % geo.n];
+        return { x: p0.x + (p1.x - p0.x) * f, y: p0.y + (p1.y - p0.y) * f };
+      }
+
+      /* ---------- シミュレーション ---------- */
+      function updateSim(dt) {
+        var target = state.direction;
+        var acc = (target - dirValue) * 54 - dirVel * 10.4;
+        dirVel += acc * dt;
+        dirValue += dirVel * dt;
+
+        var ps = pointer.active ? 1 : 0;
+        pointer.strength += (ps - pointer.strength) * (1 - Math.exp(-dt * 9));
+        pointer.vx *= Math.exp(-dt * 6.5);
+        pointer.vy *= Math.exp(-dt * 6.5);
+        if (pointer.strength < 0.002) pointer.strength = 0;
+
+        simTime += dt;
+
+        if (geo) {
+          var speed = 46 * preset.marker * (0.35 + 1.15 * state.ef) * (0.55 + 0.45 * (H / 136));
+          var ds = speed * dirValue * dt;
+          marker.s += ds;
+          if (marker.s > marker.trailB) marker.trailB = marker.s;
+          if (marker.s < marker.trailA) marker.trailA = marker.s;
+          var trailMax = Math.min(geo.length * 0.72, Math.max(180, W * 0.36));
+          if (marker.trailB - marker.trailA > trailMax) {
+            if (ds >= 0) marker.trailA = marker.trailB - trailMax;
+            else marker.trailB = marker.trailA + trailMax;
+          }
+          marker.sFrac = ((marker.s % geo.length) + geo.length) % geo.length / geo.length;
+        }
+
+        var mistSpeed = (10 + 34 * state.ef) * (0.4 + 0.6 * Math.min(1, preset.mist + 0.1)) * DPR;
+        mistFarOff += dirValue * mistSpeed * 0.55 * dt;
+        mistNearOff += dirValue * mistSpeed * 1.0 * dt;
+      }
+
+      function drawHighlight() {
+        if (!geo || pointer.strength < 0.01 || !highlightCanvas) return;
+        var radii = [90, 58, 30];
+        var alphas = [0.16, 0.28, 0.52];
+        for (var i = 0; i < radii.length; i++) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(pointer.x, pointer.y, radii[i], 0, TAU);
+          ctx.clip();
+          ctx.globalAlpha = pointer.strength * alphas[i];
+          ctx.drawImage(highlightCanvas, 0, 0, W, H);
+          ctx.restore();
+        }
+      }
+
+      function drawMist() {
+        if (!mistFar || !mistNear) return;
+        var efMix = 0.35 + 0.65 * state.ef;
+        var aBase = clamp(preset.mist * efMix, 0, 1);
+        var aFar = aBase * 0.44;
+        var aNear = aBase * 0.62;
+        var dw = canvas.width;
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha = aFar;
+        blitTiles(mistFar, mistFarOff, dw);
+        ctx.globalAlpha = aNear;
+        blitTiles(mistNear, mistNearOff, dw);
+        ctx.restore();
+      }
+
+      function blitTiles(tile, offset, dw) {
+        var tw = tile.width;
+        var start = -(((offset % tw) + tw) % tw);
+        for (var x = start; x < dw; x += tw) ctx.drawImage(tile, Math.round(x), 0);
+      }
+
+      function drawWind(simulate, dt) {
+        if (!windPool.length) return;
+        var target = windPool.length * preset.wind * (0.25 + 0.75 * state.ef);
+        if (simulate) windCount += (target - windCount) * (1 - Math.exp(-dt * 3.2));
+        var nActive = Math.max(0, Math.min(windPool.length, Math.round(simulate ? windCount : target)));
+        var speedBase = 60 + 250 * state.ef;
+        var inkPath = new Path2D();
+        var accentPath = new Path2D();
+        for (var i = 0; i < windPool.length; i++) {
+          var p = windPool[i];
+          if (simulate) {
+            if (i < nActive) {
+              if (!p.on) { initWind(p); p.on = true; }
+              var ws = speedBase * (0.6 + 0.8 * p.sp);
+              var vx = ws * dirValue;
+              var vy = Math.sin(simTime * 1.1 + p.phase + p.x * 0.012) * 12;
+              if (pointer.strength > 0.02) {
+                var dx = p.x - pointer.x, dy = p.y - pointer.y;
+                if (dx * dx + dy * dy < 121 * 121) {
+                  var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                  var fall = 1 - dist / 121;
+                  fall *= fall;
+                  vx += (pointer.vx * 0.75 + (dx / dist) * Math.abs(pointer.vx) * 0.35) * fall * pointer.strength;
+                  vy += (pointer.vy * 0.55 + (dy / dist) * Math.abs(pointer.vx) * 0.25) * fall * pointer.strength;
+                }
+              }
+              p.x += vx * dt;
+              p.y += vy * dt;
+              if (p.x > W + 30) p.x -= W + 60;
+              else if (p.x < -30) p.x += W + 60;
+              if (p.y < 4) p.y = 4; else if (p.y > H - 4) p.y = H - 4;
+            } else if (p.on) {
+              p.on = false;
+            }
+          }
+          if (!p.on) continue;
+          var dirAbs = dirValue;
+          var len = (4 + 12 * p.len) * dirValue;
+          if (Math.abs(dirAbs) < 0.05) continue;
+          var path = p.tint ? accentPath : inkPath;
+          path.moveTo(p.x - len, p.y + Math.sin(simTime * 0.9 + p.phase) * 0.6);
+          path.lineTo(p.x, p.y);
+        }
+        var op = clamp(0.18 + 0.5 * Math.min(1.5, preset.wind), 0.12, 0.72);
+        ctx.save();
+        ctx.lineWidth = Math.max(0.75, 1 / DPR);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(' + palette.inkRgb + ',' + op + ')';
+        ctx.stroke(inkPath);
+        ctx.strokeStyle = 'rgba(' + palette.accentRgb + ',' + (op * 1.25) + ')';
+        ctx.stroke(accentPath);
+        ctx.restore();
+      }
+
+      function drawRain(simulate, dt) {
+        if (!rainPool.length) return;
+        var target = rainPool.length * preset.rain * (0.14 + 0.86 * state.ef);
+        if (simulate) rainCount += (target - rainCount) * (1 - Math.exp(-dt * 3.2));
+        var nActive = Math.max(0, Math.min(rainPool.length, Math.round(simulate ? rainCount : target)));
+        var fallBase = 95 + 250 * state.ef;
+        var windBase = (55 + 230 * state.ef) * (0.35 + 0.65 * Math.min(1, preset.wind));
+        var tailT = 0.024 + 0.014 * state.ef + 0.012 * clamp(preset.rain - 0.6, 0, 0.8);
+        var paths = [];
+        for (var b = 0; b < 8; b++) paths.push(new Path2D());
+
+        for (var i = 0; i < rainPool.length; i++) {
+          var r = rainPool[i];
+          if (simulate) {
+            if (i < nActive) {
+              if (!r.on) { initRain(r); r.on = true; }
+              var vy = fallBase * (0.55 + 0.75 * r.depth);
+              var vx = windBase * (0.65 + 0.55 * r.depth) * dirValue;
+              if (pointer.strength > 0.02) {
+                var dx = r.x - pointer.x, dy = r.y - pointer.y;
+                if (dx * dx + dy * dy < 130 * 130) {
+                  var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                  var fall = 1 - dist / 130;
+                  fall *= fall;
+                  vx += (pointer.vx * 0.7 + (-dy / dist) * Math.abs(pointer.vx) * 0.35) * fall * pointer.strength;
+                  vy += (pointer.vy * 0.3 + (dx / dist) * Math.abs(pointer.vx) * 0.2) * fall * pointer.strength;
+                }
+              }
+              r.x += vx * dt;
+              r.y += vy * dt;
+              if (r.y > H + 16) {
+                r.y = -14 - Math.random() * 28;
+                r.x = Math.random() * (W + 120) - 60;
+              }
+              if (r.x > W + 24) r.x -= W + 48;
+              else if (r.x < -24) r.x += W + 48;
+            } else if (r.on) {
+              r.on = false;
+            }
+          }
+          if (!r.on) continue;
+          var vy2 = fallBase * (0.55 + 0.75 * r.depth);
+          var vx2 = windBase * (0.65 + 0.55 * r.depth) * dirValue;
+          var ab = r.depth < 0.3 ? 0 : (r.depth < 0.55 ? 1 : (r.depth < 0.8 ? 2 : 3));
+          var pth = paths[r.tint * 4 + ab];
+          pth.moveTo(r.x - vx2 * tailT, r.y - vy2 * tailT);
+          pth.lineTo(r.x, r.y);
+        }
+
+        var alphas = [0.18, 0.32, 0.46, 0.64];
+        var rainOp = clamp(0.45 + 0.75 * preset.rain + 0.2 * state.ef, 0.2, 1.3);
+        ctx.save();
+        ctx.lineWidth = Math.max(0.75, 1 / DPR);
+        ctx.lineCap = 'round';
+        for (var tint = 0; tint < 2; tint++) {
+          ctx.strokeStyle = tint ? ('rgba(' + palette.accentRgb + ',1)') : ('rgba(' + palette.inkRgb + ',1)');
+          for (b = 0; b < 4; b++) {
+            var path = paths[tint * 4 + b];
+            ctx.globalAlpha = clamp(alphas[b] * rainOp * (tint ? 0.95 : 1), 0, 1);
+            ctx.stroke(path);
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawTrail() {
+        if (!geo) return;
+        var len = marker.trailB - marker.trailA;
+        if (len < 2) return;
+        ctx.save();
+        ctx.fillStyle = 'rgba(' + palette.inkRgb + ',0.86)';
+        var step = 6;
+        var count = 0;
+        for (var s = marker.trailA + 3; s < marker.trailB - 1; s += step) {
+          var pt = pointAt(s);
+          var rad = count % 4 === 0 ? 1.45 : 1.0;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, rad, 0, TAU);
+          ctx.fill();
+          count++;
+        }
+        ctx.restore();
+      }
+
+      function diamondPath(x, y, r) {
+        ctx.beginPath();
+        ctx.moveTo(x, y - r);
+        ctx.lineTo(x + r, y);
+        ctx.lineTo(x, y + r);
+        ctx.lineTo(x - r, y);
+        ctx.closePath();
+      }
+
+      function drawFolds() {
+        if (!folds.length) return;
+        for (var i = 0; i < folds.length; i++) {
+          var f = folds[i];
+          var x = f.u * W;
+          var y = f.v * H;
+          if (x < 14 || x > W - 14 || y < 14 || y > H - 14) {
+            if (y < 12) y = 12; else if (y > H - 12) y = H - 12;
+            if (x < 12) x = 12; else if (x > W - 12) x = W - 12;
+          }
+          var age = simTime - f.t;
+          var pop = age < 0.32 ? (0.55 + 0.45 * smooth(age / 0.32)) : 1;
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          /* 紙色のハロー */
+          ctx.strokeStyle = palette.paper;
+          ctx.lineWidth = 3.2;
+          diamondPath(x, y, 4.6 * pop);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(x, y - 11 * pop);
+          ctx.lineTo(x, y - 5.5 * pop);
+          ctx.moveTo(x, y + 5.5 * pop);
+          ctx.lineTo(x, y + 8.5 * pop);
+          ctx.stroke();
+          /* 菱形と短い縦棒 */
+          ctx.strokeStyle = palette.ink;
+          ctx.lineWidth = Math.max(1, 1.25 / DPR);
+          diamondPath(x, y, 4.6 * pop);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(x, y - 11 * pop);
+          ctx.lineTo(x, y - 5.5 * pop);
+          ctx.moveTo(x, y + 5.5 * pop);
+          ctx.lineTo(x, y + 8.5 * pop);
+          ctx.stroke();
+          /* 中心の極小アクセント */
+          ctx.fillStyle = palette.accent;
+          ctx.fillRect(x - 1.2, y - 1.2, 2.4, 2.4);
+          /* 刻印直後の淡い波紋 */
+          if (age < 0.6) {
+            var k = age / 0.6;
+            ctx.globalAlpha = (1 - k) * 0.5;
+            ctx.strokeStyle = palette.accent;
+            ctx.lineWidth = Math.max(0.75, 1 / DPR);
+            ctx.beginPath();
+            ctx.arc(x, y, 6 + 16 * k, 0, TAU);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawMarker() {
+        if (!geo) return;
+        var pt = pointAt(marker.s);
+        var x = pt.x, y = pt.y;
+        var pulse = (simTime % 2.4) / 2.4;
+        ctx.save();
+
+        /* 淡い波紋（2 重） */
+        ctx.lineWidth = Math.max(0.75, 1 / DPR);
+        ctx.strokeStyle = 'rgba(' + palette.inkRgb + ',' + (0.26 * (1 - pulse)) + ')';
+        ctx.beginPath();
+        ctx.arc(x, y, 8 + 18 * pulse, 0, TAU);
+        ctx.stroke();
+        var pulse2 = ((simTime + 1.2) % 2.4) / 2.4;
+        ctx.strokeStyle = 'rgba(' + palette.inkRgb + ',' + (0.20 * (1 - pulse2)) + ')';
+        ctx.beginPath();
+        ctx.arc(x, y, 8 + 18 * pulse2, 0, TAU);
+        ctx.stroke();
+
+        /* 十字の目盛り */
+        ctx.strokeStyle = 'rgba(' + palette.inkRgb + ',0.72)';
+        ctx.lineWidth = Math.max(0.75, 1 / DPR);
+        ctx.beginPath();
+        ctx.moveTo(x - 10.5, y); ctx.lineTo(x - 6.5, y);
+        ctx.moveTo(x + 6.5, y); ctx.lineTo(x + 10.5, y);
+        ctx.moveTo(x, y - 10.5); ctx.lineTo(x, y - 6.5);
+        ctx.moveTo(x, y + 6.5); ctx.lineTo(x, y + 10.5);
+        ctx.stroke();
+
+        /* 二重円（紙色ハロー付き） */
+        ctx.fillStyle = 'rgba(' + palette.inkRgb + ',0.06)';
+        ctx.beginPath();
+        ctx.arc(x, y, 5.4, 0, TAU);
+        ctx.fill();
+
+        ctx.strokeStyle = palette.paper;
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.arc(x, y, 5.4, 0, TAU);
+        ctx.stroke();
+        ctx.strokeStyle = palette.ink;
+        ctx.lineWidth = 1.35;
+        ctx.beginPath();
+        ctx.arc(x, y, 5.4, 0, TAU);
+        ctx.stroke();
+        ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        ctx.arc(x, y, 2.8, 0, TAU);
+        ctx.stroke();
+
+        /* 中心の十字点 */
+        ctx.fillStyle = palette.accent;
+        ctx.fillRect(x - 1.35, y - 1.35, 2.7, 2.7);
+        ctx.restore();
+      }
+
+      function drawReticle() {
+        if (pointer.strength < 0.02) return;
+        var s = pointer.strength;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(' + palette.inkRgb + ',' + (0.34 * s) + ')';
+        ctx.lineWidth = Math.max(0.75, 1 / DPR);
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, 11, 0, TAU);
+        ctx.moveTo(pointer.x - 15, pointer.y); ctx.lineTo(pointer.x - 11, pointer.y);
+        ctx.moveTo(pointer.x + 11, pointer.y); ctx.lineTo(pointer.x + 15, pointer.y);
+        ctx.moveTo(pointer.x, pointer.y - 15); ctx.lineTo(pointer.x, pointer.y - 11);
+        ctx.moveTo(pointer.x, pointer.y + 11); ctx.lineTo(pointer.x, pointer.y + 15);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(' + palette.accentRgb + ',' + (0.8 * s) + ')';
+        ctx.fillRect(pointer.x - 1, pointer.y - 1, 2, 2);
+        ctx.restore();
+      }
+
+      function drawScene(dt, simulate) {
+        if (!W || !H || !contourCanvas) return;
+        palette = PALETTES[state.board];
+        preset = PRESETS[state.preset];
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = palette.paper;
+        ctx.fillRect(0, 0, W, H);
+        if (simulate) updateSim(dt);
+        ctx.drawImage(contourCanvas, 0, 0, W, H);
+        drawHighlight();
+        drawMist();
+        drawWind(simulate, dt);
+        drawRain(simulate, dt);
+        drawTrail();
+        drawFolds();
+        drawMarker();
+        drawReticle();
+      }
+
+      /* ---------- 操作 ---------- */
+      function triggerFold() {
+        if (!geo) return;
+        var pt = pointAt(marker.s);
+        folds.push({ u: pt.x / W, v: pt.y / H, t: simTime });
+        if (folds.length > 24) folds.shift();
+        state.direction = -state.direction;
+        state.folds = folds.length;
+        stage.dataset.dir = state.direction > 0 ? 'forward' : 'reverse';
+        if (state.paused) drawScene(0, false);
+      }
+
+      stage.addEventListener('click', function (event) {
+        if (event.target && event.target.closest && event.target.closest('#turnBack')) return;
+        triggerFold();
+      });
+      turnBack.addEventListener('click', function (event) {
+        event.stopPropagation();
+        triggerFold();
+      });
+
+      function setPressed(list, attr, value) {
+        for (var i = 0; i < list.length; i++) {
+          var el = list[i];
+          var on = el.getAttribute(attr) === value;
+          el.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+      }
+
+      var presetBtns = document.querySelectorAll('.preset-btn');
+      var sizeBtns = document.querySelectorAll('.size-btn');
+      var boardBtns = document.querySelectorAll('.board-btn');
+
+      function applyPreset(value) {
+        if (!PRESETS[value]) return;
+        state.preset = value;
+        document.body.setAttribute('data-preset', value);
+        stage.setAttribute('data-preset', value);
+        setPressed(presetBtns, 'data-preset', value);
+        preset = PRESETS[value];
+        if (state.paused) {
+          primeWeather();
+          drawScene(0, false);
+        }
+      }
+
+      function applySize(value) {
+        state.size = value;
+        document.body.setAttribute('data-size', value);
+        stage.setAttribute('data-size', value);
+        setPressed(sizeBtns, 'data-size', value);
+        syncSize();
+      }
+
+      function applyBoard(value) {
+        if (!PALETTES[value]) return;
+        state.board = value;
+        document.body.setAttribute('data-board', value);
+        setPressed(boardBtns, 'data-board', value);
+        palette = PALETTES[value];
+        if (canvas.width > 0 && W > 0) {
+          buildAll();
+          if (state.paused) drawScene(0, false); else drawScene(0.016, true);
+        }
+      }
+
+      for (var pi = 0; pi < presetBtns.length; pi++) {
+        presetBtns[pi].addEventListener('click', function () {
+          applyPreset(this.getAttribute('data-preset'));
+        });
+      }
+      for (var si = 0; si < sizeBtns.length; si++) {
+        sizeBtns[si].addEventListener('click', function () {
+          applySize(this.getAttribute('data-size'));
+        });
+      }
+      for (var bi = 0; bi < boardBtns.length; bi++) {
+        boardBtns[bi].addEventListener('click', function () {
+          applyBoard(this.getAttribute('data-board'));
+        });
+      }
+
+      function applyEf(value) {
+        state.ef = clamp(value, 0, 1);
+        var pct = (state.ef * 100).toFixed(1) + '%';
+        efSlider.style.setProperty('--fill', pct);
+        efOut.textContent = state.ef.toFixed(2);
+        if (state.paused) {
+          primeWeather();
+          drawScene(0, false);
+        }
+      }
+      efSlider.addEventListener('input', function () {
+        applyEf(parseFloat(this.value));
+      });
+
+      function togglePause() {
+        state.paused = !state.paused;
+        pauseBtn.textContent = state.paused ? '再生' : '一時停止';
+        pauseBtn.dataset.paused = state.paused ? 'true' : 'false';
+        if (state.paused) {
+          drawScene(0, false);
+        } else {
+          lastTs = 0;
+        }
+      }
+      pauseBtn.addEventListener('click', togglePause);
+
+      /* ポインター */
+      function setPointerFromEvent(event) {
+        var rect = canvas.getBoundingClientRect();
+        var x = clamp(event.clientX - rect.left, 0, rect.width);
+        var y = clamp(event.clientY - rect.top, 0, rect.height);
+        var now = event.timeStamp || performance.now();
+        if (pointer.lastT) {
+          var dts = Math.max(0.004, (now - pointer.lastT) / 1000);
+          var ivx = clamp((x - pointer.x) / dts, -1600, 1600);
+          var ivy = clamp((y - pointer.y) / dts, -1600, 1600);
+          pointer.vx = pointer.vx * 0.55 + ivx * 0.45;
+          pointer.vy = pointer.vy * 0.55 + ivy * 0.45;
+        }
+        pointer.x = x;
+        pointer.y = y;
+        pointer.lastT = now;
+        pointer.active = true;
+      }
+
+      stage.addEventListener('pointerenter', function (event) {
+        if (event.pointerType === 'mouse') setPointerFromEvent(event);
+      });
+      stage.addEventListener('pointermove', function (event) {
+        setPointerFromEvent(event);
+      });
+      stage.addEventListener('pointerleave', function (event) {
+        if (event.pointerType === 'mouse' || !event.pointerType) {
+          pointer.active = false;
+          pointer.lastT = 0;
+        }
+      });
+      stage.addEventListener('pointerdown', function (event) {
+        setPointerFromEvent(event);
+      });
+      stage.addEventListener('pointerup', function (event) {
+        if (event.pointerType === 'touch') {
+          pointer.active = false;
+          pointer.lastT = 0;
+        }
+      });
+      stage.addEventListener('pointercancel', function () {
+        pointer.active = false;
+        pointer.lastT = 0;
+      });
+
+      /* ループ（高リフレッシュ環境でも 30〜60fps に収まるよう 60fps 上限で間引く） */
+      var frameAcc = 0;
+      var FRAME_MS = 1000 / 60;
+      function raf(ts) {
+        window.requestAnimationFrame(raf);
+        if (!lastTs) { lastTs = ts; return; }
+        var elapsed = ts - lastTs;
+        lastTs = ts;
+        if (state.paused || !W || !H) return;
+        if (elapsed > 250) elapsed = FRAME_MS;
+        frameAcc += elapsed;
+        if (frameAcc < FRAME_MS - 0.5) return;
+        var stepMs = frameAcc;
+        frameAcc = Math.max(0, frameAcc - FRAME_MS);
+        var dt = clamp(stepMs / 1000, 0.001, 0.034);
+        state.frame += 1;
+        state.fps = state.fps ? state.fps * 0.86 + (1000 / stepMs) * 0.14 : 60;
+        drawScene(dt, true);
+      }
+
+      var resizeTimer = 0;
+      window.addEventListener('resize', function () {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(function () {
+          syncSize();
+        }, 60);
+      });
+      if (typeof ResizeObserver !== 'undefined') {
+        var ro = new ResizeObserver(function () {
+          var cw = stage.clientWidth, ch = stage.clientHeight;
+          if (cw !== W || ch !== H) syncSize();
+        });
+        ro.observe(stage);
+      }
+
+      /* デバッグ・検証用の入口 */
+      window.__heroPreview = {
+        getState: function () {
+          var rCount = 0, wCount = 0;
+          for (var i = 0; i < rainPool.length; i++) if (rainPool[i].on) rCount++;
+          for (var j = 0; j < windPool.length; j++) if (windPool[j].on) wCount++;
+          var pt = pointAt(marker.s);
+          return {
+            preset: state.preset,
+            size: state.size,
+            board: state.board,
+            ef: state.ef,
+            paused: state.paused,
+            direction: state.direction,
+            dirValue: dirValue,
+            folds: folds.length,
+            frame: state.frame,
+            fps: Math.round(state.fps),
+            canvasWidth: canvas.width,
+            canvasHeight: canvas.height,
+            cssWidth: W,
+            cssHeight: H,
+            dpr: DPR,
+            pathLength: geo ? geo.length : 0,
+            pathClosed: geo ? geo.closed : false,
+            contourLevel: geo ? geo.level : 0,
+            trailLength: marker.trailB - marker.trailA,
+            markerX: pt.x,
+            markerY: pt.y,
+            rainActive: rCount,
+            windActive: wCount
+          };
+        },
+        fold: triggerFold,
+        setPreset: applyPreset,
+        setSize: applySize,
+        setBoard: applyBoard,
+        setEf: applyEf,
+        togglePause: togglePause
+      };
+
+      /* 初期化 */
+      applyEf(0.42);
+      syncSize();
+      window.requestAnimationFrame(raf);
+    })();
+  </script>
+</body>
+</html>
