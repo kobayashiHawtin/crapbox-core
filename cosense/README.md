@@ -111,7 +111,7 @@ import '/api/code/crapbox/crapbox-core-script/script.js';
 - 独立プレート下端の `引き返す ↺` を押すと、120ms のステップ反転（`data-crapbox-flash="1"`）と歩く人の一瞬の逆走ダッシュのあと、同一オリジン `GET /api/pages/crapbox?limit=100&skip=<ランダム>` で実ページを取得し、`count` 件全体からランダムに1ページへ移動します。
 
 #### FORS 盤／マスタード盤・カーソル墨黒固定
-- `FORS` スイッチで地色をマスタード `#E8D48C` ⇄ アルミ灰 `#DFDFE2`（ピン留めカード帯は紫）へ切替。`localStorage` に永続化します。
+- `FORS` スイッチで地色をマスタード `#E8D48C` ⇄ アルミ灰 `#DFDFE2`（ピン留めカードの上辺ラインは紫）へ切替。`localStorage` に永続化します。
 - 起動時に `<style id="crapbox-core-cursor-fix">` を `document.head` 末尾へ注入し、`html[data-project-theme="default-dark"]` が後から被さっても `.cursor svg rect` の実測 `fill` は **`rgb(21, 21, 21)`** 固定、IME 変換背景は生成り紙、選択はミントを維持します。
 
 UserScript はページへの書き込みを一切行いません（`GET` のみ）。キー入力・スクロール・マウスは passive 観測のみで、`#text-input` の入力や `scrapbox-select-suggestion` を妨げません。

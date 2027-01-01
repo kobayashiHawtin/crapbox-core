@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600;700&display=swap');
+/* impeccable-disable overused-font -- 案Cの指定書体（DESIGN.md のブランド指定） */
 
 /* crapbox-core — 案C: 無地フープ × おもちゃ装置 / 本家 Cosense (scrapbox.io/crapbox) 用 UserCSS
    xx202import/style.css と併用。右下の「日記」ボタン（right:10px; bottom:20px）には触れない */
@@ -13,8 +14,9 @@
   --cb-mint-ink: #0E2A1F;
   --cb-accent: #151515;
   --cb-accent-ink: #F6F3EA;
-  --cb-pin-bar: #3BC093;
-  --cb-pin-bar-ink: #151515;
+  --cb-pin-line: #151515;
+  --cb-pin-line-w: 3px;
+  --cb-pin-mark: #47443B;
   --cb-shadow: 4px 4px 0 #151515;
   --cb-display: "Space Grotesk", "Zen Kaku Gothic New", "Yu Gothic", sans-serif;
   --cb-jp: "Zen Kaku Gothic New", "Yu Gothic", "Hiragino Sans", sans-serif;
@@ -33,8 +35,9 @@ html[data-crapbox-theme="fors"] {
   --cb-accent: #6E5699;
   --cb-shadow: 4px 4px 0 #141418;
   --cb-accent-ink: #FFFFFF;
-  --cb-pin-bar: var(--cb-accent);
-  --cb-pin-bar-ink: #FFFFFF;
+  --cb-pin-line: var(--cb-accent);
+  --cb-pin-line-w: 2px;
+  --cb-pin-mark: #44464F;
 }
 
 /* Cosense 本体のテーマ変数を上書き（html[data-project-theme] と同詳細度・後勝ち） */
@@ -508,33 +511,27 @@ html :is(.page-list, .related-page-list) .grid li.page-list-item > a .descriptio
   color: var(--cb-muted) !important;
 }
 
-/* ピン留めカード：クラシック窓（● ○ ○ バー＋硬い影4px） */
+/* ピン留めカード：無地のまま上辺の細線＋右上の極小PIN印だけ（通常は墨、FORS盤は紫） */
 html .page-list .grid li.page-list-item.pin > a {
+  border-top: var(--cb-pin-line-w) solid var(--cb-pin-line) !important;
   box-shadow: 4px 4px 0 var(--cb-ink) !important;
-  padding-top: 22px;
 }
 
 html .page-list .grid li.page-list-item.pin > a:hover { box-shadow: 2px 2px 0 var(--cb-ink) !important; }
 
 html .page-list .grid li.page-list-item.pin > a::before {
-  content: "● ○ ○";
+  content: "PIN";
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 20px;
-  line-height: 20px;
-  padding: 0 8px;
-  background: var(--cb-pin-bar);
-  color: var(--cb-pin-bar-ink);
-  border-bottom: 2px solid var(--cb-ink);
-  font: 700 12px/20px var(--cb-mono);
-  letter-spacing: 0.16em;
-  white-space: nowrap;
-  overflow: hidden;
+  top: 12px;
+  right: 12px;
+  color: var(--cb-pin-mark);
+  font: 600 12px/1 var(--cb-mono);
+  letter-spacing: 0.08em;
   pointer-events: none;
-  z-index: 3;
+  z-index: 2;
 }
+
+html .page-list .grid li.page-list-item.pin > a .title { padding-right: 40px; }
 
 /* カード内リンク */
 html :is(.page-list, .related-page-list) .grid li.page-list-item .description :is(a.page-link, a.link, .page-link, .link) {
