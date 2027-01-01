@@ -237,244 +237,899 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
   const anyMapOn = () => ALL_MAP_KEYS.some((k) => state.ef.maps[k]);
   const clearAttr = (attr) => document.querySelectorAll('[' + attr + ']').forEach((node) => node.removeAttribute(attr));
 
-  /* ---------- 上部ワイド風景ステージ：1-bit ディザの丘と草刈りの軌跡（FX RACK と分離して常時表示） ---------- */
-  const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
-  const HERO_TICK_MS = 100;
-  const HERO_U0 = 0.06;
-  const HERO_U1 = 0.94;
-  const plateWalk = {
-    progress: 0.18, trailEnd: 0.18, dir: 1, step: 0, rev: 0, pos: 18, prints: 0,
-    dashUntil: 0, hopUntil: 0, flipUntil: 0, particles: [],
+  /* ---------- 上部ワイド風景ステージ：等高線の地形・軌跡・折り返し印・気象（常時表示） ---------- */
+  const HERO_TAU = Math.PI * 2;
+  const HERO_BAYER4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+  ];
+  const HERO_PALETTES = {
+    paper: { paper: '#F6F3EA', ink: '#151515', inkRgb: '21,21,21', accent: '#1F8F6C', accentRgb: '31,143,108' },
+    fors: { paper: '#F4F4F5', ink: '#141418', inkRgb: '20,20,24', accent: '#6E5699', accentRgb: '110,86,153' },
   };
+  const HERO_PRESET = { contourMinor: 0.36, contourMajor: 0.72, dither: 0.60, rain: 0.22, wind: 0.18, mist: 0.16, marker: 1.00 };
+  const HERO_MS = [
+    [], [[3, 0]], [[0, 1]], [[3, 1]], [[1, 2]], [[3, 0], [1, 2]], [[0, 2]], [[3, 2]],
+    [[2, 3]], [[0, 2]], [[0, 1], [2, 3]], [[1, 2]], [[3, 1]], [[0, 1]], [[3, 0]], [],
+  ];
+  const HERO_FRAME_MS = 1000 / 30;
+  const heroMarker = { s: 0, sFrac: 0.18, trailA: 0, trailB: 0, ready: false };
+  const heroFolds = [];
+  const heroPointer = { active: false, x: 0, y: 0, vx: 0, vy: 0, strength: 0, lastT: 0 };
+  let heroW = 0;
+  let heroH = 0;
+  let heroDPR = 1;
+  let heroGrid = null;
+  let heroGeo = null;
+  let heroContour = null;
+  let heroHighlight = null;
+  let heroMistFar = null;
+  let heroMistNear = null;
+  let heroDirection = 1;
+  let heroDirValue = 1;
+  let heroDirVel = 0;
+  let heroSimTime = 0;
+  let heroLastTs = 0;
+  let heroFrameAcc = 0;
+  let heroRainPool = [];
+  let heroWindPool = [];
+  let heroRainCount = 0;
+  let heroWindCount = 0;
+  let heroMistFarOff = 0;
+  let heroMistNearOff = 0;
   let walkerEl = null;
   let walkerCanvas = null;
   let walkerCtx = null;
   let walkerStage = null;
-  let walkerTimer = 0;
+  let walkerRaf = 0;
   let walkerInView = true;
-  let heroTerrain = null;
-  let heroTerrainKey = '';
 
-  function walkerDims() {
-    const w = (walkerCanvas && walkerCanvas.width) || 280;
-    const h = (walkerCanvas && walkerCanvas.height) || 30;
-    const cssH = walkerEl ? walkerEl.getBoundingClientRect().height : 128;
-    return { w, h, cssH };
+  const heroPalette = () => (state.theme === 'fors' ? HERO_PALETTES.fors : HERO_PALETTES.paper);
+  const heroEf = () => clamp01(ef.value);
+  const heroClamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+  const heroSmooth = (t) => { t = heroClamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const heroBayerAt = (x, y) => (HERO_BAYER4[y & 3][x & 3] + 0.5) / 16;
+
+  /* ---------- 地形（正規化座標の高度場） ---------- */
+  function heroBump(u, v, cx, cy, sx, sy, amp) {
+    const dx = (u - cx) / sx;
+    const dy = (v - cy) / sy;
+    return amp * Math.exp(-(dx * dx + dy * dy) * 1.6);
   }
 
-  function heroAccent() {
-    return state.theme === 'fors' ? (palette.accent || '#6E5699') : (palette.mint || '#3BC093');
+  function heroHeightAt(u, v) {
+    let h = 0.20 + 0.035 * Math.sin(u * 7.2 + 0.6) + 0.02 * Math.cos(v * 6.4 + u * 3.1);
+    h += heroBump(u, v, 0.18, 0.54, 0.10, 0.30, 0.58);
+    h += heroBump(u, v, 0.34, 0.40, 0.085, 0.26, 0.42);
+    h += heroBump(u, v, 0.55, 0.62, 0.12, 0.26, 0.40);
+    h += heroBump(u, v, 0.82, 0.44, 0.10, 0.28, 0.46);
+    h -= heroBump(u, v, 0.47, 0.90, 0.08, 0.22, 0.20);
+    const warp = 0.016 * Math.sin(u * 23 + v * 4.0 + 0.4) + 0.008 * Math.sin(v * 6.5 - u * 9 + 1.3);
+    h += warp * (0.35 + h);
+    h += 0.006 * Math.sin(u * 45 + v * 5.2) * Math.sin(v * 9.1 - u * 13 + 0.5);
+    return h;
   }
 
-  function heroNoise(x, y) {
-    let h = Math.imul(x + 17, 374761393) ^ Math.imul(y + 31, 668265263);
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  function heroEdgePoint(edge, x, y, a, b, c, d, L, cell) {
+    if (edge === 0) return [x + (L - a) / (b - a) * cell, y];
+    if (edge === 1) return [x + cell, y + (L - b) / (c - b) * cell];
+    if (edge === 2) return [x + (L - d) / (c - d) * cell, y + cell];
+    return [x, y + (L - a) / (d - a) * cell];
   }
 
-  function heroSceneValue(u, v, x, y) {
-    const HZ = 0.4;
-    let g;
-    if (v < HZ) {
-      g = 0.04 + 0.26 * (v / HZ);
-      if (v > 0.08 && v < 0.17) g += 0.055 * Math.sin(u * 14 + v * 30);
-      const fTop = 0.29 + 0.02 * Math.sin(u * 7);
-      if (u < 0.25 && v > fTop) g = 0.44 + 0.12 * ((v - fTop) / (HZ - fTop));
-      const topV = 0.17;
-      const uL = 0.27 - (v - topV) * (0.21 / (HZ - topV));
-      const uR = 0.47 + (v - topV) * (0.31 / (HZ - topV));
-      if (v >= topV && u >= uL && u <= uR) {
-        g = 0.78 + 0.14 * ((v - topV) / (HZ - topV));
-        if (y % 5 === 0) g -= 0.3;
-      }
-      const pTop = 0.16;
-      if (v >= pTop) {
-        const half = 0.058 * ((v - pTop) / (HZ - pTop));
-        if (Math.abs(u - 0.78) <= half) g = ((x + y) % 3 === 0) ? 0.9 : 0.34;
-      }
-      if (v > HZ - 0.018) g = 1;
-    } else {
-      const t = (v - HZ) / (1 - HZ);
-      g = 0.1 + 0.15 * t + 0.03 * Math.sin(u * 24 + v * 18);
-      if (Math.sin(u * 5 + v * 4) > 0.86) g += 0.08;
-      if (t > 0.55 && heroNoise(x, y) > 0.82) g += 0.14;
-    }
-    return g;
-  }
-
-  function buildHeroTerrain(W, H) {
-    const key = W + 'x' + H + '|' + (palette.paper || '') + '|' + (palette.ink || '') + '|' + heroAccent();
-    if (heroTerrain && heroTerrainKey === key) return heroTerrain;
-    const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext('2d');
-    const paper = palette.paper || '#F6F3EA';
-    const ink = palette.ink || '#151515';
-    ctx.fillStyle = paper;
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = ink;
-    for (let y = 0; y < H; y++) {
-      const v = (y + 0.5) / H;
-      for (let x = 0; x < W; x++) {
-        const u = (x + 0.5) / W;
-        if (heroSceneValue(u, v, x, y) > BAYER4[(y & 3) * 4 + (x & 3)]) ctx.fillRect(x, y, 1, 1);
+  function heroBuildGrid() {
+    const cell = Math.max(1.6, heroW / 760);
+    const cols = Math.ceil(heroW / cell) + 1;
+    const rows = Math.ceil(heroH / cell) + 1;
+    const h = new Float32Array(cols * rows);
+    const gx = new Float32Array(cols * rows);
+    const gy = new Float32Array(cols * rows);
+    let i, j, idx, il, ir, jt, jb;
+    for (j = 0; j < rows; j++) {
+      const v = Math.min(1, j * cell / heroH);
+      for (i = 0; i < cols; i++) {
+        const u = Math.min(1, i * cell / heroW);
+        h[j * cols + i] = heroHeightAt(u, v);
       }
     }
-    heroTerrain = canvas;
-    heroTerrainKey = key;
-    return canvas;
-  }
-
-  function heroU() {
-    return HERO_U0 + (HERO_U1 - HERO_U0) * clamp01(plateWalk.progress);
-  }
-
-  function heroTrailU() {
-    return HERO_U0 + (HERO_U1 - HERO_U0) * clamp01(plateWalk.trailEnd);
-  }
-
-  function heroPathY(u, H) {
-    return H * (0.67 + 0.075 * Math.sin(u * 4.4 + 0.5) - 0.04 * u);
-  }
-
-  function heroHalfBand(H) {
-    return Math.max(2, Math.round(H * 0.085));
-  }
-
-  function drawHeroTrail(ctx, W, H, ink, paper, accent) {
-    const endU = heroTrailU();
-    if (endU <= HERO_U0) return;
-    const half = heroHalfBand(H);
-    const x0 = Math.max(0, Math.floor(HERO_U0 * W));
-    const x1 = Math.min(W - 1, Math.floor(endU * W));
-    for (let x = x0; x <= x1; x++) {
-      const u = (x + 0.5) / W;
-      if (u > endU) break;
-      const cy = heroPathY(u, H);
-      const top = Math.max(0, Math.floor(cy - half - 1));
-      const bottom = Math.min(H - 1, Math.ceil(cy + half + 1));
-      for (let y = top; y <= bottom; y++) {
-        const dy = Math.abs(y + 0.5 - cy);
-        if (dy > half + 0.35) continue;
-        let color;
-        if (dy > half - 0.9) color = ink;
-        else if (dy < half - 1.8) color = accent;
-        else color = ((x + y * 2) % 9 === 0) ? ink : paper;
-        ctx.fillStyle = color;
-        ctx.fillRect(x, y, 1, 1);
+    for (j = 0; j < rows; j++) {
+      for (i = 0; i < cols; i++) {
+        idx = j * cols + i;
+        il = i > 0 ? i - 1 : i;
+        ir = i < cols - 1 ? i + 1 : i;
+        jt = j > 0 ? j - 1 : j;
+        jb = j < rows - 1 ? j + 1 : j;
+        gx[idx] = (h[j * cols + ir] - h[j * cols + il]) / ((ir - il) * cell || 1);
+        gy[idx] = (h[jb * cols + i] - h[jt * cols + i]) / ((jb - jt) * cell || 1);
       }
     }
+    heroGrid = { cell: cell, cols: cols, rows: rows, h: h, gx: gx, gy: gy };
   }
 
-  function drawHeroMachine(ctx, W, H, ink, paper, accent) {
-    const now = performance.now();
-    const u = heroU();
-    const dirR = plateWalk.dir >= 0;
-    const x = Math.round(u * (W - 1));
-    const cy = heroPathY(u, H);
-    const baseY = Math.round(cy) + 1;
-    let hop = 0;
-    if (now < plateWalk.flipUntil) {
-      const t = 1 - (plateWalk.flipUntil - now) / 260;
-      hop = -Math.max(1, Math.round(Math.sin(t * Math.PI) * Math.max(1.5, H * 0.08)));
+  function heroLevelSegments(level) {
+    const segs = [];
+    const g = heroGrid;
+    const cell = g.cell, cols = g.cols, rows = g.rows, h = g.h;
+    for (let j = 0; j < rows - 1; j++) {
+      const y = j * cell;
+      for (let i = 0; i < cols - 1; i++) {
+        const idx = j * cols + i;
+        const a = h[idx], b = h[idx + 1], d = h[idx + cols], c = h[idx + cols + 1];
+        const k = (a > level ? 1 : 0) | (b > level ? 2 : 0) | (c > level ? 4 : 0) | (d > level ? 8 : 0);
+        if (k === 0 || k === 15) continue;
+        const x = i * cell;
+        const pairs = HERO_MS[k];
+        for (let p = 0; p < pairs.length; p++) {
+          const p1 = heroEdgePoint(pairs[p][0], x, y, a, b, c, d, level, cell);
+          const p2 = heroEdgePoint(pairs[p][1], x, y, a, b, c, d, level, cell);
+          segs.push([p1[0], p1[1], p2[0], p2[1]]);
+        }
+      }
     }
-    const px = (dx, w) => (dirR ? x - 4 + dx : x + 4 - dx - w);
-    const put = (dx, dy, w, h, color) => {
-      ctx.fillStyle = color;
-      ctx.fillRect(px(dx, w), baseY + dy + hop, w, h);
-    };
-    put(-2, -8, 4, 2, ink);
-    put(-4, -6, 8, 3, ink);
-    put(-2, -5, 4, 1, paper);
-    put(-5, -5, 1, 3, ink);
-    put(4, -4, 2, 2, ink);
-    put(-6, -3, 2, 2, ink);
-    put(5, -2, 1, 1, accent);
-    put(-5, -1, 2, 2, ink);
-    put(3, -1, 2, 2, ink);
-    put(0, -4, 1, 1, accent);
+    return segs;
   }
 
-  function emitHeroParticles() {
-    const d = walkerDims();
-    if (d.w < 8 || d.h < 8) return;
-    const u = heroU();
-    const dirR = plateWalk.dir >= 0;
-    const cx = Math.round(u * (d.w - 1)) + (dirR ? -5 : 5);
-    const cy = Math.round(heroPathY(u, d.h)) - 2;
-    const n = 1 + (plateWalk.step % 3 === 0 ? 1 : 0);
-    for (let i = 0; i < n; i++) {
-      plateWalk.particles.push({
-        x: cx + (Math.random() - 0.5) * 3,
-        y: cy - Math.random() * 3,
-        vx: (dirR ? -1 : 1) * (0.35 + Math.random() * 0.95),
-        vy: -(0.25 + Math.random() * 0.8),
-        life: 4 + Math.floor(Math.random() * 3),
+  const heroKeyOf = (x, y) => Math.round(x * 100) + ',' + Math.round(y * 100);
+
+  function heroChainSegments(segs) {
+    const map = new Map();
+    let i;
+    for (i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      const ka = heroKeyOf(s[0], s[1]);
+      const kb = heroKeyOf(s[2], s[3]);
+      if (!map.has(ka)) map.set(ka, []);
+      if (!map.has(kb)) map.set(kb, []);
+      map.get(ka).push([i, 0]);
+      map.get(kb).push([i, 1]);
+    }
+    const used = new Uint8Array(segs.length);
+    const lines = [];
+    for (i = 0; i < segs.length; i++) {
+      if (used[i]) continue;
+      used[i] = 1;
+      const pts = [[segs[i][0], segs[i][1]], [segs[i][2], segs[i][3]]];
+      let guard = 0;
+      while (guard++ < segs.length + 4) {
+        const kf = heroKeyOf(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+        const list = map.get(kf) || [];
+        let moved = false;
+        for (let m = 0; m < list.length; m++) {
+          const e = list[m];
+          if (used[e[0]]) continue;
+          used[e[0]] = 1;
+          const sg = segs[e[0]];
+          pts.push(e[1] === 0 ? [sg[2], sg[3]] : [sg[0], sg[1]]);
+          moved = true;
+          break;
+        }
+        if (!moved) break;
+      }
+      guard = 0;
+      while (guard++ < segs.length + 4) {
+        const kp = heroKeyOf(pts[0][0], pts[0][1]);
+        const list2 = map.get(kp) || [];
+        let moved2 = false;
+        for (let n = 0; n < list2.length; n++) {
+          const e2 = list2[n];
+          if (used[e2[0]]) continue;
+          used[e2[0]] = 1;
+          const sg2 = segs[e2[0]];
+          pts.unshift(e2[1] === 0 ? [sg2[2], sg2[3]] : [sg2[0], sg2[1]]);
+          moved2 = true;
+          break;
+        }
+        if (!moved2) break;
+      }
+      const first = pts[0], last = pts[pts.length - 1];
+      const closed = pts.length > 3 && Math.hypot(first[0] - last[0], first[1] - last[1]) < 0.6;
+      lines.push({ pts: pts, closed: closed });
+    }
+    return lines;
+  }
+
+  function heroPerimeterOf(pts) {
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    return total;
+  }
+
+  function heroResampleLoop(pts) {
+    const src = pts.slice();
+    const f = src[0], l = src[src.length - 1];
+    if (Math.hypot(f[0] - l[0], f[1] - l[1]) > 0.01) src.push([f[0], f[1]]);
+    const cum = [0];
+    let i;
+    for (i = 1; i < src.length; i++) {
+      cum.push(cum[i - 1] + Math.hypot(src[i][0] - src[i - 1][0], src[i][1] - src[i - 1][1]));
+    }
+    const total = cum[cum.length - 1];
+    if (total < 60) return null;
+    const n = Math.max(24, Math.round(total / 2.5));
+    const step = total / n;
+    const out = [];
+    let seg = 0;
+    for (i = 0; i < n; i++) {
+      const target = i * step;
+      while (seg < cum.length - 2 && cum[seg + 1] < target) seg++;
+      const span = cum[seg + 1] - cum[seg] || 1e-6;
+      const t = (target - cum[seg]) / span;
+      out.push({
+        x: src[seg][0] + (src[seg + 1][0] - src[seg][0]) * t,
+        y: src[seg][1] + (src[seg + 1][1] - src[seg][1]) * t,
       });
     }
-    if (plateWalk.particles.length > 18) plateWalk.particles.splice(0, plateWalk.particles.length - 18);
+    return { path: out, n: n, length: total, step: step, closed: true };
   }
 
-  function drawHeroParticles(ctx, ink) {
-    for (let i = 0; i < plateWalk.particles.length; i++) {
-      const p = plateWalk.particles[i];
-      ctx.fillStyle = ink;
-      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.life > 2 ? 2 : 1, 1);
+  function heroFallbackLoop(level) {
+    const pts = [];
+    const cx = heroW * 0.30, cy = heroH * 0.54, rx = heroW * 0.16, ry = heroH * 0.28;
+    for (let i = 0; i <= 72; i++) {
+      const a = i / 72 * HERO_TAU;
+      pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+    }
+    const r = heroResampleLoop(pts);
+    if (r) r.level = level;
+    return r;
+  }
+
+  function heroDrawTicks(c, hair) {
+    const pal = heroPalette();
+    c.save();
+    c.strokeStyle = 'rgba(' + pal.inkRgb + ',0.42)';
+    c.lineWidth = hair;
+    c.beginPath();
+    let x, y, l;
+    for (x = 44; x < heroW - 16; x += 64) {
+      l = ((x - 44) / 64) % 4 === 0 ? 5 : 2.5;
+      c.moveTo(x + 0.5 / heroDPR, 2); c.lineTo(x + 0.5 / heroDPR, 2 + l);
+      if (x < heroW - 110) { c.moveTo(x + 0.5 / heroDPR, heroH - 2); c.lineTo(x + 0.5 / heroDPR, heroH - 2 - l); }
+    }
+    for (y = 18; y < heroH - 10; y += 20) {
+      c.moveTo(2, y + 0.5 / heroDPR); c.lineTo(5, y + 0.5 / heroDPR);
+      c.moveTo(heroW - 2, y + 0.5 / heroDPR); c.lineTo(heroW - 5, y + 0.5 / heroDPR);
+    }
+    c.moveTo(7, 14); c.lineTo(7, 7); c.lineTo(14, 7);
+    c.moveTo(heroW - 7, 14); c.lineTo(heroW - 7, 7); c.lineTo(heroW - 14, 7);
+    if (heroH > 90) {
+      c.moveTo(7, heroH - 14); c.lineTo(7, heroH - 7); c.lineTo(14, heroH - 7);
+      c.moveTo(heroW - 7, heroH - 14); c.lineTo(heroW - 7, heroH - 7); c.lineTo(heroW - 14, heroH - 7);
+    }
+    c.stroke();
+
+    c.font = '600 9px "JetBrains Mono", "Cascadia Mono", monospace';
+    c.textBaseline = 'top';
+    const labels = [
+      [52, 6, '141°26′E'],
+      [Math.round(heroW * 0.40), 6, '43°03′N'],
+      [Math.round(heroW * 0.64), 6, '141°27′E'],
+    ];
+    if (heroH > 100) labels.push([Math.round(heroW * 0.24), heroH - 13, 'MOERENUMA / 43.06N']);
+    c.fillStyle = pal.paper;
+    let i, lb, w;
+    for (i = 0; i < labels.length; i++) {
+      lb = labels[i];
+      if (lb[0] > heroW - 120) continue;
+      w = c.measureText(lb[2]).width;
+      c.fillRect(lb[0] - 2, lb[1] - 1, w + 4, 11);
+    }
+    c.fillStyle = 'rgba(' + pal.inkRgb + ',0.62)';
+    for (i = 0; i < labels.length; i++) {
+      lb = labels[i];
+      if (lb[0] > heroW - 120) continue;
+      c.fillText(lb[2], lb[0], lb[1]);
+    }
+    c.restore();
+  }
+
+  function heroBuildTerrain() {
+    const pal = heroPalette();
+    heroBuildGrid();
+    heroContour = document.createElement('canvas');
+    heroContour.width = walkerCanvas.width;
+    heroContour.height = walkerCanvas.height;
+    const oc = heroContour.getContext('2d');
+    oc.setTransform(heroDPR, 0, 0, heroDPR, 0, 0);
+
+    heroHighlight = document.createElement('canvas');
+    heroHighlight.width = walkerCanvas.width;
+    heroHighlight.height = walkerCanvas.height;
+    const hc = heroHighlight.getContext('2d');
+    hc.setTransform(heroDPR, 0, 0, heroDPR, 0, 0);
+
+    const dw = walkerCanvas.width, dh = walkerCanvas.height;
+    const img = oc.createImageData(dw, dh);
+    const data = img.data;
+    const ink = pal.inkRgb.split(',').map((n) => parseInt(n, 10));
+    const g = heroGrid;
+    const cell = g.cell, cols = g.cols, rows = g.rows, gh = g.h, ggx = g.gx, ggy = g.gy;
+    const maxD = 0.36 * HERO_PRESET.dither;
+    const shade = 0.34;
+    let k, px, py, i, j, tx, ty, idx, w00, w10, w01, w11, hVal, elev, gxVal, gyVal, nx, ny, inv, lam, dens, o;
+    for (py = 0; py < dh; py++) {
+      const fy = ((py + 0.5) / heroDPR) / cell;
+      j = Math.floor(fy);
+      if (j < 0) j = 0; else if (j > rows - 2) j = rows - 2;
+      ty = heroClamp(fy - j, 0, 1);
+      for (px = 0; px < dw; px++) {
+        const fx = ((px + 0.5) / heroDPR) / cell;
+        i = Math.floor(fx);
+        if (i < 0) i = 0; else if (i > cols - 2) i = cols - 2;
+        tx = heroClamp(fx - i, 0, 1);
+        idx = j * cols + i;
+        w00 = (1 - tx) * (1 - ty); w10 = tx * (1 - ty); w01 = (1 - tx) * ty; w11 = tx * ty;
+        hVal = gh[idx] * w00 + gh[idx + 1] * w10 + gh[idx + cols] * w01 + gh[idx + cols + 1] * w11;
+        if (hVal < shade) continue;
+        elev = heroSmooth((hVal - shade) / (0.81 - shade));
+        gxVal = ggx[idx] * w00 + ggx[idx + 1] * w10 + ggx[idx + cols] * w01 + ggx[idx + cols + 1] * w11;
+        gyVal = ggy[idx] * w00 + ggy[idx + 1] * w10 + ggy[idx + cols] * w01 + ggy[idx + cols + 1] * w11;
+        nx = -gxVal * 26; ny = -gyVal * 26;
+        inv = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+        lam = Math.max(0, (nx * -0.48 + ny * -0.52 + 0.706) * inv);
+        dens = maxD * elev * (0.30 + 0.90 * lam);
+        if (dens <= heroBayerAt(px, py)) continue;
+        o = (py * dw + px) * 4;
+        data[o] = ink[0]; data[o + 1] = ink[1]; data[o + 2] = ink[2]; data[o + 3] = 225;
+      }
+    }
+    oc.putImageData(img, 0, 0);
+
+    const levels = [];
+    for (k = 0; k < 16; k++) levels.push(0.08 + k * 0.0445);
+    const hair = Math.max(0.75, 1 / heroDPR);
+    const minorPaths = [], majorPaths = [];
+    let best = null;
+    for (k = 0; k < levels.length; k++) {
+      const segs = heroLevelSegments(levels[k]);
+      const path = new Path2D();
+      for (let s = 0; s < segs.length; s++) {
+        path.moveTo(segs[s][0], segs[s][1]);
+        path.lineTo(segs[s][2], segs[s][3]);
+      }
+      const major = (k % 4 === 1);
+      if (major) majorPaths.push(path); else minorPaths.push(path);
+      if (k >= 3 && k <= 12) {
+        const lines = heroChainSegments(segs);
+        for (let li = 0; li < lines.length; li++) {
+          if (!lines[li].closed) continue;
+          const per = heroPerimeterOf(lines[li].pts);
+          if (!best || per > best.per) best = { per: per, pts: lines[li].pts, level: levels[k] };
+        }
+      }
+    }
+
+    oc.lineCap = 'round';
+    oc.lineJoin = 'round';
+    oc.strokeStyle = 'rgba(' + pal.inkRgb + ',' + HERO_PRESET.contourMinor + ')';
+    oc.lineWidth = hair;
+    for (k = 0; k < minorPaths.length; k++) oc.stroke(minorPaths[k]);
+    oc.strokeStyle = 'rgba(' + pal.inkRgb + ',' + HERO_PRESET.contourMajor + ')';
+    oc.lineWidth = hair * 1.55;
+    for (k = 0; k < majorPaths.length; k++) oc.stroke(majorPaths[k]);
+
+    heroDrawTicks(oc, hair);
+
+    hc.lineCap = 'round';
+    hc.lineJoin = 'round';
+    hc.strokeStyle = 'rgba(' + pal.accentRgb + ',0.55)';
+    hc.lineWidth = hair * 1.15;
+    for (k = 0; k < minorPaths.length; k++) hc.stroke(minorPaths[k]);
+    hc.strokeStyle = 'rgba(' + pal.accentRgb + ',0.95)';
+    hc.lineWidth = hair * 1.9;
+    for (k = 0; k < majorPaths.length; k++) hc.stroke(majorPaths[k]);
+
+    let geo = null;
+    if (best) {
+      geo = heroResampleLoop(best.pts);
+      if (geo) geo.level = best.level;
+    }
+    if (!geo) geo = heroFallbackLoop(0.3);
+    heroGeo = geo;
+  }
+
+  /* ---------- 霧の 1-bit ディザタイル ---------- */
+  function heroBuildMistTile(tileCssW, base, phase) {
+    const pal = heroPalette();
+    const tw = Math.max(48, Math.round(tileCssW * heroDPR));
+    const th = walkerCanvas.height;
+    const c = document.createElement('canvas');
+    c.width = tw;
+    c.height = th;
+    const cc = c.getContext('2d');
+    const img = cc.createImageData(tw, th);
+    const d = img.data;
+    const ink = pal.inkRgb.split(',').map((n) => parseInt(n, 10));
+    for (let py = 0; py < th; py++) {
+      const v = py / th;
+      for (let px = 0; px < tw; px++) {
+        const ax = px / tw * HERO_TAU;
+        const band = 0.5 + 0.5 * Math.sin(v * HERO_TAU * 1.35 + Math.sin(ax * 2 + phase) * 0.85 + phase);
+        const band2 = 0.5 + 0.5 * Math.sin(v * HERO_TAU * 2.7 + ax * 3 + 1.7);
+        const dens = base * (0.28 + 0.52 * band + 0.20 * band2);
+        if (dens > heroBayerAt(px, py)) {
+          const o = (py * tw + px) * 4;
+          d[o] = ink[0]; d[o + 1] = ink[1]; d[o + 2] = ink[2]; d[o + 3] = 255;
+        }
+      }
+    }
+    cc.putImageData(img, 0, 0);
+    return c;
+  }
+
+  /* ---------- 粒子プール ---------- */
+  function heroMakePools() {
+    const maxRain = Math.max(90, Math.min(620, Math.round(heroW * 0.5)));
+    const maxWind = Math.max(24, Math.min(190, Math.round(heroW * 0.17)));
+    heroRainPool = [];
+    for (let i = 0; i < maxRain; i++) heroRainPool.push({ on: false, x: 0, y: 0, depth: 0, tint: 0 });
+    heroWindPool = [];
+    for (let i = 0; i < maxWind; i++) heroWindPool.push({ on: false, x: 0, y: 0, len: 0, phase: 0, sp: 0, tint: 0 });
+  }
+
+  function heroInitRain(r) {
+    r.depth = Math.random();
+    r.tint = Math.random() < 0.22 ? 1 : 0;
+    r.x = Math.random() * (heroW + 120) - 60;
+    r.y = Math.random() * (heroH + 40) - 20;
+  }
+
+  function heroInitWind(p) {
+    p.x = Math.random() * (heroW + 60) - 30;
+    p.y = 6 + Math.random() * Math.max(1, heroH - 12);
+    p.len = 0.4 + Math.random() * 0.6;
+    p.phase = Math.random() * HERO_TAU;
+    p.sp = Math.random();
+    p.tint = Math.random() < 0.25 ? 1 : 0;
+  }
+
+  function heroPrimeWeather() {
+    const curEf = heroEf();
+    heroRainCount = heroRainPool.length * HERO_PRESET.rain * (0.14 + 0.86 * curEf);
+    heroWindCount = heroWindPool.length * HERO_PRESET.wind * (0.25 + 0.75 * curEf);
+    const nR = Math.max(0, Math.min(heroRainPool.length, Math.round(heroRainCount)));
+    let i;
+    for (i = 0; i < heroRainPool.length; i++) {
+      const r = heroRainPool[i];
+      if (i < nR) { heroInitRain(r); r.on = true; } else r.on = false;
+    }
+    const nW = Math.max(0, Math.min(heroWindPool.length, Math.round(heroWindCount)));
+    for (i = 0; i < heroWindPool.length; i++) {
+      const w = heroWindPool[i];
+      if (i < nW) { heroInitWind(w); w.on = true; } else w.on = false;
     }
   }
 
-  function stepHeroParticles() {
-    for (let i = plateWalk.particles.length - 1; i >= 0; i--) {
-      const p = plateWalk.particles[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.22;
-      p.life -= 1;
-      if (p.life <= 0) plateWalk.particles.splice(i, 1);
+  /* ---------- シーン構築 ---------- */
+  function heroBuildAll() {
+    const prevFrac = heroMarker.ready ? heroMarker.sFrac : -1;
+    heroBuildTerrain();
+    heroMistFar = heroBuildMistTile(171, 0.075, 0.4);
+    heroMistNear = heroBuildMistTile(137, 0.105, 2.1);
+    heroMakePools();
+
+    if (heroGeo) {
+      if (prevFrac >= 0) {
+        heroMarker.sFrac = prevFrac;
+      } else {
+        const targetX = heroW * 0.22, targetY = heroH * 0.5;
+        let bestI = 0, bestD = Infinity;
+        for (let i = 0; i < heroGeo.n; i++) {
+          const dx = heroGeo.path[i].x - targetX, dy = heroGeo.path[i].y - targetY;
+          const d = dx * dx + dy * dy;
+          if (d < bestD) { bestD = d; bestI = i; }
+        }
+        heroMarker.sFrac = bestI / heroGeo.n;
+      }
+      heroMarker.s = heroMarker.sFrac * heroGeo.length;
+      const seed = Math.min(170, heroGeo.length * 0.22);
+      heroMarker.trailA = heroMarker.s - seed;
+      heroMarker.trailB = heroMarker.s;
+      heroMarker.ready = true;
+    }
+    heroPrimeWeather();
+    heroMistFarOff = 0;
+    heroMistNearOff = 0;
+  }
+
+  /* ---------- 経路ユーティリティ ---------- */
+  function heroPointAt(s) {
+    if (!heroGeo) return { x: heroW * 0.5, y: heroH * 0.5 };
+    const L = heroGeo.length;
+    let m = s % L;
+    if (m < 0) m += L;
+    const idx = m / heroGeo.step;
+    const i0 = Math.floor(idx) % heroGeo.n;
+    const f = idx - Math.floor(idx);
+    const p0 = heroGeo.path[i0];
+    const p1 = heroGeo.path[(i0 + 1) % heroGeo.n];
+    return { x: p0.x + (p1.x - p0.x) * f, y: p0.y + (p1.y - p0.y) * f };
+  }
+
+  /* ---------- シミュレーション ---------- */
+  function heroUpdateSim(dt) {
+    const curEf = heroEf();
+    const target = heroDirection;
+    const acc = (target - heroDirValue) * 54 - heroDirVel * 10.4;
+    heroDirVel += acc * dt;
+    heroDirValue += heroDirVel * dt;
+
+    const ps = heroPointer.active ? 1 : 0;
+    heroPointer.strength += (ps - heroPointer.strength) * (1 - Math.exp(-dt * 9));
+    heroPointer.vx *= Math.exp(-dt * 6.5);
+    heroPointer.vy *= Math.exp(-dt * 6.5);
+    if (heroPointer.strength < 0.002) heroPointer.strength = 0;
+
+    heroSimTime += dt;
+
+    if (heroGeo) {
+      const speed = 46 * HERO_PRESET.marker * (0.35 + 1.15 * curEf) * (0.55 + 0.45 * (heroH / 136));
+      const ds = speed * heroDirValue * dt;
+      heroMarker.s += ds;
+      if (heroMarker.s > heroMarker.trailB) heroMarker.trailB = heroMarker.s;
+      if (heroMarker.s < heroMarker.trailA) heroMarker.trailA = heroMarker.s;
+      const trailMax = Math.min(heroGeo.length * 0.72, Math.max(180, heroW * 0.36));
+      if (heroMarker.trailB - heroMarker.trailA > trailMax) {
+        if (ds >= 0) heroMarker.trailA = heroMarker.trailB - trailMax;
+        else heroMarker.trailB = heroMarker.trailA + trailMax;
+      }
+      heroMarker.sFrac = ((heroMarker.s % heroGeo.length) + heroGeo.length) % heroGeo.length / heroGeo.length;
+    }
+
+    const mistSpeed = (10 + 34 * curEf) * (0.4 + 0.6 * Math.min(1, HERO_PRESET.mist + 0.1)) * heroDPR;
+    heroMistFarOff += heroDirValue * mistSpeed * 0.55 * dt;
+    heroMistNearOff += heroDirValue * mistSpeed * 1.0 * dt;
+  }
+
+  function heroDrawHighlight(ctx) {
+    if (!heroGeo || heroPointer.strength < 0.01 || !heroHighlight) return;
+    const radii = [90, 58, 30];
+    const alphas = [0.16, 0.28, 0.52];
+    for (let i = 0; i < radii.length; i++) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(heroPointer.x, heroPointer.y, radii[i], 0, HERO_TAU);
+      ctx.clip();
+      ctx.globalAlpha = heroPointer.strength * alphas[i];
+      ctx.drawImage(heroHighlight, 0, 0, heroW, heroH);
+      ctx.restore();
     }
   }
 
-  function drawHero() {
-    if (!walkerCtx || !walkerCanvas) return;
-    const W = walkerCanvas.width;
-    const H = walkerCanvas.height;
-    if (W < 4 || H < 4) return;
-    const paper = palette.paper || '#F6F3EA';
-    const ink = palette.ink || '#151515';
-    const accent = heroAccent();
-    const terrain = buildHeroTerrain(W, H);
-    const ctx = walkerCtx;
+  function heroBlitTiles(ctx, tile, offset, dw) {
+    const tw = tile.width;
+    const start = -(((offset % tw) + tw) % tw);
+    for (let x = start; x < dw; x += tw) ctx.drawImage(tile, Math.round(x), 0);
+  }
+
+  function heroDrawMist(ctx) {
+    if (!heroMistFar || !heroMistNear) return;
+    const curEf = heroEf();
+    const efMix = 0.35 + 0.65 * curEf;
+    const aBase = heroClamp(HERO_PRESET.mist * efMix, 0, 1);
+    const aFar = aBase * 0.44;
+    const aNear = aBase * 0.62;
+    const dw = walkerCanvas.width;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(terrain, 0, 0);
-    drawHeroTrail(ctx, W, H, ink, paper, accent);
-    drawHeroParticles(ctx, ink);
-    drawHeroMachine(ctx, W, H, ink, paper, accent);
+    ctx.globalAlpha = aFar;
+    heroBlitTiles(ctx, heroMistFar, heroMistFarOff, dw);
+    ctx.globalAlpha = aNear;
+    heroBlitTiles(ctx, heroMistNear, heroMistNearOff, dw);
+    ctx.restore();
   }
 
-  function drawWalkerPlate() {
-    drawHero();
+  function heroDrawWind(ctx, simulate, dt) {
+    if (!heroWindPool.length) return;
+    const curEf = heroEf();
+    const pal = heroPalette();
+    const target = heroWindPool.length * HERO_PRESET.wind * (0.25 + 0.75 * curEf);
+    if (simulate) heroWindCount += (target - heroWindCount) * (1 - Math.exp(-dt * 3.2));
+    const nActive = Math.max(0, Math.min(heroWindPool.length, Math.round(simulate ? heroWindCount : target)));
+    const speedBase = 60 + 250 * curEf;
+    const inkPath = new Path2D();
+    const accentPath = new Path2D();
+    for (let i = 0; i < heroWindPool.length; i++) {
+      const p = heroWindPool[i];
+      if (simulate) {
+        if (i < nActive) {
+          if (!p.on) { heroInitWind(p); p.on = true; }
+          const ws = speedBase * (0.6 + 0.8 * p.sp);
+          let vx = ws * heroDirValue;
+          let vy = Math.sin(heroSimTime * 1.1 + p.phase + p.x * 0.012) * 12;
+          if (heroPointer.strength > 0.02) {
+            const dx = p.x - heroPointer.x, dy = p.y - heroPointer.y;
+            if (dx * dx + dy * dy < 121 * 121) {
+              const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+              let fall = 1 - dist / 121;
+              fall *= fall;
+              vx += (heroPointer.vx * 0.75 + (dx / dist) * Math.abs(heroPointer.vx) * 0.35) * fall * heroPointer.strength;
+              vy += (heroPointer.vy * 0.55 + (dy / dist) * Math.abs(heroPointer.vx) * 0.25) * fall * heroPointer.strength;
+            }
+          }
+          p.x += vx * dt;
+          p.y += vy * dt;
+          if (p.x > heroW + 30) p.x -= heroW + 60;
+          else if (p.x < -30) p.x += heroW + 60;
+          if (p.y < 4) p.y = 4; else if (p.y > heroH - 4) p.y = heroH - 4;
+        } else if (p.on) p.on = false;
+      }
+      if (!p.on) continue;
+      if (Math.abs(heroDirValue) < 0.05) continue;
+      const len = (4 + 12 * p.len) * heroDirValue;
+      const path = p.tint ? accentPath : inkPath;
+      path.moveTo(p.x - len, p.y + Math.sin(heroSimTime * 0.9 + p.phase) * 0.6);
+      path.lineTo(p.x, p.y);
+    }
+    const op = heroClamp(0.18 + 0.5 * Math.min(1.5, HERO_PRESET.wind), 0.12, 0.72);
+    ctx.save();
+    ctx.lineWidth = Math.max(0.75, 1 / heroDPR);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(' + pal.inkRgb + ',' + op + ')';
+    ctx.stroke(inkPath);
+    ctx.strokeStyle = 'rgba(' + pal.accentRgb + ',' + (op * 1.25) + ')';
+    ctx.stroke(accentPath);
+    ctx.restore();
+  }
+
+  function heroDrawRain(ctx, simulate, dt) {
+    if (!heroRainPool.length) return;
+    const curEf = heroEf();
+    const pal = heroPalette();
+    const target = heroRainPool.length * HERO_PRESET.rain * (0.14 + 0.86 * curEf);
+    if (simulate) heroRainCount += (target - heroRainCount) * (1 - Math.exp(-dt * 3.2));
+    const nActive = Math.max(0, Math.min(heroRainPool.length, Math.round(simulate ? heroRainCount : target)));
+    const fallBase = 95 + 250 * curEf;
+    const windBase = (55 + 230 * curEf) * (0.35 + 0.65 * Math.min(1, HERO_PRESET.wind));
+    const tailT = 0.024 + 0.014 * curEf + 0.012 * heroClamp(HERO_PRESET.rain - 0.6, 0, 0.8);
+    const paths = [];
+    let b;
+    for (b = 0; b < 8; b++) paths.push(new Path2D());
+    for (let i = 0; i < heroRainPool.length; i++) {
+      const r = heroRainPool[i];
+      if (simulate) {
+        if (i < nActive) {
+          if (!r.on) { heroInitRain(r); r.on = true; }
+          let vy = fallBase * (0.55 + 0.75 * r.depth);
+          let vx = windBase * (0.65 + 0.55 * r.depth) * heroDirValue;
+          if (heroPointer.strength > 0.02) {
+            const dx = r.x - heroPointer.x, dy = r.y - heroPointer.y;
+            if (dx * dx + dy * dy < 130 * 130) {
+              const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+              let fall = 1 - dist / 130;
+              fall *= fall;
+              vx += (heroPointer.vx * 0.7 + (-dy / dist) * Math.abs(heroPointer.vx) * 0.35) * fall * heroPointer.strength;
+              vy += (heroPointer.vy * 0.3 + (dx / dist) * Math.abs(heroPointer.vx) * 0.2) * fall * heroPointer.strength;
+            }
+          }
+          r.x += vx * dt;
+          r.y += vy * dt;
+          if (r.y > heroH + 16) {
+            r.y = -14 - Math.random() * 28;
+            r.x = Math.random() * (heroW + 120) - 60;
+          }
+          if (r.x > heroW + 24) r.x -= heroW + 48;
+          else if (r.x < -24) r.x += heroW + 48;
+        } else if (r.on) r.on = false;
+      }
+      if (!r.on) continue;
+      const vy2 = fallBase * (0.55 + 0.75 * r.depth);
+      const vx2 = windBase * (0.65 + 0.55 * r.depth) * heroDirValue;
+      const ab = r.depth < 0.3 ? 0 : (r.depth < 0.55 ? 1 : (r.depth < 0.8 ? 2 : 3));
+      const pth = paths[r.tint * 4 + ab];
+      pth.moveTo(r.x - vx2 * tailT, r.y - vy2 * tailT);
+      pth.lineTo(r.x, r.y);
+    }
+    const alphas = [0.18, 0.32, 0.46, 0.64];
+    const rainOp = heroClamp(0.45 + 0.75 * HERO_PRESET.rain + 0.2 * curEf, 0.2, 1.3);
+    ctx.save();
+    ctx.lineWidth = Math.max(0.75, 1 / heroDPR);
+    ctx.lineCap = 'round';
+    for (let tint = 0; tint < 2; tint++) {
+      ctx.strokeStyle = tint ? ('rgba(' + pal.accentRgb + ',1)') : ('rgba(' + pal.inkRgb + ',1)');
+      for (b = 0; b < 4; b++) {
+        ctx.globalAlpha = heroClamp(alphas[b] * rainOp * (tint ? 0.95 : 1), 0, 1);
+        ctx.stroke(paths[tint * 4 + b]);
+      }
+    }
+    ctx.restore();
+  }
+
+  function heroDrawTrail(ctx) {
+    if (!heroGeo) return;
+    const pal = heroPalette();
+    if (heroMarker.trailB - heroMarker.trailA < 2) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(' + pal.inkRgb + ',0.86)';
+    const step = 6;
+    let count = 0;
+    for (let s = heroMarker.trailA + 3; s < heroMarker.trailB - 1; s += step) {
+      const pt = heroPointAt(s);
+      const rad = count % 4 === 0 ? 1.45 : 1.0;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, rad, 0, HERO_TAU);
+      ctx.fill();
+      count++;
+    }
+    ctx.restore();
+  }
+
+  function heroDiamondPath(ctx, x, y, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r, y);
+    ctx.lineTo(x, y + r);
+    ctx.lineTo(x - r, y);
+    ctx.closePath();
+  }
+
+  function heroDrawFolds(ctx) {
+    if (!heroFolds.length) return;
+    const pal = heroPalette();
+    for (let i = 0; i < heroFolds.length; i++) {
+      const f = heroFolds[i];
+      let x = f.u * heroW;
+      let y = f.v * heroH;
+      if (x < 14 || x > heroW - 14 || y < 14 || y > heroH - 14) {
+        if (y < 12) y = 12; else if (y > heroH - 12) y = heroH - 12;
+        if (x < 12) x = 12; else if (x > heroW - 12) x = heroW - 12;
+      }
+      const age = heroSimTime - f.t;
+      const pop = age < 0.32 ? (0.55 + 0.45 * heroSmooth(age / 0.32)) : 1;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = pal.paper;
+      ctx.lineWidth = 3.2;
+      heroDiamondPath(ctx, x, y, 4.6 * pop);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, y - 11 * pop);
+      ctx.lineTo(x, y - 5.5 * pop);
+      ctx.moveTo(x, y + 5.5 * pop);
+      ctx.lineTo(x, y + 8.5 * pop);
+      ctx.stroke();
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = Math.max(1, 1.25 / heroDPR);
+      heroDiamondPath(ctx, x, y, 4.6 * pop);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, y - 11 * pop);
+      ctx.lineTo(x, y - 5.5 * pop);
+      ctx.moveTo(x, y + 5.5 * pop);
+      ctx.lineTo(x, y + 8.5 * pop);
+      ctx.stroke();
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(x - 1.2, y - 1.2, 2.4, 2.4);
+      if (age < 0.6) {
+        const k = age / 0.6;
+        ctx.globalAlpha = (1 - k) * 0.5;
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = Math.max(0.75, 1 / heroDPR);
+        ctx.beginPath();
+        ctx.arc(x, y, 6 + 16 * k, 0, HERO_TAU);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function heroDrawMarker(ctx) {
+    if (!heroGeo) return;
+    const pal = heroPalette();
+    const pt = heroPointAt(heroMarker.s);
+    const x = pt.x, y = pt.y;
+    const pulse = (heroSimTime % 2.4) / 2.4;
+    ctx.save();
+    ctx.lineWidth = Math.max(0.75, 1 / heroDPR);
+    ctx.strokeStyle = 'rgba(' + pal.inkRgb + ',' + (0.26 * (1 - pulse)) + ')';
+    ctx.beginPath();
+    ctx.arc(x, y, 8 + 18 * pulse, 0, HERO_TAU);
+    ctx.stroke();
+    const pulse2 = ((heroSimTime + 1.2) % 2.4) / 2.4;
+    ctx.strokeStyle = 'rgba(' + pal.inkRgb + ',' + (0.20 * (1 - pulse2)) + ')';
+    ctx.beginPath();
+    ctx.arc(x, y, 8 + 18 * pulse2, 0, HERO_TAU);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(' + pal.inkRgb + ',0.72)';
+    ctx.lineWidth = Math.max(0.75, 1 / heroDPR);
+    ctx.beginPath();
+    ctx.moveTo(x - 10.5, y); ctx.lineTo(x - 6.5, y);
+    ctx.moveTo(x + 6.5, y); ctx.lineTo(x + 10.5, y);
+    ctx.moveTo(x, y - 10.5); ctx.lineTo(x, y - 6.5);
+    ctx.moveTo(x, y + 6.5); ctx.lineTo(x, y + 10.5);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(' + pal.inkRgb + ',0.06)';
+    ctx.beginPath();
+    ctx.arc(x, y, 5.4, 0, HERO_TAU);
+    ctx.fill();
+    ctx.strokeStyle = pal.paper;
+    ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    ctx.arc(x, y, 5.4, 0, HERO_TAU);
+    ctx.stroke();
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 1.35;
+    ctx.beginPath();
+    ctx.arc(x, y, 5.4, 0, HERO_TAU);
+    ctx.stroke();
+    ctx.lineWidth = 0.95;
+    ctx.beginPath();
+    ctx.arc(x, y, 2.8, 0, HERO_TAU);
+    ctx.stroke();
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(x - 1.35, y - 1.35, 2.7, 2.7);
+    ctx.restore();
+  }
+
+  function heroDrawReticle(ctx) {
+    if (heroPointer.strength < 0.02) return;
+    const pal = heroPalette();
+    const s = heroPointer.strength;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(' + pal.inkRgb + ',' + (0.34 * s) + ')';
+    ctx.lineWidth = Math.max(0.75, 1 / heroDPR);
+    ctx.beginPath();
+    ctx.arc(heroPointer.x, heroPointer.y, 11, 0, HERO_TAU);
+    ctx.moveTo(heroPointer.x - 15, heroPointer.y); ctx.lineTo(heroPointer.x - 11, heroPointer.y);
+    ctx.moveTo(heroPointer.x + 11, heroPointer.y); ctx.lineTo(heroPointer.x + 15, heroPointer.y);
+    ctx.moveTo(heroPointer.x, heroPointer.y - 15); ctx.lineTo(heroPointer.x, heroPointer.y - 11);
+    ctx.moveTo(heroPointer.x, heroPointer.y + 11); ctx.lineTo(heroPointer.x, heroPointer.y + 15);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(' + pal.accentRgb + ',' + (0.8 * s) + ')';
+    ctx.fillRect(heroPointer.x - 1, heroPointer.y - 1, 2, 2);
+    ctx.restore();
+  }
+
+  function drawHeroScene(dt, simulate) {
+    if (!heroW || !heroH || !heroContour || !walkerCtx) return;
+    const pal = heroPalette();
+    const ctx = walkerCtx;
+    ctx.setTransform(heroDPR, 0, 0, heroDPR, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = pal.paper;
+    ctx.fillRect(0, 0, heroW, heroH);
+    if (simulate) heroUpdateSim(dt);
+    ctx.drawImage(heroContour, 0, 0, heroW, heroH);
+    heroDrawHighlight(ctx);
+    heroDrawMist(ctx);
+    heroDrawWind(ctx, simulate, dt);
+    heroDrawRain(ctx, simulate, dt);
+    heroDrawTrail(ctx);
+    heroDrawFolds(ctx);
+    heroDrawMarker(ctx);
+    heroDrawReticle(ctx);
   }
 
   function updateWalkerDirUi() {
-    const right = plateWalk.dir >= 0;
+    const right = heroDirection >= 0;
     setAttr(walkerEl, 'data-dir', right ? 'right' : 'left');
-    setAttr(walkerStage, 'aria-label', right ? '草刈りの風景：いま右へ進んでいます。クリックで向きを反転' : '草刈りの風景：いま左へ進んでいます。クリックで向きを反転');
+    setAttr(walkerStage, 'aria-label', right ? '等高線の地形：いま右へ進んでいます。クリックで向きを反転' : '等高線の地形：いま左へ進んでいます。クリックで向きを反転');
   }
 
   function resizeWalkerCanvas() {
     if (!walkerCanvas || !walkerEl) return;
     const rect = walkerCanvas.getBoundingClientRect();
     const cssW = rect.width > 20 ? rect.width : (walkerEl.getBoundingClientRect().width || 280);
-    const cssH = rect.height > 12 ? rect.height : (walkerEl.getBoundingClientRect().height || 128);
-    const cell = cssH < 90 ? 3 : 4;
-    const w = Math.max(16, Math.floor(cssW / cell));
-    const h = Math.max(8, Math.floor(cssH / cell));
-    if (walkerCanvas.width !== w || walkerCanvas.height !== h) {
-      walkerCanvas.width = w;
-      walkerCanvas.height = h;
+    const cssH = rect.height > 12 ? rect.height : (walkerEl.getBoundingClientRect().height || 140);
+    if (cssW < 20 || cssH < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    if (cssW === heroW && cssH === heroH && dpr === heroDPR && heroContour) {
+      drawHeroScene(0, false);
+      return;
     }
-    drawHero();
+    heroW = cssW;
+    heroH = cssH;
+    heroDPR = dpr;
+    walkerCanvas.width = Math.round(heroW * heroDPR);
+    walkerCanvas.height = Math.round(heroH * heroDPR);
+    heroBuildAll();
+    drawHeroScene(0, false);
   }
 
   const walkerCanAnimate = () => !!walkerEl && walkerEl.isConnected && !!walkerCanvas &&
@@ -482,61 +1137,57 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
 
   function updateWalkerLoop() {
     if (walkerCanAnimate()) {
-      if (!walkerTimer) walkerTimer = window.setInterval(walkerTick, HERO_TICK_MS);
+      if (!walkerRaf) {
+        heroLastTs = 0;
+        walkerRaf = window.requestAnimationFrame(walkerRafTick);
+      }
     } else {
-      if (walkerTimer) { window.clearInterval(walkerTimer); walkerTimer = 0; }
-      drawHero();
+      if (walkerRaf) { window.cancelAnimationFrame(walkerRaf); walkerRaf = 0; }
+      if (heroW && heroH && heroContour) drawHeroScene(0, false);
     }
   }
 
-  function heroBounce() {
-    if (plateWalk.progress >= 1) {
-      plateWalk.progress = 1;
-      if (plateWalk.dir > 0) plateWalk.dir = -1;
-    } else if (plateWalk.progress <= 0) {
-      plateWalk.progress = 0;
-      if (plateWalk.dir < 0) plateWalk.dir = 1;
-    }
-  }
-
-  function walkerTick() {
+  function walkerRafTick(ts) {
+    walkerRaf = 0;
     if (!walkerCanAnimate()) { updateWalkerLoop(); return; }
-    const now = performance.now();
-    const dashing = now < plateWalk.dashUntil;
-    const boost = state.open || shouldRun() ? clamp01(ef.value) * 0.7 : 0;
-    const prevDir = plateWalk.dir;
-    plateWalk.progress += plateWalk.dir * 0.005 * (dashing ? 2.1 : 1 + boost);
-    plateWalk.step += 1;
-    heroBounce();
-    if (plateWalk.dir !== prevDir) updateWalkerDirUi();
-    if (plateWalk.progress > plateWalk.trailEnd) plateWalk.trailEnd = plateWalk.progress;
-    if (plateWalk.step % 2 === 0) emitHeroParticles();
-    stepHeroParticles();
-    plateWalk.pos = Math.round(plateWalk.progress * 100);
-    plateWalk.prints = plateWalk.particles.length;
-    drawHero();
+    if (!heroLastTs) {
+      heroLastTs = ts;
+      walkerRaf = window.requestAnimationFrame(walkerRafTick);
+      return;
+    }
+    let elapsed = ts - heroLastTs;
+    heroLastTs = ts;
+    if (elapsed > 250) elapsed = HERO_FRAME_MS;
+    heroFrameAcc += elapsed;
+    if (heroFrameAcc >= HERO_FRAME_MS - 0.5) {
+      const stepMs = heroFrameAcc;
+      heroFrameAcc = Math.max(0, heroFrameAcc - HERO_FRAME_MS);
+      const dt = clamp(stepMs / 1000, 0.001, 0.05);
+      drawHeroScene(dt, true);
+    }
+    if (walkerCanAnimate() && !walkerRaf) walkerRaf = window.requestAnimationFrame(walkerRafTick);
   }
 
-  function kickWalker(reverse, dashMs, useMax) {
-    if (reverse) plateWalk.rev += 1;
-    plateWalk.dir *= -1;
-    plateWalk.step = 0;
-    const now = performance.now();
-    if (useMax) {
-      plateWalk.dashUntil = Math.max(plateWalk.dashUntil, now + dashMs);
-      plateWalk.hopUntil = Math.max(plateWalk.hopUntil, now + 300);
-      plateWalk.flipUntil = Math.max(plateWalk.flipUntil, now + 260);
-    } else {
-      plateWalk.dashUntil = now + dashMs;
-      plateWalk.hopUntil = now + 300;
-      plateWalk.flipUntil = now + 260;
-    }
-    updateWalkerLoop();
+  function triggerHeroFold() {
+    if (!heroGeo || !heroW || !heroH) return;
+    const pt = heroPointAt(heroMarker.s);
+    heroFolds.push({ u: pt.x / heroW, v: pt.y / heroH, t: heroSimTime });
+    if (heroFolds.length > 24) heroFolds.shift();
+    heroDirection = -heroDirection;
     updateWalkerDirUi();
-    drawHero();
+    if (!walkerCanAnimate()) drawHeroScene(0, false);
   }
-  const reverseWalkerFromClick = () => kickWalker(true, 440, false);
-  const nudgeWalkerDash = () => kickWalker(false, 420, true);
+
+  function drawWalkerPlate() {
+    if (!walkerCtx || heroW <= 0 || heroH <= 0) return;
+    heroBuildAll();
+    heroDirValue = heroDirection;
+    heroDirVel = 0;
+    drawHeroScene(0, walkerCanAnimate());
+  }
+
+  const reverseWalkerFromClick = () => triggerHeroFold();
+  const nudgeWalkerDash = () => triggerHeroFold();
 
   function heroTarget() {
     const pg = document.querySelector('.container .page') || document.querySelector('.page');
@@ -567,11 +1218,30 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
     placementTimer = window.setTimeout(() => { placementTimer = 0; syncWalkerPlacement(); }, 80);
   }
 
+  function heroSetPointer(ev) {
+    if (!walkerCanvas) return;
+    const rect = walkerCanvas.getBoundingClientRect();
+    const x = heroClamp(ev.clientX - rect.left, 0, rect.width);
+    const y = heroClamp(ev.clientY - rect.top, 0, rect.height);
+    const now = ev.timeStamp || performance.now();
+    if (heroPointer.lastT) {
+      const dts = Math.max(0.004, (now - heroPointer.lastT) / 1000);
+      const ivx = heroClamp((x - heroPointer.x) / dts, -1600, 1600);
+      const ivy = heroClamp((y - heroPointer.y) / dts, -1600, 1600);
+      heroPointer.vx = heroPointer.vx * 0.55 + ivx * 0.45;
+      heroPointer.vy = heroPointer.vy * 0.55 + ivy * 0.45;
+    }
+    heroPointer.x = x;
+    heroPointer.y = y;
+    heroPointer.lastT = now;
+    heroPointer.active = true;
+  }
+
   function mountWalker() {
     if (document.getElementById('crapbox-concept-walker')) return;
     walkerCanvas = el('canvas', { class: 'cb-walker-canvas', width: 280, height: 30, 'aria-hidden': 'true' });
     walkerStage = btn({
-      class: 'cb-walker-stage', 'aria-label': '草刈りの風景：クリックで向きを反転', title: 'クリックで向きを反転（ページは移動しません）',
+      class: 'cb-walker-stage', 'aria-label': '等高線の地形：クリックで向きを反転', title: 'クリックで折り返し印を刻んで逆再生（ページは移動しません）',
       on: { click: (ev) => { ev.preventDefault(); reverseWalkerFromClick(); } },
     }, walkerCanvas);
     jumpBtn = btn({
@@ -579,13 +1249,24 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
       on: { click: () => jump() },
     });
     walkerEl = el('div', {
-      id: 'crapbox-concept-walker', 'data-mode': 'flow', 'data-context': 'list', 'data-dir': 'right',
-      role: 'region', 'aria-label': '草刈りの風景ステージ',
+      id: 'crapbox-concept-walker', 'data-mode': 'flow', 'data-context': 'list', 'data-dir': 'right', 'data-preset': 'terrain',
+      role: 'region', 'aria-label': '等高線の地形ステージ',
     }, walkerStage, jumpBtn);
 
-    walkerCtx = walkerCanvas.getContext('2d');
+    walkerCtx = walkerCanvas.getContext('2d', { alpha: false });
     document.body.appendChild(walkerEl);
     root.setAttribute('data-crapbox-walker', 'ready');
+
+    walkerStage.addEventListener('pointerenter', (ev) => { if (ev.pointerType === 'mouse') heroSetPointer(ev); });
+    walkerStage.addEventListener('pointermove', (ev) => { heroSetPointer(ev); });
+    walkerStage.addEventListener('pointerleave', (ev) => {
+      if (ev.pointerType === 'mouse' || !ev.pointerType) { heroPointer.active = false; heroPointer.lastT = 0; }
+    });
+    walkerStage.addEventListener('pointerdown', (ev) => { heroSetPointer(ev); });
+    walkerStage.addEventListener('pointerup', (ev) => {
+      if (ev.pointerType === 'touch') { heroPointer.active = false; heroPointer.lastT = 0; }
+    });
+    walkerStage.addEventListener('pointercancel', () => { heroPointer.active = false; heroPointer.lastT = 0; });
 
     if (typeof IntersectionObserver === 'function') {
       new IntersectionObserver((entries) => {
@@ -2036,14 +2717,32 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
       metrics: Object.assign({}, metrics), bouncyHoverCount, echoHist: echoHist.slice(),
     }),
     getLastJump: () => lastJump,
-    getWalker: () => ({
-      mode: walkerEl ? walkerEl.getAttribute('data-mode') : '',
-      context: walkerEl ? walkerEl.getAttribute('data-context') : '',
-      dir: plateWalk.dir, rev: plateWalk.rev, progress: Math.round(plateWalk.progress * 1000) / 1000,
-      trailEnd: Math.round(plateWalk.trailEnd * 1000) / 1000,
-      pos: Math.round(plateWalk.progress * 100), prints: plateWalk.particles.length,
-      running: !!walkerTimer, inView: walkerInView,
-    }),
+    getWalker: () => {
+      const pt = heroGeo ? heroPointAt(heroMarker.s) : { x: 0, y: 0 };
+      let rCount = 0, wCount = 0;
+      for (let i = 0; i < heroRainPool.length; i++) if (heroRainPool[i].on) rCount++;
+      for (let j = 0; j < heroWindPool.length; j++) if (heroWindPool[j].on) wCount++;
+      return {
+        mode: walkerEl ? walkerEl.getAttribute('data-mode') : '',
+        context: walkerEl ? walkerEl.getAttribute('data-context') : '',
+        dir: heroDirection, rev: heroFolds.length,
+        progress: Math.round(heroMarker.sFrac * 1000) / 1000,
+        trailEnd: heroGeo ? Math.round(((heroMarker.trailB / heroGeo.length) % 1 + 1) % 1 * 1000) / 1000 : 0,
+        pos: Math.round(heroMarker.sFrac * 100), prints: heroFolds.length,
+        running: !!walkerRaf, inView: walkerInView, preset: 'terrain',
+        ef: Math.round(heroEf() * 1000) / 1000, dirValue: Math.round(heroDirValue * 1000) / 1000,
+        folds: heroFolds.length,
+        canvasWidth: walkerCanvas ? walkerCanvas.width : 0,
+        canvasHeight: walkerCanvas ? walkerCanvas.height : 0,
+        cssWidth: heroW, cssHeight: heroH, dpr: heroDPR,
+        pathLength: heroGeo ? Math.round(heroGeo.length * 10) / 10 : 0,
+        pathClosed: heroGeo ? heroGeo.closed : false,
+        contourLevel: heroGeo && heroGeo.level ? heroGeo.level : 0,
+        trailLength: Math.round((heroMarker.trailB - heroMarker.trailA) * 10) / 10,
+        markerX: Math.round(pt.x * 10) / 10, markerY: Math.round(pt.y * 10) / 10,
+        rainActive: rCount, windActive: wCount,
+      };
+    },
   };
 
   injectCursorFix();

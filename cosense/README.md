@@ -65,11 +65,11 @@ import '/api/code/crapbox/crapbox-core-script/script.js';
 - 右：赤い／反転の **`BYPASS`** ボタン。ON で全 FX・CV パッチ・FB を一括バイパス（状態はボタンが赤反転で点灯）。
 
 #### 上部ワイド風景ステージ（`#crapbox-concept-walker`・常時表示）
-- FX RACK の開閉や全 FX OFF と無関係に常時表示される、1-bit ディザの丘・草原のワイド風景ステージ。案A「モエレ沼・草刈り」の抜け感と案Cの紙・墨・ミント（FORS盤はグレー・墨・紫）を融合し、旧来の棒人間と黒いニコちゃんは完全に撤去しました。2px墨黒枠＋硬いオフセット影。
-- **配置**：一覧ページは `.container` 内の `.quick-launch` 直上に幅100%×高さ128px（PC）、モバイルは幅100%×96px。記事ページは `.page-wrapper` 内の `.page` 直上に幅100%×76px（モバイル72px）のスリム横長帯として置き、本文や右サイドツールボタンと重なりません。SPA 遷移に追従して同じ DOM のまま配置だけ切り替わります。
-- **風景 Canvas（`<button class="cb-walker-stage">`）**：4×4 Bayer ディザで描く空・台形の丘・ガラスのピラミッド・草原の上を、草刈りの軌跡（刈り跡の道）が Mint（FORS盤は紫）の帯で静かに伸びます。動く主体は極小の刈り刃／ローラー型 1-bit シルエットと飛び散る草片だけ。クリックでページ遷移せず進行方向が反転し、刈った道を引き返します。`image-rendering: pixelated`。
+- FX RACK の開閉や全 FX OFF と無関係に常時表示される、等高線地形のワイド風景ステージ（地形寄り `terrain` 配合固定）。旧来の棒人間・黒いニコちゃんと試作用コントロールバーは持ちません。2px墨黒枠＋硬いオフセット影。
+- **配置**：一覧ページは `.container` 内の `.quick-launch` 直上に幅100%×高さ140px（PC）、モバイルは幅100%×112px。記事ページは `.page-wrapper` 内の `.page` 直上に幅100%×84px（モバイル72px）のスリム横長帯として置き、本文や右サイドツールボタンと重なりません。SPA 遷移に追従して同じ DOM のまま配置だけ切り替わります。
+- **風景 Canvas（`<button class="cb-walker-stage">`）**：高精細マーチングスクエア等高線（16水準・主曲線4本ごと）＋1-bit Bayer ディザ陰影＋座標目盛りを DPR 対応 Canvas へ描きます。等高線沿いの軌跡が極小マーカーとともに伸び、折り返し印と繊細な1pxの雨・風・霧が動きます。PAPER 盤は生成り `#F6F3EA` × 墨 `#151515` × 緑 `#1F8F6C`、FORS 盤は `#F4F4F5` × `#141418` × 紫 `#6E5699` へ即時切替。クリックでページ遷移せず進行方向が反転し、折り返し印を刻んで風雨を慣性ごと逆再生します。
 - **引き返すボタン**：右下にそっと重なる素の日本語テキスト `引き返す` のみ（`↺` などのアイコンなし、二重ラベル・`REV` 枠・仕切り箱なし）。クリックすると 120ms のステップ反転のあと、`GET /api/pages/crapbox?limit=100&skip=<ランダム>` で実ページを取得し、**Cosense の SPA ルーティング（内部リンクまたは `.app` 配下の一時アンカーを `.click()`）** でフルリロード・FOUC なしにランダムな1ページへ遷移します（SPA 遷移できない例外時のみ `location.assign` にフォールバック）。
-- **省電力**：風景の更新は画面内に見えている間だけ 10fps（100ms `setInterval`）で動き、`document.hidden` や画面外、`prefers-reduced-motion` では停止します。EF 出力が動いているとき（FX RACK 展開中など）は刈り進みが微かに連動します。`prefers-reduced-motion: reduce` では静止風景のまま、クリックで1回反転します。
+- **省電力・EF 連動**：風景の更新は画面内に見えている間だけ 30fps 上限の `requestAnimationFrame` で動き、`document.hidden` や画面外、`prefers-reduced-motion` では停止します。雨・風の本数と速度、マーカー速度は EF 出力（`state.ef.value`）に連動し、全 FX OFF でも地形・軌跡・微風は軽く動き続けます。`prefers-reduced-motion: reduce` では静止風景のまま、クリックで1回反転します。
 - **旧静的チャーム**：`quick-launch::after` の1-bit 歩く人＋スマイルのプレートは撤去済みです（UserScript 無効時も表示しません）。
 - **選択ポップアップ（`.popup-menu`）**：記事内のテキスト選択で出る「リンク／強調／斜体／打ち消し／プレーンテキストをコピー」等のメニューは、外側 `.popup-menu` を透明の全幅オーバーレイに保ち、`.button-container` を生成り紙 `var(--cb-paper)` × 墨黒 `var(--cb-ink)` × 2px墨黒枠＋硬い影、`.button`／`button`／`a` を生成り紙×墨黒、区切り線と吹き出し三角（`.triangle`）を墨黒、ホバー／選択中はミント地×墨黒文字に統一します。通常・FORS盤・プロジェクトダークテーマ下のいずれでも高コントラスト（墨/生成り 16.46、FORS 16.72、墨/ミント 7.95、FORS 8.00）で、幅は親の100%に収めスマホでも横溢れしません。
 
@@ -105,13 +105,13 @@ import '/api/code/crapbox/crapbox-core-script/script.js';
 - `◎ CV` をクリックしてパッチ ON：外枠が太黒＋中心がミント点灯（`aria-pressed="true"`）。そのペダルが OFF でも自動で ON になり、`data-crapbox-<fx>="on"` が即反映されます。
 - ペダル本体をフットスイッチで OFF にすると、その CV パッチも連動解除して状態ズレを防ぎます。
 - `BYPASS` 中に `◎ CV` を刺すと、BYPASS が解除されペダル本体も点灯します。
-- CV 連動は従来の EF エンジン（約15fps・64ms スロットリングの `requestAnimationFrame`、`tanh` による 0..1 ソフトクリップ）をそのまま使用。全 FX OFF＋ドック閉で rAF は停止します（上部風景ステージの刈り進みは自前の 10fps タイマーで別管理）。
+- CV 連動は従来の EF エンジン（約15fps・64ms スロットリングの `requestAnimationFrame`、`tanh` による 0..1 ソフトクリップ）をそのまま使用。全 FX OFF＋ドック閉で rAF は停止します（上部風景ステージは自前の低負荷 rAF ループで別管理）。
 
 #### 引き返す（旧 HIKIKAESU）
-- 上部風景ステージ右下の素の `引き返す` ボタンを押すと、120ms のステップ反転（`data-crapbox-flash="1"`）と刈り刃の一瞬のダッシュのあと、同一オリジン `GET /api/pages/crapbox?limit=100&skip=<ランダム>` で実ページを取得し、`count` 件全体からランダムに1ページへ **Cosense の SPA ルーティングで** 遷移します。フルページリロード・CSS 再読込による FOUC は発生しません。
+- 上部風景ステージ右下の素の `引き返す` ボタンを押すと、折り返し印＋風雨の慣性逆再生＋120ms のステップ反転（`data-crapbox-flash="1"`）のあと、同一オリジン `GET /api/pages/crapbox?limit=100&skip=<ランダム>` で実ページを取得し、`count` 件全体からランダムに1ページへ **Cosense の SPA ルーティングで** 遷移します。フルページリロード・CSS 再読込による FOUC は発生しません。
 
 #### FORS 盤／マスタード盤・カーソル墨黒固定
-- `FORS` スイッチで地色をマスタード `#E8D48C` ⇄ アルミ灰 `#DFDFE2`（ピン留めカードの上辺ラインと右上の折れは紫、風景ステージの刈り跡も紫）へ切替。`localStorage` に永続化します。
+- `FORS` スイッチで地色をマスタード `#E8D48C` ⇄ アルミ灰 `#DFDFE2`（ピン留めカードの上辺ラインと右上の折れは紫、風景ステージも `#F4F4F5` / `#141418` / 紫 `#6E5699` へ即時切替）へ切替。`localStorage` に永続化します。
 - 起動時に `<style id="crapbox-core-cursor-fix">` を `document.head` 末尾へ注入し、`html[data-project-theme="default-dark"]` が後から被さっても `.cursor svg rect` の実測 `fill` は **`rgb(21, 21, 21)`** 固定、IME 変換背景は生成り紙、選択はミントを維持します。
 
 UserScript はページへの書き込みを一切行いません（`GET` のみ）。キー入力・スクロール・マウスは passive 観測のみで、`#text-input` の入力や `scrapbox-select-suggestion` を妨げません。
