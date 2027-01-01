@@ -237,160 +237,284 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
   const anyMapOn = () => ALL_MAP_KEYS.some((k) => state.ef.maps[k]);
   const clearAttr = (attr) => document.querySelectorAll('[' + attr + ']').forEach((node) => node.removeAttribute(attr));
 
-  /* ---------- 独立コンセプトプレート：1-bit 歩く人（FX RACK と分離して常時表示） ---------- */
-  const FIGURE = ['.###.', '.###.', '..#..', '.###.', '#####', '.###.', '..#..'];
-  const LEGS_A = ['..#..', '.#.#.', '#...#'];
-  const LEGS_B = ['..#..', '..#.#', '.#.#.'];
-  const WALKER_TICK_MS = 100;
-  const plateWalk = { pos: 14, dir: 1, step: 0, rev: 0, dashUntil: 0, hopUntil: 0, flipUntil: 0, prints: [] };
+  /* ---------- 上部ワイド風景ステージ：1-bit ディザの丘と草刈りの軌跡（FX RACK と分離して常時表示） ---------- */
+  const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+  const HERO_TICK_MS = 100;
+  const HERO_U0 = 0.06;
+  const HERO_U1 = 0.94;
+  const plateWalk = {
+    progress: 0.18, trailEnd: 0.18, dir: 1, step: 0, rev: 0, pos: 18, prints: 0,
+    dashUntil: 0, hopUntil: 0, flipUntil: 0, particles: [],
+  };
   let walkerEl = null;
   let walkerCanvas = null;
   let walkerCtx = null;
-  let walkerDirEl = null;
-  let walkerRevEl = null;
+  let walkerStage = null;
   let walkerTimer = 0;
   let walkerInView = true;
+  let heroTerrain = null;
+  let heroTerrainKey = '';
 
   function walkerDims() {
-    const w = (walkerCanvas && walkerCanvas.width) || 176;
-    const h = (walkerCanvas && walkerCanvas.height) || 104;
-    const compact = h < 90;
-    return { w, h, compact, s: compact ? 4 : 6 };
+    const w = (walkerCanvas && walkerCanvas.width) || 280;
+    const h = (walkerCanvas && walkerCanvas.height) || 30;
+    const cssH = walkerEl ? walkerEl.getBoundingClientRect().height : 128;
+    return { w, h, cssH };
   }
 
-  function walkerBounds() {
+  function heroAccent() {
+    return state.theme === 'fors' ? (palette.accent || '#6E5699') : (palette.mint || '#3BC093');
+  }
+
+  function heroNoise(x, y) {
+    let h = Math.imul(x + 17, 374761393) ^ Math.imul(y + 31, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function heroSceneValue(u, v, x, y) {
+    const HZ = 0.4;
+    let g;
+    if (v < HZ) {
+      g = 0.04 + 0.26 * (v / HZ);
+      if (v > 0.08 && v < 0.17) g += 0.055 * Math.sin(u * 14 + v * 30);
+      const fTop = 0.29 + 0.02 * Math.sin(u * 7);
+      if (u < 0.25 && v > fTop) g = 0.44 + 0.12 * ((v - fTop) / (HZ - fTop));
+      const topV = 0.17;
+      const uL = 0.27 - (v - topV) * (0.21 / (HZ - topV));
+      const uR = 0.47 + (v - topV) * (0.31 / (HZ - topV));
+      if (v >= topV && u >= uL && u <= uR) {
+        g = 0.78 + 0.14 * ((v - topV) / (HZ - topV));
+        if (y % 5 === 0) g -= 0.3;
+      }
+      const pTop = 0.16;
+      if (v >= pTop) {
+        const half = 0.058 * ((v - pTop) / (HZ - pTop));
+        if (Math.abs(u - 0.78) <= half) g = ((x + y) % 3 === 0) ? 0.9 : 0.34;
+      }
+      if (v > HZ - 0.018) g = 1;
+    } else {
+      const t = (v - HZ) / (1 - HZ);
+      g = 0.1 + 0.15 * t + 0.03 * Math.sin(u * 24 + v * 18);
+      if (Math.sin(u * 5 + v * 4) > 0.86) g += 0.08;
+      if (t > 0.55 && heroNoise(x, y) > 0.82) g += 0.14;
+    }
+    return g;
+  }
+
+  function buildHeroTerrain(W, H) {
+    const key = W + 'x' + H + '|' + (palette.paper || '') + '|' + (palette.ink || '') + '|' + heroAccent();
+    if (heroTerrain && heroTerrainKey === key) return heroTerrain;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const paper = palette.paper || '#F6F3EA';
+    const ink = palette.ink || '#151515';
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = ink;
+    for (let y = 0; y < H; y++) {
+      const v = (y + 0.5) / H;
+      for (let x = 0; x < W; x++) {
+        const u = (x + 0.5) / W;
+        if (heroSceneValue(u, v, x, y) > BAYER4[(y & 3) * 4 + (x & 3)]) ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    heroTerrain = canvas;
+    heroTerrainKey = key;
+    return canvas;
+  }
+
+  function heroU() {
+    return HERO_U0 + (HERO_U1 - HERO_U0) * clamp01(plateWalk.progress);
+  }
+
+  function heroTrailU() {
+    return HERO_U0 + (HERO_U1 - HERO_U0) * clamp01(plateWalk.trailEnd);
+  }
+
+  function heroPathY(u, H) {
+    return H * (0.67 + 0.075 * Math.sin(u * 4.4 + 0.5) - 0.04 * u);
+  }
+
+  function heroHalfBand(H) {
+    return Math.max(2, Math.round(H * 0.085));
+  }
+
+  function drawHeroTrail(ctx, W, H, ink, paper, accent) {
+    const endU = heroTrailU();
+    if (endU <= HERO_U0) return;
+    const half = heroHalfBand(H);
+    const x0 = Math.max(0, Math.floor(HERO_U0 * W));
+    const x1 = Math.min(W - 1, Math.floor(endU * W));
+    for (let x = x0; x <= x1; x++) {
+      const u = (x + 0.5) / W;
+      if (u > endU) break;
+      const cy = heroPathY(u, H);
+      const top = Math.max(0, Math.floor(cy - half - 1));
+      const bottom = Math.min(H - 1, Math.ceil(cy + half + 1));
+      for (let y = top; y <= bottom; y++) {
+        const dy = Math.abs(y + 0.5 - cy);
+        if (dy > half + 0.35) continue;
+        let color;
+        if (dy > half - 0.9) color = ink;
+        else if (dy < half - 1.8) color = accent;
+        else color = ((x + y * 2) % 9 === 0) ? ink : paper;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+
+  function drawHeroMachine(ctx, W, H, ink, paper, accent) {
+    const now = performance.now();
+    const u = heroU();
+    const dirR = plateWalk.dir >= 0;
+    const x = Math.round(u * (W - 1));
+    const cy = heroPathY(u, H);
+    const baseY = Math.round(cy) + 1;
+    let hop = 0;
+    if (now < plateWalk.flipUntil) {
+      const t = 1 - (plateWalk.flipUntil - now) / 260;
+      hop = -Math.max(1, Math.round(Math.sin(t * Math.PI) * Math.max(1.5, H * 0.08)));
+    }
+    const px = (dx, w) => (dirR ? x - 4 + dx : x + 4 - dx - w);
+    const put = (dx, dy, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(px(dx, w), baseY + dy + hop, w, h);
+    };
+    put(-2, -8, 4, 2, ink);
+    put(-4, -6, 8, 3, ink);
+    put(-2, -5, 4, 1, paper);
+    put(-5, -5, 1, 3, ink);
+    put(4, -4, 2, 2, ink);
+    put(-6, -3, 2, 2, ink);
+    put(5, -2, 1, 1, accent);
+    put(-5, -1, 2, 2, ink);
+    put(3, -1, 2, 2, ink);
+    put(0, -4, 1, 1, accent);
+  }
+
+  function emitHeroParticles() {
     const d = walkerDims();
-    const min = d.compact ? 6 : 10;
-    return { min, max: Math.max(min + 16, d.w - 16 - 5 * d.s) };
+    if (d.w < 8 || d.h < 8) return;
+    const u = heroU();
+    const dirR = plateWalk.dir >= 0;
+    const cx = Math.round(u * (d.w - 1)) + (dirR ? -5 : 5);
+    const cy = Math.round(heroPathY(u, d.h)) - 2;
+    const n = 1 + (plateWalk.step % 3 === 0 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      plateWalk.particles.push({
+        x: cx + (Math.random() - 0.5) * 3,
+        y: cy - Math.random() * 3,
+        vx: (dirR ? -1 : 1) * (0.35 + Math.random() * 0.95),
+        vy: -(0.25 + Math.random() * 0.8),
+        life: 4 + Math.floor(Math.random() * 3),
+      });
+    }
+    if (plateWalk.particles.length > 18) plateWalk.particles.splice(0, plateWalk.particles.length - 18);
+  }
+
+  function drawHeroParticles(ctx, ink) {
+    for (let i = 0; i < plateWalk.particles.length; i++) {
+      const p = plateWalk.particles[i];
+      ctx.fillStyle = ink;
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.life > 2 ? 2 : 1, 1);
+    }
+  }
+
+  function stepHeroParticles() {
+    for (let i = plateWalk.particles.length - 1; i >= 0; i--) {
+      const p = plateWalk.particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.22;
+      p.life -= 1;
+      if (p.life <= 0) plateWalk.particles.splice(i, 1);
+    }
+  }
+
+  function drawHero() {
+    if (!walkerCtx || !walkerCanvas) return;
+    const W = walkerCanvas.width;
+    const H = walkerCanvas.height;
+    if (W < 4 || H < 4) return;
+    const paper = palette.paper || '#F6F3EA';
+    const ink = palette.ink || '#151515';
+    const accent = heroAccent();
+    const terrain = buildHeroTerrain(W, H);
+    const ctx = walkerCtx;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(terrain, 0, 0);
+    drawHeroTrail(ctx, W, H, ink, paper, accent);
+    drawHeroParticles(ctx, ink);
+    drawHeroMachine(ctx, W, H, ink, paper, accent);
   }
 
   function drawWalkerPlate() {
-    if (!walkerCtx || !walkerCanvas) return;
-    const { w: W, h: H, compact, s } = walkerDims();
-    const ink = palette.ink || '#151515';
-    const paper = palette.paper || '#F6F3EA';
-    const ctx = walkerCtx;
-    const now = performance.now();
-    const groundY = compact ? H - 8 : H - 12;
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = ink;
-    for (let x = 4; x <= W - 4; x += 3) ctx.fillRect(x, groundY, 1, 1);
-    for (let x = 8; x <= W - 8; x += 12) ctx.fillRect(x, groundY + 1, 2, 1);
-    ctx.fillRect(2, groundY - 1, 2, 2);
-    ctx.fillRect(W - 4, groundY - 1, 2, 2);
-
-    const hopping = plateWalk.hopUntil > now;
-    const hopT = hopping ? 1 - (plateWalk.hopUntil - now) / 300 : 0;
-    const printHop = hopping ? Math.round(Math.abs(Math.sin(hopT * Math.PI * 2)) * (compact ? 3 : 5)) : 0;
-    for (let i = 0; i < plateWalk.prints.length; i++) {
-      const px = Math.round(plateWalk.prints[i]);
-      ctx.fillRect(px, groundY - 8 - printHop, 2, compact ? 1 : 2);
-      ctx.fillRect(px + 2, groundY - 10 - printHop, 1, 1);
-    }
-
-    const dashing = now < plateWalk.dashUntil;
-    const legs = dashing ? (plateWalk.step % 2 === 0 ? LEGS_B : LEGS_A) : (plateWalk.step % 2 === 1 ? LEGS_B : LEGS_A);
-    const rows = FIGURE.concat(legs);
-    let yOff = 0;
-    if (now < plateWalk.flipUntil) {
-      yOff = -Math.round(Math.sin((1 - (plateWalk.flipUntil - now) / 260) * Math.PI) * (compact ? 4 : 6));
-    }
-    const px = Math.round(plateWalk.pos);
-    const baseY = groundY - rows.length * s + yOff;
-    for (let y = 0; y < rows.length; y++) {
-      const row = rows[y];
-      for (let x = 0; x < 5; x++) {
-        if (row.charAt(x) !== '#') continue;
-        ctx.fillRect(px + (plateWalk.dir >= 0 ? x : 4 - x) * s, baseY + y * s, s, s);
-      }
-    }
-
-    const r = compact ? 8 : 11;
-    const cx = W - r - 6;
-    const cy = compact ? r + 3 : r + 7;
-    ctx.fillStyle = ink;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = paper;
-    const eye = compact ? 2 : 3;
-    ctx.fillRect(Math.round(cx - r * 0.5 - eye / 2), Math.round(cy - r * 0.3), eye, eye);
-    ctx.fillRect(Math.round(cx + r * 0.5 - eye / 2), Math.round(cy - r * 0.3), eye, eye);
-    ctx.strokeStyle = paper;
-    ctx.lineWidth = compact ? 1.6 : 2.2;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(cx, cy + r * 0.08, r * 0.5, Math.PI * 0.18, Math.PI * 0.82);
-    ctx.stroke();
+    drawHero();
   }
 
   function updateWalkerDirUi() {
     const right = plateWalk.dir >= 0;
-    const dirTxt = right ? '──▶' : '◀──';
-    if (walkerDirEl && walkerDirEl.textContent !== dirTxt) {
-      walkerDirEl.textContent = dirTxt;
-      walkerDirEl.setAttribute('aria-label', right ? '現在の進行向き：右' : '現在の進行向き：左');
-    }
-    setText(walkerRevEl, 'REV ' + String(plateWalk.rev).padStart(2, '0'));
     setAttr(walkerEl, 'data-dir', right ? 'right' : 'left');
+    setAttr(walkerStage, 'aria-label', right ? '草刈りの風景：いま右へ進んでいます。クリックで向きを反転' : '草刈りの風景：いま左へ進んでいます。クリックで向きを反転');
   }
 
   function resizeWalkerCanvas() {
     if (!walkerCanvas || !walkerEl) return;
-    let w = 176;
-    let h = 104;
-    if (walkerEl.getAttribute('data-mode') === 'flow') {
-      const rect = walkerCanvas.getBoundingClientRect();
-      if (rect.width > 40 && rect.height > 30) {
-        w = Math.round(rect.width);
-        h = Math.round(rect.height);
-      } else { w = 200; h = 68; }
-    }
+    const rect = walkerCanvas.getBoundingClientRect();
+    const cssW = rect.width > 20 ? rect.width : (walkerEl.getBoundingClientRect().width || 280);
+    const cssH = rect.height > 12 ? rect.height : (walkerEl.getBoundingClientRect().height || 128);
+    const cell = cssH < 90 ? 3 : 4;
+    const w = Math.max(16, Math.floor(cssW / cell));
+    const h = Math.max(8, Math.floor(cssH / cell));
     if (walkerCanvas.width !== w || walkerCanvas.height !== h) {
       walkerCanvas.width = w;
       walkerCanvas.height = h;
     }
-    const b = walkerBounds();
-    plateWalk.pos = clamp(plateWalk.pos, b.min, b.max);
-    drawWalkerPlate();
+    drawHero();
   }
 
-  const walkerCanAnimate = () => !!walkerEl && walkerEl.isConnected && !document.hidden && (walkerEl.getAttribute('data-mode') === 'fixed' || walkerInView);
+  const walkerCanAnimate = () => !!walkerEl && walkerEl.isConnected && !!walkerCanvas &&
+    walkerCanvas.getBoundingClientRect().width > 4 && !document.hidden && walkerInView && !reduceMotion.matches;
 
   function updateWalkerLoop() {
     if (walkerCanAnimate()) {
-      if (!walkerTimer) walkerTimer = window.setInterval(walkerTick, WALKER_TICK_MS);
+      if (!walkerTimer) walkerTimer = window.setInterval(walkerTick, HERO_TICK_MS);
     } else {
       if (walkerTimer) { window.clearInterval(walkerTimer); walkerTimer = 0; }
-      drawWalkerPlate();
+      drawHero();
+    }
+  }
+
+  function heroBounce() {
+    if (plateWalk.progress >= 1) {
+      plateWalk.progress = 1;
+      if (plateWalk.dir > 0) plateWalk.dir = -1;
+    } else if (plateWalk.progress <= 0) {
+      plateWalk.progress = 0;
+      if (plateWalk.dir < 0) plateWalk.dir = 1;
     }
   }
 
   function walkerTick() {
     if (!walkerCanAnimate()) { updateWalkerLoop(); return; }
     const now = performance.now();
-    const d = walkerDims();
-    const b = walkerBounds();
     const dashing = now < plateWalk.dashUntil;
-    const boost = state.open || shouldRun() ? clamp01(ef.value) * 1.1 : 0;
-    plateWalk.pos += plateWalk.dir * (dashing ? 7 : 2 + boost);
+    const boost = state.open || shouldRun() ? clamp01(ef.value) * 0.7 : 0;
+    const prevDir = plateWalk.dir;
+    plateWalk.progress += plateWalk.dir * 0.005 * (dashing ? 2.1 : 1 + boost);
     plateWalk.step += 1;
-    let reversed = false;
-    if (plateWalk.pos <= b.min) {
-      plateWalk.pos = b.min;
-      if (plateWalk.dir < 0 && !dashing) { plateWalk.dir = 1; reversed = true; }
-    }
-    if (plateWalk.pos >= b.max) {
-      plateWalk.pos = b.max;
-      if (plateWalk.dir > 0 && !dashing) { plateWalk.dir = -1; reversed = true; }
-    }
-    if (plateWalk.step % 2 === 0) {
-      const cx = Math.round(plateWalk.pos + 2.5 * d.s + (plateWalk.step % 4 === 0 ? -2 : 2));
-      plateWalk.prints.push(clamp(cx, 4, Math.max(4, d.w - 6)));
-      if (plateWalk.prints.length > 12) plateWalk.prints.shift();
-    }
-    if (reversed) updateWalkerDirUi();
-    drawWalkerPlate();
+    heroBounce();
+    if (plateWalk.dir !== prevDir) updateWalkerDirUi();
+    if (plateWalk.progress > plateWalk.trailEnd) plateWalk.trailEnd = plateWalk.progress;
+    if (plateWalk.step % 2 === 0) emitHeroParticles();
+    stepHeroParticles();
+    plateWalk.pos = Math.round(plateWalk.progress * 100);
+    plateWalk.prints = plateWalk.particles.length;
+    drawHero();
   }
 
   function kickWalker(reverse, dashMs, useMax) {
@@ -409,50 +533,33 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
     }
     updateWalkerLoop();
     updateWalkerDirUi();
-    drawWalkerPlate();
+    drawHero();
   }
   const reverseWalkerFromClick = () => kickWalker(true, 440, false);
   const nudgeWalkerDash = () => kickWalker(false, 420, true);
 
-  const WALKER_FIXED_W = 184;
-  const WALKER_FIXED_RIGHT = 20;
-  const WALKER_CLEARANCE = 8;
-
-  function walkerDesiredMode(pg) {
-    if (!pg) return document.querySelector('.page-list') ? 'flow' : '';
-    if (window.innerWidth < 1180) return 'flow';
-    const pageRect = pg.getBoundingClientRect();
-    const free = window.innerWidth - pageRect.right;
-    let rightEdge = pageRect.right;
-    document.querySelectorAll('.tool-btn').forEach((node) => {
-      const r = node.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0 && r.left >= pageRect.right - 2 && r.right > rightEdge) rightEdge = r.right;
-    });
-    const needed = Math.max(0, rightEdge - pageRect.right) + WALKER_CLEARANCE + WALKER_FIXED_W + WALKER_FIXED_RIGHT;
-    return free >= needed ? 'fixed' : 'flow';
+  function heroTarget() {
+    const pg = document.querySelector('.container .page') || document.querySelector('.page');
+    if (pg && pg.parentElement) return { parent: pg.parentElement, before: pg, context: 'article' };
+    const ql = document.querySelector('.container > .quick-launch') || document.querySelector('.quick-launch');
+    if (ql && ql.parentElement) return { parent: ql.parentElement, before: ql, context: 'list' };
+    const pl = document.querySelector('.page-list');
+    if (pl && pl.parentElement) return { parent: pl.parentElement, before: pl, context: 'list' };
+    return null;
   }
 
   function syncWalkerPlacement() {
     if (!walkerEl) return;
-    const pg = document.querySelector('.page');
-    const mode = walkerDesiredMode(pg);
-    if (!mode) return;
-    const target = mode === 'fixed'
-      ? { parent: document.body, before: null }
-      : pg && pg.parentNode ? { parent: pg.parentNode, before: pg }
-        : (() => { const ql = document.querySelector('.quick-launch'); return ql && ql.parentNode ? { parent: ql.parentNode, before: ql } : null; })();
+    const target = heroTarget();
     if (!target) return;
-    const curMode = walkerEl.getAttribute('data-mode');
-    const placed = target.before
-      ? walkerEl.parentNode === target.parent && walkerEl.nextElementSibling === target.before
-      : walkerEl.parentNode === target.parent;
-    if (curMode !== mode || !placed) {
-      if (curMode !== mode) walkerEl.setAttribute('data-mode', mode);
-      if (target.before) target.parent.insertBefore(walkerEl, target.before);
-      else target.parent.appendChild(walkerEl);
+    const curContext = walkerEl.getAttribute('data-context');
+    const placed = walkerEl.parentNode === target.parent && walkerEl.nextElementSibling === target.before;
+    if (curContext !== target.context || !placed) {
+      if (curContext !== target.context) walkerEl.setAttribute('data-context', target.context);
+      target.parent.insertBefore(walkerEl, target.before);
       resizeWalkerCanvas();
     }
-    placeEchoStack(pg);
+    placeEchoStack(document.querySelector('.page'));
   }
 
   function scheduleWalkerPlacement() {
@@ -462,25 +569,19 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
 
   function mountWalker() {
     if (document.getElementById('crapbox-concept-walker')) return;
-    walkerDirEl = el('span', { class: 'cb-walker-dir', text: '──▶', 'aria-label': '現在の進行向き：右' });
-    walkerRevEl = el('span', { class: 'cb-walker-rev', text: 'REV 00' });
-    walkerCanvas = el('canvas', { class: 'cb-walker-canvas', width: 176, height: 104, 'aria-hidden': 'true' });
-    const stage = btn({
-      class: 'cb-walker-stage', 'aria-label': '1-bit 歩く人：クリックで逆走', title: 'クリックで逆走（ページは移動しません）',
+    walkerCanvas = el('canvas', { class: 'cb-walker-canvas', width: 280, height: 30, 'aria-hidden': 'true' });
+    walkerStage = btn({
+      class: 'cb-walker-stage', 'aria-label': '草刈りの風景：クリックで向きを反転', title: 'クリックで向きを反転（ページは移動しません）',
       on: { click: (ev) => { ev.preventDefault(); reverseWalkerFromClick(); } },
     }, walkerCanvas);
     jumpBtn = btn({
-      class: 'cb-walker-jump', text: '引き返す ↺', 'aria-label': '引き返す：ランダムなページへ跳躍', title: '引き返す：実ページからランダムに1枚へ跳躍',
+      class: 'cb-walker-jump', text: '引き返す', 'aria-label': '引き返す：ランダムなページへ移動', title: '引き返す：ランダムなページへ移動',
       on: { click: () => jump() },
     });
     walkerEl = el('div', {
-      id: 'crapbox-concept-walker', 'data-mode': 'flow', 'data-dir': 'right', role: 'region', 'aria-label': 'HIKIKAESU：常時表示の歩く人コンセプトプレート',
-    },
-      el('div', { class: 'cb-walker-head' },
-        el('span', { class: 'cb-walker-title', text: 'HIKIKAESU' }),
-        el('span', { class: 'cb-walker-meta' }, walkerDirEl, walkerRevEl)),
-      stage,
-      el('div', { class: 'cb-walker-foot' }, jumpBtn));
+      id: 'crapbox-concept-walker', 'data-mode': 'flow', 'data-context': 'list', 'data-dir': 'right',
+      role: 'region', 'aria-label': '草刈りの風景ステージ',
+    }, walkerStage, jumpBtn);
 
     walkerCtx = walkerCanvas.getContext('2d');
     document.body.appendChild(walkerEl);
@@ -520,6 +621,8 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
       paper: (cs.getPropertyValue('--cb-paper') || '').trim() || '#F6F3EA',
       ink: (cs.getPropertyValue('--cb-ink') || '').trim() || '#151515',
       mint: (cs.getPropertyValue('--cb-mint') || '').trim() || '#3BC093',
+      accent: (cs.getPropertyValue('--cb-accent') || '').trim() || '#151515',
+      bg: (cs.getPropertyValue('--cb-bg') || '').trim() || '#E8D48C',
     };
     ef.dirty = true;
   }
@@ -1363,6 +1466,38 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
     return { title: pick.title, url: '/' + encodeURIComponent(project) + '/' + encodeTitle(pick.title), count, skip: slice.skip, project };
   }
 
+  function findSpaLink(url) {
+    let target;
+    try { target = new URL(url, window.location.origin); } catch (_err) { return null; }
+    const links = document.querySelectorAll('.page-list-item a[href], a.page-link[href], .related-page-list a[href], .grid a[href]');
+    for (const a of links) {
+      if (a.closest('#crapbox-concept-walker, #crapbox-toy-dock, #crapbox-echo-stack')) continue;
+      let u;
+      try { u = new URL(a.href, window.location.href); } catch (_err) { continue; }
+      if (u.origin === target.origin && u.pathname === target.pathname) return a;
+    }
+    return null;
+  }
+
+  function spaNavigate(url) {
+    const existing = findSpaLink(url);
+    if (existing) {
+      existing.click();
+      return true;
+    }
+    const host = document.querySelector('.app') || document.getElementById('app-container') || document.body;
+    if (!host) return false;
+    const a = document.createElement('a');
+    a.href = url;
+    a.tabIndex = -1;
+    a.setAttribute('aria-hidden', 'true');
+    a.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;';
+    host.appendChild(a);
+    a.click();
+    a.remove();
+    return true;
+  }
+
   function finishJumping() {
     state.jumping = false;
     window.clearTimeout(jumpingTimer);
@@ -1381,12 +1516,37 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
     let target;
     try { target = await chooseJumpTarget(); } catch (_err) {
       finishJumping();
-      setMessage('HIKIKAESU: GET 失敗（再試行）');
+      setMessage('ページを取得できませんでした（再試行）');
       return;
     }
     lastJump = target;
     const remain = reduceMotion.matches ? 0 : Math.max(0, 120 - (performance.now() - jumpingStartedAt));
-    jumpingTimer = window.setTimeout(() => { window.location.href = target.url; }, remain);
+    window.clearTimeout(jumpingTimer);
+    jumpingTimer = window.setTimeout(() => {
+      const before = window.location.pathname;
+      if (!spaNavigate(target.url)) {
+        finishJumping();
+        window.location.assign(target.url);
+        return;
+      }
+      let tries = 0;
+      const watch = () => {
+        if (window.location.pathname !== before) {
+          finishJumping();
+          checkRoute();
+          syncWalkerPlacement();
+          return;
+        }
+        tries += 1;
+        if (tries >= 25) {
+          finishJumping();
+          window.location.assign(target.url);
+          return;
+        }
+        jumpingTimer = window.setTimeout(watch, 100);
+      };
+      jumpingTimer = window.setTimeout(watch, 80);
+    }, remain);
   }
 
   /* ---------- TOY FX ミニスキフ（ユーロラック／ペダルボード） ---------- */
@@ -1754,6 +1914,7 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
     injectCursorFix();
     ef.dirty = true;
     syncWalkerPlacement();
+    if (state.jumping) finishJumping();
     if (state.open) drawScope();
   }
 
@@ -1765,7 +1926,8 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
       if (!records.some((rec) => { const n = rec.target.nodeType === 1 ? rec.target : rec.target.parentElement; return !n || !n.closest || !n.closest(OWN_UI); })) return;
       layoutVersion += 1;
       checkRoute();
-      scheduleWalkerPlacement();
+      if (walkerEl && !walkerEl.isConnected) syncWalkerPlacement();
+      else scheduleWalkerPlacement();
       if (state.kasure || state.foldback || state.ott || state.gate) scheduleApply();
     });
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
@@ -1875,8 +2037,12 @@ html:root .navbar .search-form .form-group input { caret-color: var(--cb-ink, #1
     }),
     getLastJump: () => lastJump,
     getWalker: () => ({
-      mode: walkerEl ? walkerEl.getAttribute('data-mode') : '', dir: plateWalk.dir, rev: plateWalk.rev,
-      pos: Math.round(plateWalk.pos), prints: plateWalk.prints.length, running: !!walkerTimer, inView: walkerInView,
+      mode: walkerEl ? walkerEl.getAttribute('data-mode') : '',
+      context: walkerEl ? walkerEl.getAttribute('data-context') : '',
+      dir: plateWalk.dir, rev: plateWalk.rev, progress: Math.round(plateWalk.progress * 1000) / 1000,
+      trailEnd: Math.round(plateWalk.trailEnd * 1000) / 1000,
+      pos: Math.round(plateWalk.progress * 100), prints: plateWalk.particles.length,
+      running: !!walkerTimer, inView: walkerInView,
     }),
   };
 

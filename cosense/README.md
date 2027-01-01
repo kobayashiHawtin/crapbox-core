@@ -8,7 +8,7 @@
 - `cosense/dist/style.min.css` — **配信推奨の UserCSS**。`cosense/style.css` を minify し、1行 3,500 バイト未満の安全な境界で折り返した圧縮版（先頭に `@import` を保持）
 - `cosense/dist/script.min.js` — **配信推奨の UserScript**。`cosense/script.js` を minify し、AST 安全に折り返した圧縮版
 - `cosense/style.css` — UserCSS の可読ソース（正典）。自分のユーザーページ（例：`kbyshwtn`）から読み込むと、ログイン中の自分にだけ適用される（他メンバーの画面は変わらない）
-- `cosense/script.js` — UserScript の可読ソース（正典）。左下に完全無音のテキスト FX **ミニスキフ（ユーロラック／ペダルボード構成）** を出し、別枠で**常時表示の独立コンセプトプレート（`#crapbox-concept-walker`）** を配置する。`MOD // ENV FOLLOWER` ＋ `MIDI FX (3)` ＋ `AUDIO FX (4)` ＋ `◎ CV` パッチジャック ＋ `PATCH 01〜04` を1枚に収める。外部ライブラリ依存なし・Web Audio API 不使用
+- `cosense/script.js` — UserScript の可読ソース（正典）。左下に完全無音のテキスト FX **ミニスキフ（ユーロラック／ペダルボード構成）** を出し、別枠で**上部ワイド風景ステージ（`#crapbox-concept-walker`）** を配置する。`MOD // ENV FOLLOWER` ＋ `MIDI FX (3)` ＋ `AUDIO FX (4)` ＋ `◎ CV` パッチジャック ＋ `PATCH 01〜04` を1枚に収める。外部ライブラリ依存なし・Web Audio API 不使用
 
 ### 配信用ビルド（圧縮版）
 
@@ -61,17 +61,17 @@ import '/api/code/crapbox/crapbox-core-script/script.js';
 - 幅 **316px**（モバイルは `calc(100vw - 24px)`）、最大高さ **82dvh**（必要時のみ縦スクロール、横溢れ 0px）。案Cの2px墨黒枠・生成り紙・硬いオフセット影・ミント LED に、ユーロラックの四隅ネジ（`⊕`）・2px仕切り線・信号経路ラベルを重ねています。
 
 #### 1. SKIFF TOP BAR（ヘッダ）
-- 左：`FX SKIFF` の見出し ＋ `FORS` 盤切替スイッチ。歩く人チャームと `HIKIKAESU` はここから分離し、独立プレートへ移しました。
+- 左：`FX SKIFF` の見出し ＋ `FORS` 盤切替スイッチ。歩く人チャームと `HIKIKAESU` はここから分離し、上部ワイド風景ステージへ移しました。
 - 右：赤い／反転の **`BYPASS`** ボタン。ON で全 FX・CV パッチ・FB を一括バイパス（状態はボタンが赤反転で点灯）。
 
-#### 独立コンセプトプレート（`#crapbox-concept-walker`・常時表示）
-- FX RACK の開閉や全 FX OFF と無関係に常時表示される、案Cの顔となる「引き返す」歩く人プレート。ミント緑 `#3BC093` のステージ面＋2px墨黒枠＋硬いオフセット影 `5px 5px 0`。
-- **ヘッダ（高さ24px・生成り紙）**：左に `HIKIKAESU`、右に進行向き（`──▶` / `◀──`）と逆走カウンタ `REV 00`。
-- **ステージ（`<button class="cb-walker-stage">`）**：1-bit 歩く人・足元のドット地面・足跡・右上の if-tah 風脱力スマイルを描く Canvas。記事PCの右サイド固定時は **176×104px**、一覧・モバイルの横長バナー時は **220×68px 前後**（`image-rendering: pixelated`）。クリックするたびにページ遷移せずクルッと逆走し、向き表示が反転、足跡が跳ねて数フレーム小走りし、`REV` がカウントアップします。`prefers-reduced-motion: reduce` では普段静止し、クリックで1回反転して静止します。
-- **フッター（高さ30px・生成り紙）**：`引き返す ↺` ボタン。一瞬の逆走ダッシュ＋120ms ステップ反転のあと、`GET /api/pages/crapbox?limit=100&skip=<ランダム>` で実ページからランダムに1枚へ移動します。
-- **配置**：PC 記事ページ（幅 `>= 1180px` かつ `.page`）は右サイド余白（`position: fixed; right: 20px; top: 214px; width: 184px; z-index: 840`）に常時固定。PC 一覧ページと幅 `< 1180px` の狭い記事・モバイルではフロー内の横長バナー（一覧は `.quick-launch` の直上、狭い記事は `.page` の直上。PC一覧 **312×76px**、モバイル **幅100%×74px**）として表示し、SPA 遷移に追従して自動で切り替わります。
-- **省電力**：歩行は画面内に見えている間だけ 10fps（100ms `setInterval`）で動き、`document.hidden` や画面外、`prefers-reduced-motion` では停止します。EF 出力が動いているとき（FX RACK 展開中など）は歩速が微かに連動します。
-- **静的チャームとの関係**：UserScript がマウントすると `html[data-crapbox-walker="ready"]` を付与し、一覧の静的 `.quick-launch::after` チャームを非表示にして二重表示を防ぎます（UserScript 無効時は従来どおり静的チャームが表示されます）。
+#### 上部ワイド風景ステージ（`#crapbox-concept-walker`・常時表示）
+- FX RACK の開閉や全 FX OFF と無関係に常時表示される、1-bit ディザの丘・草原のワイド風景ステージ。案A「モエレ沼・草刈り」の抜け感と案Cの紙・墨・ミント（FORS盤はグレー・墨・紫）を融合し、旧来の棒人間と黒いニコちゃんは完全に撤去しました。2px墨黒枠＋硬いオフセット影。
+- **配置**：一覧ページは `.container` 内の `.quick-launch` 直上に幅100%×高さ128px（PC）、モバイルは幅100%×96px。記事ページは `.page-wrapper` 内の `.page` 直上に幅100%×76px（モバイル72px）のスリム横長帯として置き、本文や右サイドツールボタンと重なりません。SPA 遷移に追従して同じ DOM のまま配置だけ切り替わります。
+- **風景 Canvas（`<button class="cb-walker-stage">`）**：4×4 Bayer ディザで描く空・台形の丘・ガラスのピラミッド・草原の上を、草刈りの軌跡（刈り跡の道）が Mint（FORS盤は紫）の帯で静かに伸びます。動く主体は極小の刈り刃／ローラー型 1-bit シルエットと飛び散る草片だけ。クリックでページ遷移せず進行方向が反転し、刈った道を引き返します。`image-rendering: pixelated`。
+- **引き返すボタン**：右下にそっと重なる素の日本語テキスト `引き返す` のみ（`↺` などのアイコンなし、二重ラベル・`REV` 枠・仕切り箱なし）。クリックすると 120ms のステップ反転のあと、`GET /api/pages/crapbox?limit=100&skip=<ランダム>` で実ページを取得し、**Cosense の SPA ルーティング（内部リンクまたは `.app` 配下の一時アンカーを `.click()`）** でフルリロード・FOUC なしにランダムな1ページへ遷移します（SPA 遷移できない例外時のみ `location.assign` にフォールバック）。
+- **省電力**：風景の更新は画面内に見えている間だけ 10fps（100ms `setInterval`）で動き、`document.hidden` や画面外、`prefers-reduced-motion` では停止します。EF 出力が動いているとき（FX RACK 展開中など）は刈り進みが微かに連動します。`prefers-reduced-motion: reduce` では静止風景のまま、クリックで1回反転します。
+- **旧静的チャーム**：`quick-launch::after` の1-bit 歩く人＋スマイルのプレートは撤去済みです（UserScript 無効時も表示しません）。
+- **選択ポップアップ（`.popup-menu`）**：記事内のテキスト選択で出る「リンク／強調／斜体／打ち消し／プレーンテキストをコピー」等のメニューは、外側 `.popup-menu` を透明の全幅オーバーレイに保ち、`.button-container` を生成り紙 `var(--cb-paper)` × 墨黒 `var(--cb-ink)` × 2px墨黒枠＋硬い影、`.button`／`button`／`a` を生成り紙×墨黒、区切り線と吹き出し三角（`.triangle`）を墨黒、ホバー／選択中はミント地×墨黒文字に統一します。通常・FORS盤・プロジェクトダークテーマ下のいずれでも高コントラスト（墨/生成り 16.46、FORS 16.72、墨/ミント 7.95、FORS 8.00）で、幅は親の100%に収めスマホでも横溢れしません。
 
 #### 2. PATCH（1クリック・プリセット4連）
 1行4等分のバンクボタン。選択中は墨黒反転＋ミント点。`title` に短いヒントのみ持ちます。
@@ -105,13 +105,13 @@ import '/api/code/crapbox/crapbox-core-script/script.js';
 - `◎ CV` をクリックしてパッチ ON：外枠が太黒＋中心がミント点灯（`aria-pressed="true"`）。そのペダルが OFF でも自動で ON になり、`data-crapbox-<fx>="on"` が即反映されます。
 - ペダル本体をフットスイッチで OFF にすると、その CV パッチも連動解除して状態ズレを防ぎます。
 - `BYPASS` 中に `◎ CV` を刺すと、BYPASS が解除されペダル本体も点灯します。
-- CV 連動は従来の EF エンジン（約15fps・64ms スロットリングの `requestAnimationFrame`、`tanh` による 0..1 ソフトクリップ）をそのまま使用。全 FX OFF＋ドック閉で rAF は停止します（独立プレートの歩行は自前の 10fps タイマーで別管理）。
+- CV 連動は従来の EF エンジン（約15fps・64ms スロットリングの `requestAnimationFrame`、`tanh` による 0..1 ソフトクリップ）をそのまま使用。全 FX OFF＋ドック閉で rAF は停止します（上部風景ステージの刈り進みは自前の 10fps タイマーで別管理）。
 
-#### 引き返す ↺（HIKIKAESU）
-- 独立プレート下端の `引き返す ↺` を押すと、120ms のステップ反転（`data-crapbox-flash="1"`）と歩く人の一瞬の逆走ダッシュのあと、同一オリジン `GET /api/pages/crapbox?limit=100&skip=<ランダム>` で実ページを取得し、`count` 件全体からランダムに1ページへ移動します。
+#### 引き返す（旧 HIKIKAESU）
+- 上部風景ステージ右下の素の `引き返す` ボタンを押すと、120ms のステップ反転（`data-crapbox-flash="1"`）と刈り刃の一瞬のダッシュのあと、同一オリジン `GET /api/pages/crapbox?limit=100&skip=<ランダム>` で実ページを取得し、`count` 件全体からランダムに1ページへ **Cosense の SPA ルーティングで** 遷移します。フルページリロード・CSS 再読込による FOUC は発生しません。
 
 #### FORS 盤／マスタード盤・カーソル墨黒固定
-- `FORS` スイッチで地色をマスタード `#E8D48C` ⇄ アルミ灰 `#DFDFE2`（ピン留めカードの上辺ラインは紫）へ切替。`localStorage` に永続化します。
+- `FORS` スイッチで地色をマスタード `#E8D48C` ⇄ アルミ灰 `#DFDFE2`（ピン留めカードの上辺ラインと右上の折れは紫、風景ステージの刈り跡も紫）へ切替。`localStorage` に永続化します。
 - 起動時に `<style id="crapbox-core-cursor-fix">` を `document.head` 末尾へ注入し、`html[data-project-theme="default-dark"]` が後から被さっても `.cursor svg rect` の実測 `fill` は **`rgb(21, 21, 21)`** 固定、IME 変換背景は生成り紙、選択はミントを維持します。
 
 UserScript はページへの書き込みを一切行いません（`GET` のみ）。キー入力・スクロール・マウスは passive 観測のみで、`#text-input` の入力や `scrapbox-select-suggestion` を妨げません。
