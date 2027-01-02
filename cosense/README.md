@@ -6,7 +6,7 @@
 ## ファイル
 
 - `cosense/dist/style.min.css` — **配信推奨の UserCSS**。`cosense/style.css` を minify し、1行 3,500 バイト未満の安全な境界で折り返した圧縮版（先頭に `@import` を保持）
-- `cosense/dist/script.min.js` — **配信推奨の UserScript**。`cosense/script.js` を minify し、AST 安全に折り返した圧縮版
+- `cosense/dist/script.min.js` — **配信推奨の UserScript**。`cosense/script.js` を `oxc-minify` で minify し、トークン境界で安全に折り返した圧縮版
 - `cosense/style.css` — UserCSS の可読ソース（正典）。自分のユーザーページ（例：`kbyshwtn`）から読み込むと、ログイン中の自分にだけ適用される（他メンバーの画面は変わらない）
 - `cosense/script.js` — UserScript の可読ソース（正典）。左下に完全無音のテキスト FX **ミニスキフ（ユーロラック／ペダルボード構成）** を出し、別枠で**上部ワイド風景ステージ（`#crapbox-concept-walker`）** を配置する。`MOD // ENV FOLLOWER` ＋ `MIDI FX (3)` ＋ `AUDIO FX (4)` ＋ `◎ CV` パッチジャック ＋ `PATCH 01〜04` を1枚に収める。外部ライブラリ依存なし・Web Audio API 不使用
 
@@ -20,7 +20,9 @@ npm run build:cosense   # 生成＋前後比較表を出力
 npm run check:cosense   # dist とのバイト一致・行長・@import・ESM 構文・LF を検証
 ```
 
-Cosense の `previewEdit` API は 1 リクエスト約 25〜30KB で `HTTP 413 Payload Too Large` になるため、圧縮版は 1 行最大 3,500 バイト未満（大半 1,600〜1,900 バイト）に折り返しています。コードブロックへは**数行ずつ（25〜30KB 以内のチャンクに分けて）貼り付けて保存**してください。可読ソースは 1 行が長く 1 回の貼付量も大きいので比較・保守用です。
+Cosense の `previewEdit` API は 1 リクエスト約 25〜30KB で `HTTP 413 Payload Too Large` になるため、圧縮版は 1 行最大 3,500 バイト未満（CSS は約 1,900 バイト、JS は最大 3,400 バイト）に折り返しています。コードブロックへは**数行ずつ（25〜30KB 以内のチャンクに分けて）貼り付けて保存**してください。可読ソースは 1 行が長く 1 回の貼付量も大きいので比較・保守用です。
+
+配信サイズ（2027-01-02 実測）：`style.min.css` 26行 / 47,181 B / gzip9 7,589 B、`script.min.js` 18行 / 53,797 B / gzip9 21,616 B。
 
 ## 1. UserCSS を自分のページだけに適用する（他メンバーと位相をズラす）
 

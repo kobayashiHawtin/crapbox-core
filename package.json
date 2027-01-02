@@ -9,7 +9,8 @@
     "check:cosense": "node scripts/check-cosense.mjs"
   },
   "devDependencies": {
+    "acorn": "^8.19.2",
     "esbuild": "^0.25.0",
-    "terser": "^5.39.0"
+    "oxc-minify": "^0.165.1"
   }
 }

@@ -61,7 +61,7 @@ Cosense（旧 Scrapbox）プロジェクト [`crapbox`](https://scrapbox.io/crap
 
 採用された案Cを、本家 `https://scrapbox.io/crapbox/` へ直接適用できる UserCSS と UserScript に移植しています。導入手順は [`cosense/README.md`](cosense/README.md)、ワンクリックコピー付きのガイドは [`cosense-install.html`](https://kobayashihawtin.github.io/crapbox-core/cosense-install.html) です。
 
-- **配信推奨は圧縮版**：`cosense/dist/style.min.css` と `cosense/dist/script.min.js`。可読ソースの正典である `cosense/style.css` / `cosense/script.js` から `npm run build:cosense` で決定論的に生成し、`npm run check:cosense` で再生成とのバイト一致・全行 3,500 バイト以下・`@import` 先頭・JS の ESM 構文・LF 改行を検証します。Cosense の `previewEdit` は1リクエスト約25〜30KBで HTTP 413 になるため、圧縮版は安全な構文境界で折り返した複数行（CSS 27行／JS 29行）にしてチャンク貼り付けできるようにしています。
+- **配信推奨は圧縮版**：`cosense/dist/style.min.css` と `cosense/dist/script.min.js`。可読ソースの正典である `cosense/style.css` / `cosense/script.js` から `npm run build:cosense` で決定論的に生成し、`npm run check:cosense` で再生成とのバイト一致・全行 3,500 バイト以下・`@import` 先頭・JS の ESM 構文・LF 改行を検証します。Cosense の `previewEdit` は1リクエスト約25〜30KBで HTTP 413 になるため、圧縮版は安全な構文境界で折り返した複数行（CSS 26行／JS 18行）にしてチャンク貼り付けできるようにしています。
 - **`cosense/style.css`（個人適用：`kbyshwtn` 等）**：`settings` は触らず自分のユーザーページから読み込むことで、他メンバーと位相をズラしたまま自分の画面だけ案Cへ切り替えます。Google Fonts（Space Grotesk / Zen Kaku Gothic New / JetBrains Mono）、`:root` のマスタード盤と `html[data-crapbox-theme="fors"]` の FORS盤、上部ナビ（生成り紙の検索フォーム・太枠四角の新規作成ボタン）、一覧の無地生成り紙カード＋ピン留めの上辺細線と右上の小さな折れ（文字・バッジ・アイコンなし）、記事のクラシック窓（`.page::before` に `● ○ ○   crapbox — 役を与えない場`）、関連ページ一覧、テキスト選択ポップアップ（`.popup-menu` を生成り紙×墨黒×2px枠、ホバー/選択はミント地×墨黒）を CSS だけで成立させます。
 - **上部ワイド風景ステージ（`#crapbox-concept-walker`）**：高精細マーチングスクエア等高線（16水準）＋1-bit Bayer ディザ陰影＋座標目盛りで描く地形ステージ（地形寄り `terrain` 配合固定）。旧来の棒人間・黒いニコちゃん・`quick-launch::after` の静的チャームと試作用コントロールバーは持ちません。一覧は `.container` 内の `.quick-launch` 直上に幅100%×140px（モバイル112px）、記事は `.page-wrapper` 内の `.page` 直上に幅100%×84px（モバイル72px）のスリム横長帯として置き、本文や右ツールボタンと重なりません。等高線に沿う軌跡・極小マーカー・折り返し印と、繊細な1pxの雨・風・霧が動き、EF レベルと連動します。クリックでページ遷移せず向きを反転し、折り返し印を刻んで風雨を慣性ごと逆再生します。`HIKIKAESU` 二重表記・`REV` 枠・`↺` アイコンは撤去し、右下に重なる素の `引き返す` ボタン1つだけにしました。
 - **`cosense/script.js`（任意・自分のページだけ）**：左下固定（`left: 14px; bottom: 16px; z-index: 900`）の折りたたみ式 **完全無音・テキスト FX ミニスキフ（ユーロラック／ペダルボード構成）**。右下（`right: 10px; bottom: 20px`）の既存「日記」ボタンとは重なりません。Web Audio API は一切使わず（音を鳴らさず）、ページへの書き込みも一切しません（`GET` のみ）。DOM のテキストノードは1文字も書き換えません。タブ・一般向けの長文説明は置かず、上から下へ実機のシグナルフロー順に1枚へ収めます。
@@ -110,12 +110,24 @@ Cosense（旧 Scrapbox）プロジェクト [`crapbox`](https://scrapbox.io/crap
 
 ## 圧縮配信ビルドと一致検証（2026-12-31）
 
-- ビルド：`npm install` → `npm run build:cosense`（`esbuild` で CSS を minify し、文字列・括弧ネストを理解した折り返しで 1,900 バイト目標／上限 3,500 バイトに分割。JS は `terser` の AST 安全な `max_line_len: 1600` で折り返し）。
+- ビルド：`npm install` → `npm run build:cosense`（CSS は `esbuild` で minify し、文字列・括弧ネストを理解した折り返しで 1,900 バイト目標／上限 3,500 バイトに分割。JS は `oxc-minify` で minify し、`acorn` のトークン境界（`;` / `}` の直後）で 3,400 バイト目標／上限 3,500 バイトに折り返し）。
 - チェック：`npm run check:cosense` で再生成結果と `cosense/dist/` のバイト一致、全行 3,500 バイト以下、CSS の `@import` 先頭、JS の ESM 構文（`node --check`）、LF 改行を確認。
 - Playwright 実サイト注入（`https://scrapbox.io/crapbox/` の記事・一覧 × PC 1440×900 / 1280×800 / モバイル 390×844、`serviceWorkers: 'block'`、同一オリジン `/api/code/crapbox/_test.{css,js}` をルート横取り）で可読版と圧縮版を比較し、主要要素＋全要素＋疑似要素の算出スタイル差分 0 件、コンソールエラー・ページエラー・CSP 違反 0 件を確認（カスタムプロパティの数値表記 `.5` / `0.5` のみ数値等価として正規化）。
 - 機能比較（可読版 vs 圧縮版で状態スナップショット 45 ステップが完全一致・各 34 チェック通過）：`PATCH 01〜04`・`BYPASS`・`FORS` 盤切替・7ペダル個別 ON/OFF・`◎CV` 6台の直刺しと連動解除・`◎SELF`・`FF/FB`・`SRC` 3択・カーソル墨黒 `rgb(21, 21, 21)` 固定。
 - `reducedMotion: 'reduce'`：上部風景ステージは静止し、クリックで1回反転（`dir` 反転＋`rev` カウントアップ）。
 - 初期化時間中央値（注入→ready、5回）：記事 可読 530.7ms / 圧縮 519.9ms、コード記事 可読 1253.7ms / 圧縮 999.4ms。
+
+### サイズ（2027-01-02 実測）
+
+| ファイル | 行数 | 生バイト | gzip9 |
+| --- | ---: | ---: | ---: |
+| `cosense/style.css` | 2015 | 53,362 | 8,142 |
+| `cosense/script.js` | 2522 | 103,648 | 29,689 |
+| `cosense/dist/style.min.css` | 26 | 47,181 | 7,589 |
+| `cosense/dist/script.min.js` | 18 | 53,797 | 21,616 |
+
+- 旧版（`main` の `614f881`）比：配信 CSS 生 -0.9% / gzip9 -0.6%、配信 JS 生 -11.0% / gzip9 -1.8%。可読 CSS 生 -11.2% / gzip9 -26.1%、可読 JS 生 -9.8% / gzip9 -3.4%。
+- ランタイム（ローカル固定フィクスチャ・同一 DOM 比較、新旧交互5回中央値）：定常レイアウト読み取り 300→0回/2.5秒、初期化時レイアウト読み取り 5→2回、初期化時間 -1〜9%、1フレーム平均描画時間 -8〜14%。
 
 ## 実サイト注入検証（2026-12-31・TOY FX ミニスキフ刷新版）
 
@@ -180,7 +192,7 @@ crapbox-core/
 ├─ cosense-install.html       本家 Cosense 導入ガイド（案C・ワンクリックコピー）
 ├─ legacy-usercss.html        旧 UserCSS 比較プレビュー（退避）
 ├─ preview.css / preview.js   旧比較プレビュー用
-├─ package.json / package-lock.json   Cosense 配信ビルド用（esbuild・terser、node_modules は除外）
+├─ package.json / package-lock.json   Cosense 配信ビルド用（esbuild・oxc-minify・acorn、node_modules は除外）
 ├─ scripts/
 │  ├─ cosense-build.mjs        minify・安全折り返し・統計の共通処理
 │  ├─ build-cosense.mjs        npm run build:cosense

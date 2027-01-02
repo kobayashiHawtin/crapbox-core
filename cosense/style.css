@@ -1,122 +1,111 @@
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600;700&display=swap');
-/* impeccable-disable overused-font -- 案Cの指定書体（DESIGN.md のブランド指定） */
 
-/* crapbox-core — 案C: 無地フープ × おもちゃ装置 / 本家 Cosense (scrapbox.io/crapbox) 用 UserCSS
-   xx202import/style.css と併用。右下の「日記」ボタン（right:10px; bottom:20px）には触れない */
-
-/* ---------- 1. トークン ---------- */
 :root {
-  --cb-bg: #E8D48C;
-  --cb-paper: #F6F3EA;
-  --cb-ink: #151515;
-  --cb-muted: #47443B;
-  --cb-mint: #3BC093;
-  --cb-mint-ink: #0E2A1F;
-  --cb-accent: #151515;
-  --cb-accent-ink: #F6F3EA;
-  --cb-pin-line: #151515;
-  --cb-pin-line-w: 3px;
-  --cb-pin-mark: #47443B;
-  --cb-shadow: 4px 4px 0 #151515;
-  --cb-display: "Space Grotesk", "Zen Kaku Gothic New", "Yu Gothic", sans-serif;
-  --cb-jp: "Zen Kaku Gothic New", "Yu Gothic", "Hiragino Sans", sans-serif;
-  --cb-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
-  --cb-step: 60ms steps(1);
-  --cb-kasure-amt: 0;
-  --cb-ott-amt: 0.5;
+  --cb-bg:#E8D48C;
+  --cb-paper:#F6F3EA;
+  --cb-ink:#151515;
+  --cb-muted:#47443B;
+  --cb-mint:#3BC093;
+  --cb-mint-ink:#0E2A1F;
+  --cb-accent:#151515;
+  --cb-pin-line:#151515;
+  --cb-pin-line-w:3px;
+  --cb-pin-mark:#47443B;
+  --cb-display:"Space Grotesk","Zen Kaku Gothic New","Yu Gothic",sans-serif;
+  --cb-jp:"Zen Kaku Gothic New","Yu Gothic","Hiragino Sans",sans-serif;
+  --cb-mono:"JetBrains Mono","Cascadia Mono",ui-monospace,monospace;
+  --cb-step:60ms steps(1);
+  --cb-kasure-amt:0;
+  --cb-ott-amt:0.5;
 }
 
 html[data-crapbox-theme="fors"] {
-  --cb-bg: #DFDFE2;
-  --cb-paper: #F4F4F5;
-  --cb-ink: #141418;
-  --cb-muted: #44464F;
-  --cb-mint: #3BC093;
-  --cb-accent: #6E5699;
-  --cb-shadow: 4px 4px 0 #141418;
-  --cb-accent-ink: #FFFFFF;
-  --cb-pin-line: var(--cb-accent);
-  --cb-pin-line-w: 2px;
-  --cb-pin-mark: #44464F;
+  --cb-bg:#DFDFE2;
+  --cb-paper:#F4F4F5;
+  --cb-ink:#141418;
+  --cb-muted:#44464F;
+  --cb-mint:#3BC093;
+  --cb-accent:#6E5699;
+  --cb-pin-line:var(--cb-accent);
+  --cb-pin-line-w:2px;
+  --cb-pin-mark:#44464F;
 }
 
-/* Cosense 本体のテーマ変数を上書き（html[data-project-theme] と同詳細度・後勝ち） */
 html:root,
 html[data-project-theme] {
-  --body-bg: var(--cb-bg);
-  --page-bg: var(--cb-paper);
-  --page-text-color: var(--cb-ink);
-  --cursor-color: #151515;
-  --line-title-color: var(--cb-ink);
-  --page-link-color: var(--cb-ink);
-  --page-link-hover-color: var(--cb-mint-ink);
-  --page-link-color-cursor-line: var(--cb-ink);
-  --empty-page-link-color: #9A2F24;
-  --empty-page-link-hover-color: #7A2018;
-  --card-bg: var(--cb-paper);
-  --card-title-color: var(--cb-ink);
-  --card-title-bg: transparent;
-  --card-title-bg-pinned: transparent;
-  --card-description-color: var(--cb-muted);
-  --card-description-link-color: var(--cb-ink);
-  --card-description-code-color: var(--cb-ink);
-  --card-hover-bg: transparent;
-  --card-active-bg: transparent;
-  --card-backside: transparent;
-  --card-box-shadow: none;
-  --card-box-hover-shadow: none;
-  --card-pin-overhang-color: transparent;
-  --card-border-radius-sm: 0px;
-  --card-border-radius-md: 0px;
-  --navbar-bg: var(--cb-bg);
-  --navbar-title-color: var(--cb-ink);
-  --navbar-icon-color: var(--cb-ink);
-  --navbar-icon-hovered-color: var(--cb-ink);
-  --navbar-icon-active-color: var(--cb-ink);
-  --navbar-icon-border-color: transparent;
-  --navbar-border-color: var(--cb-ink);
-  --brand-icon-color: var(--cb-ink);
-  --brand-icon-x-color: var(--cb-ink);
-  --brand-icon-y-color: var(--cb-ink);
-  --brand-icon-x-first-stop-opacity: 0.5;
-  --brand-icon-x-last-stop-opacity: 0.78;
-  --brand-icon-y-first-stop-opacity: 0.9;
-  --brand-icon-y-last-stop-opacity: 1;
-  --search-form-bg: var(--cb-paper);
-  --search-form-border-color: var(--cb-ink);
-  --search-form-text-color: var(--cb-muted);
-  --search-form-icon-color: var(--cb-ink);
-  --search-form-icon-focus-color: var(--cb-ink);
-  --2hop-search-bg: var(--cb-paper);
-  --tool-color: var(--cb-ink);
-  --tool-text-color: var(--cb-ink);
-  --tool-light-color: rgba(21, 21, 21, 0.34);
-  --tool-bg: rgba(21, 21, 21, 0.08);
-  --tool-badge-bg: rgba(21, 21, 21, 0.1);
-  --button-hover-color: rgba(21, 21, 21, 0.08);
-  --button-active-color: rgba(21, 21, 21, 0.14);
-  --unread-color: var(--cb-mint-ink);
-  --telomere-border: rgba(21, 21, 21, 0.16);
-  --telomere-unread: var(--cb-mint);
-  --telomere-updated: #2E9E78;
-  --code-bg: rgba(21, 21, 21, 0.055);
-  --code-number-color: var(--cb-muted);
-  --code-accent-color: rgba(59, 192, 147, 0.5);
-  --quote-bg-color: rgba(21, 21, 21, 0.05);
-  --relation-label-bg: var(--cb-paper);
-  --relation-label-text: var(--cb-ink);
-  --relation-label-links-bg: var(--cb-ink);
-  --relation-label-links-text: var(--cb-paper);
-  --relation-label-empty-bg: #9A2F24;
-  --relation-label-empty-text: #FFFFFF;
-  --new-button-bg: var(--cb-mint);
-  --new-button-hover-bg: var(--cb-ink);
-  --new-button-active-bg: var(--cb-ink);
-  --new-button-vertical-color: var(--cb-ink);
-  --new-button-horizontal-color: var(--cb-ink);
+  --body-bg:var(--cb-bg);
+  --page-bg:var(--cb-paper);
+  --page-text-color:var(--cb-ink);
+  --cursor-color:#151515;
+  --line-title-color:var(--cb-ink);
+  --page-link-color:var(--cb-ink);
+  --page-link-hover-color:var(--cb-mint-ink);
+  --page-link-color-cursor-line:var(--cb-ink);
+  --empty-page-link-color:#9A2F24;
+  --empty-page-link-hover-color:#7A2018;
+  --card-bg:var(--cb-paper);
+  --card-title-color:var(--cb-ink);
+  --card-title-bg:transparent;
+  --card-title-bg-pinned:transparent;
+  --card-description-color:var(--cb-muted);
+  --card-description-link-color:var(--cb-ink);
+  --card-description-code-color:var(--cb-ink);
+  --card-hover-bg:transparent;
+  --card-active-bg:transparent;
+  --card-backside:transparent;
+  --card-box-shadow:none;
+  --card-box-hover-shadow:none;
+  --card-pin-overhang-color:transparent;
+  --card-border-radius-sm:0px;
+  --card-border-radius-md:0px;
+  --navbar-bg:var(--cb-bg);
+  --navbar-title-color:var(--cb-ink);
+  --navbar-icon-color:var(--cb-ink);
+  --navbar-icon-hovered-color:var(--cb-ink);
+  --navbar-icon-active-color:var(--cb-ink);
+  --navbar-icon-border-color:transparent;
+  --navbar-border-color:var(--cb-ink);
+  --brand-icon-color:var(--cb-ink);
+  --brand-icon-x-color:var(--cb-ink);
+  --brand-icon-y-color:var(--cb-ink);
+  --brand-icon-x-first-stop-opacity:0.5;
+  --brand-icon-x-last-stop-opacity:0.78;
+  --brand-icon-y-first-stop-opacity:0.9;
+  --brand-icon-y-last-stop-opacity:1;
+  --search-form-bg:var(--cb-paper);
+  --search-form-border-color:var(--cb-ink);
+  --search-form-text-color:var(--cb-muted);
+  --search-form-icon-color:var(--cb-ink);
+  --search-form-icon-focus-color:var(--cb-ink);
+  --2hop-search-bg:var(--cb-paper);
+  --tool-color:var(--cb-ink);
+  --tool-text-color:var(--cb-ink);
+  --tool-light-color:rgb(21 21 21/0.34);
+  --tool-bg:rgb(21 21 21/0.08);
+  --tool-badge-bg:rgb(21 21 21/0.1);
+  --button-hover-color:rgb(21 21 21/0.08);
+  --button-active-color:rgb(21 21 21/0.14);
+  --unread-color:var(--cb-mint-ink);
+  --telomere-border:rgb(21 21 21/0.16);
+  --telomere-unread:var(--cb-mint);
+  --telomere-updated:#2E9E78;
+  --code-bg:rgb(21 21 21/0.055);
+  --code-number-color:var(--cb-muted);
+  --code-accent-color:rgb(59 192 147/0.5);
+  --quote-bg-color:rgb(21 21 21/0.05);
+  --relation-label-bg:var(--cb-paper);
+  --relation-label-text:var(--cb-ink);
+  --relation-label-links-bg:var(--cb-ink);
+  --relation-label-links-text:var(--cb-paper);
+  --relation-label-empty-bg:#9A2F24;
+  --relation-label-empty-text:#FFFFFF;
+  --new-button-bg:var(--cb-mint);
+  --new-button-hover-bg:var(--cb-ink);
+  --new-button-active-bg:var(--cb-ink);
+  --new-button-vertical-color:var(--cb-ink);
+  --new-button-horizontal-color:var(--cb-ink);
 }
 
-/* ---------- 2. ベース ---------- */
 html,
 body,
 .app {
@@ -137,7 +126,6 @@ body { font-family: var(--cb-jp); }
   outline-offset: 2px;
 }
 
-/* ---------- 3. 上部ナビ・オーバーレイ ---------- */
 .navbar.navbar-default,
 .navbar {
   background: var(--cb-bg) !important;
@@ -242,7 +230,6 @@ body { font-family: var(--cb-jp); }
   border-radius: 0 !important;
 }
 
-/* ドロップダウン・ポップアップ・アラート：生成り紙＋2px黒枠＋硬い影3px */
 html .dropdown-menu,
 html .navbar .dropdown-menu,
 html .search-form .dropdown-menu,
@@ -306,9 +293,8 @@ html .dropdown-menu > li > .dropdown-header,
 }
 
 html .dropdown-menu .divider,
-.app .dropdown-menu .divider { background: rgba(21, 21, 21, 0.2); }
+.app .dropdown-menu .divider { background: rgb(21 21 21/0.2); }
 
-/* モーダル（設定・履歴・Export 等） */
 html .modal-content {
   background: var(--cb-paper) !important;
   color: var(--cb-ink) !important;
@@ -363,7 +349,6 @@ html .modal-content button:not(.close):hover {
   color: var(--cb-ink) !important;
 }
 
-/* 選択時ポップアップ・ツールチップ・アラート */
 html .popup-menu *,
 html .popup-menu a,
 html .popup-menu button,
@@ -412,7 +397,6 @@ html .footer {
   color: var(--cb-ink) !important;
 }
 
-/* ---------- 4. 一覧ページ ---------- */
 .quick-launch {
   position: relative;
   min-height: 42px;
@@ -447,7 +431,6 @@ html .footer {
 .quick-launch .page-list-mode-menu,
 .quick-launch .page-sort-menu { line-height: 34px; }
 
-/* 一覧・関連ページのカード：無地の生成り紙＋2px黒枠＋硬い影 */
 html :is(.page-list, .related-page-list) .grid li.page-list-item { border-radius: 0; }
 
 html :is(.page-list, .related-page-list) .grid li.page-list-item > a {
@@ -495,7 +478,6 @@ html :is(.page-list, .related-page-list) .grid li.page-list-item > a .descriptio
   color: var(--cb-muted) !important;
 }
 
-/* ピン留めカード：文字やアイコンを使わず、上辺の細線＋右上の小さな折れだけで静かに差をつける */
 html .page-list .grid li.page-list-item.pin > a {
   border-top: var(--cb-pin-line-w) solid var(--cb-pin-line) !important;
   box-shadow: 4px 4px 0 var(--cb-ink) !important;
@@ -517,7 +499,6 @@ html .page-list .grid li.page-list-item.pin > a::before {
   z-index: 2;
 }
 
-/* カード内リンク */
 html :is(.page-list, .related-page-list) .grid li.page-list-item .description :is(a.page-link, a.link, .page-link, .link) {
   color: var(--cb-ink) !important;
   text-decoration: underline;
@@ -554,7 +535,6 @@ html .page-list .grid li.page-list-item > a .link-direction-badge svg {
   height: 10px;
 }
 
-/* 関連ページ一覧 */
 html .related-page-list { overflow: visible; }
 
 html .related-page-list .toolbar .related-page-list-search {
@@ -617,7 +597,6 @@ html .related-page-list .grid li.relation-label a .desc {
   font-family: var(--cb-mono);
 }
 
-/* ---------- 5. 記事ページ（クラシック窓） ---------- */
 html .page {
   position: relative;
   background: var(--cb-paper) !important;
@@ -627,7 +606,6 @@ html .page {
   padding: 66px 49px 42px;
 }
 
-/* クラシック窓タイトルバー。pointer-events:none で編集操作を妨げない */
 html .page::before {
   content: "● ○ ○   crapbox — 役を与えない場";
   position: absolute;
@@ -652,7 +630,7 @@ html .page::before {
 }
 
 html .editor {
-  --cb-title-size: clamp(26px, 3.2vw, 36px);
+  --cb-title-size:clamp(26px,3.2vw,36px);
   color: var(--cb-ink) !important;
   font-family: var(--cb-jp);
   font-size: 15px;
@@ -684,7 +662,6 @@ html .editor .text-input.line-title {
   color: var(--cb-ink);
 }
 
-/* エディタカーソル・IME入力・選択範囲（ダークテーマ設定でも墨黒で視認可能に） */
 html .cursor svg rect,
 html .editor .cursor svg rect { fill: #151515 !important; }
 
@@ -703,7 +680,6 @@ html .editor .selections .selection {
 
 html .navbar .search-form .form-group input { caret-color: var(--cb-ink); }
 
-/* 本文リンク：墨黒＋点線下線、ホバーでステップ反転 */
 html .editor .lines :is(a.page-link, a.link):not(.icon) {
   color: var(--cb-ink) !important;
   text-decoration: underline !important;
@@ -722,7 +698,6 @@ html .editor .lines :is(a.page-link, a.link):not(.icon):hover {
   text-decoration-color: var(--cb-paper) !important;
 }
 
-/* コードブロック（xx202import の行番号と共存） */
 html .editor .lines .line .code-block { color: var(--cb-ink); }
 
 html .editor .lines .line .code-block .code-block-start {
@@ -732,10 +707,9 @@ html .editor .lines .line .code-block .code-block-start {
 }
 
 html .editor .lines .line .code-block span.indent code.code-body::before {
-  border-right-color: rgba(21, 21, 21, 0.3) !important;
+  border-right-color: rgb(21 21 21/0.3) !important;
 }
 
-/* テロメア・引用 */
 html .editor .lines .line .telomere .telomere-border { border-color: var(--telomere-border); }
 html .editor .lines .line .telomere .telomere-border.unread:not(.updated-after-load) { border-color: var(--telomere-unread); }
 html .editor .lines .line .telomere .telomere-border.updated-after-load { border-color: var(--telomere-updated); }
@@ -747,7 +721,6 @@ html .editor .lines .line .quote {
   color: var(--cb-ink);
 }
 
-/* フッターのステータスバー */
 .status-bar > div {
   color: var(--cb-ink);
   font-family: var(--cb-mono);
@@ -755,16 +728,12 @@ html .editor .lines .line .quote {
   border-color: var(--cb-ink);
 }
 
-/* ---------- 6. UserScript 連携（テキストFX：完全無音） ---------- */
-/* EROSION（旧 YORE）：線のヨレ・襞化。.page 自体に filter を掛けると fixed 座標が狂うため安全な対象だけに適用 */
 html[data-crapbox-yore="on"] .page .editor .lines .line:not(.cursor-line):not(:has(.cursor-line)),
 html[data-crapbox-yore="on"] .page::before,
 html[data-crapbox-yore="on"] .page-list-item > a,
 html[data-crapbox-yore="on"] .navbar .project-home,
 html[data-crapbox-yore="on"] .navbar .navbar-brand { filter: url(#crapbox-yore-filter); }
 
-/* KASURE：黒100%の実線と紙色100%の抜けによる2値バーコード掠れ（グレー中間値ゼロ） */
-/* impeccable-disable codex-grid-background -- KASURE の2値スリット（1-bit 掠れ表現として意図） */
 html[data-crapbox-kasure="on"] { --cb-kasure-amt: 0.62; }
 
 html[data-crapbox-kasure="on"] .lines .line[data-crapbox-kasure="1"],
@@ -791,7 +760,6 @@ html[data-crapbox-kasure="on"] .page-list-item .description[data-crapbox-kasure=
   image-rendering: pixelated;
 }
 
-/* 編集中・ホバー・フォーカス中の行は実線へ戻す（執筆と精読を邪魔しない） */
 html[data-crapbox-kasure="on"] .lines .line.cursor-line::after,
 html[data-crapbox-kasure="on"] .lines .line:has(.cursor-line)::after,
 html[data-crapbox-kasure="on"] .lines .line[data-crapbox-kasure="1"]:hover::after,
@@ -801,10 +769,8 @@ html[data-crapbox-kasure="on"] .page-list-item .description[data-crapbox-kasure=
 html[data-crapbox-kasure="on"] .page-list-item a:hover > .description[data-crapbox-kasure="1"]::after,
 html[data-crapbox-kasure="on"] .page-list-item a:focus-visible > .description[data-crapbox-kasure="1"]::after { background-image: none; }
 
-/* FOLDBACK で墨地へ反転した行は掠れを重ねず実線の反転文字として読ませる */
 html[data-crapbox-foldback="on"] .lines .line[data-crapbox-fold="1"]:not(.cursor-line)::after { background-image: none; }
 
-/* FOLDBACK：密度スコアが閾値を超えた行だけ墨地×生成り紙へ反転折り返し（レイアウトを変えない） */
 html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) {
   background-color: var(--cb-ink);
   background-image: linear-gradient(90deg, var(--cb-mint) 0 3px, transparent 3px);
@@ -830,7 +796,6 @@ html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not
 html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) .indent-mark .dot { background: var(--cb-paper) !important; }
 html[data-crapbox-foldback="on"] .editor .lines .line[data-crapbox-fold="1"]:not(.line-title):not(.cursor-line) .telomere .telomere-border { border-color: var(--cb-mint) !important; }
 
-/* OTT：階層ダイナミクス圧縮＋打鍵トランジェント。font-size / letter-spacing / margin / padding は不変（クリック座標とカーソル着地を守る） */
 html[data-crapbox-ott="on"] { --cb-ott-amt: 0.5; }
 
 html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="0"] { color: var(--cb-muted); }
@@ -838,7 +803,7 @@ html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-li
 
 html[data-crapbox-ott="on"] .editor .lines .line:not(.line-title):not(.cursor-line)[data-cb-depth="2"] {
   color: var(--cb-ink) !important;
-  background-color: rgba(21, 21, 21, 0.04);
+  background-color: rgb(21 21 21/0.04);
   box-shadow: inset 3px 0 0 var(--cb-ink);
 }
 
@@ -865,7 +830,6 @@ html[data-crapbox-ott="on"] .editor .lines .line.cursor-line[data-crapbox-keyfla
   background-repeat: no-repeat;
 }
 
-/* GATE：関連ページカードだけを破線枠＋極細スリットへ閉じる（一覧のピン留めカードは触らない） */
 html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-crapbox-gated="1"] > a {
   pointer-events: auto;
   cursor: pointer;
@@ -905,18 +869,15 @@ html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-cra
   line-height: 1.45;
 }
 
-/* BOUNCY：1-hop 跳ね覗き付箋（2px黒枠＋硬い影、クリックを遮らない） */
 #crapbox-bouncy-tip {
   position: fixed;
   left: 0;
   top: 0;
   z-index: 960;
   max-width: 244px;
-  padding: 0;
   background: var(--cb-paper);
   color: var(--cb-ink);
   border: 2px solid var(--cb-ink);
-  border-radius: 0;
   box-shadow: 3px 3px 0 var(--cb-ink);
   pointer-events: none;
   font-family: var(--cb-jp);
@@ -971,7 +932,6 @@ html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-cra
   100% { transform: translateY(0) scale(1); }
 }
 
-/* ECHO：直前に見たページの残像ディレイ帯（クリックで戻る） */
 #crapbox-echo-stack {
   position: fixed;
   top: 52px;
@@ -1029,10 +989,8 @@ html[data-crapbox-gate="on"] .related-page-list .grid li.page-list-item[data-cra
   white-space: nowrap;
 }
 
-/* 引き返す：一瞬のステップ反転 */
 html[data-crapbox-flash="1"] { filter: invert(1) !important; }
 
-/* ---------- 6.5 上部ワイド風景ステージ：1-bit の丘と草刈りの軌跡（常時表示） ---------- */
 #crapbox-concept-walker {
   position: relative;
   box-sizing: border-box;
@@ -1040,10 +998,8 @@ html[data-crapbox-flash="1"] { filter: invert(1) !important; }
   width: 100%;
   height: 140px;
   margin: 10px 0 12px;
-  padding: 0;
   background: var(--cb-paper);
   border: 2px solid var(--cb-ink);
-  border-radius: 0;
   box-shadow: 4px 4px 0 var(--cb-ink);
   overflow: hidden;
   line-height: 1;
@@ -1084,7 +1040,6 @@ html[data-crapbox-flash="1"] { filter: invert(1) !important; }
   display: block;
   width: 100%;
   height: 100%;
-  image-rendering: auto;
 }
 
 #crapbox-concept-walker .cb-walker-jump {
@@ -1133,7 +1088,6 @@ html[data-crapbox-flash="1"] { filter: invert(1) !important; }
   opacity: 0.6;
 }
 
-/* 選択ポップアップ（リンク／強調／斜体／打ち消し／コピー）：生成り紙 × 墨黒文字 × 2px墨黒枠。hover/selected はミント */
 html .popup-menu {
   width: 100% !important;
   max-width: 100% !important;
@@ -1266,10 +1220,9 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
   }
 }
 
-/* ---------- 7. TOY FX ミニスキフ（UserScript が注入） ---------- */
 #crapbox-toy-dock {
-  --cb-red: #A3231B;
-  --cb-red-ink: #FFFFFF;
+  --cb-red:#A3231B;
+  --cb-red-ink:#FFFFFF;
   position: fixed;
   left: 14px;
   bottom: 16px;
@@ -1300,8 +1253,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
     -webkit-tap-highlight-color: transparent;
   }
 
-
-  /* 共通ボタン基盤：生成り紙＋2px黒枠＋モノ書体700。個別ルールで差分だけ上書き */
   :is(.cb-dock-toggle, .cb-tgl, .cb-bank, .cb-seg-btn, .cb-mode-btn, .cb-self-btn, .cb-pedal-sw, .cb-jack) {
     color: var(--cb-ink);
     background: var(--cb-paper);
@@ -1323,7 +1274,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
     color: var(--cb-paper);
   }
 
-  /* 折りたたみバー：● FX RACK ＋ ライブ CV バー ＋ HH:MM ＋ + */
   .cb-dock-toggle {
     display: inline-flex;
     align-items: center;
@@ -1368,7 +1318,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
     flex: none;
     padding: 1px;
     border: 1.5px solid currentColor;
-    background: transparent;
   }
 
   .cb-dock-ef-fill {
@@ -1392,7 +1341,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
     text-align: center;
   }
 
-  /* 1枚スキフ展開パネル */
   .cb-dock-panel {
     width: 316px;
     max-width: calc(100vw - 24px);
@@ -1400,10 +1348,8 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    padding: 0;
     background: var(--cb-paper);
     border: 2px solid var(--cb-ink);
-    border-radius: 0;
     box-shadow: 4px 4px 0 var(--cb-ink);
     scrollbar-width: thin;
     scrollbar-color: var(--cb-ink) transparent;
@@ -1424,7 +1370,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
     position: absolute;
     font-weight: 400;
     line-height: 1;
-    color: var(--cb-ink);
     opacity: 0.72;
     pointer-events: none;
     user-select: none;
@@ -1435,7 +1380,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
   .cb-screw-bl { bottom: 3px; left: 3px; }
   .cb-screw-br { bottom: 3px; right: 3px; }
 
-  /* ヘッダ：SKIFF TOP BAR（FX SKIFF ＋ FORS ＋ BYPASS） */
   .cb-skiff-top {
     display: flex;
     align-items: center;
@@ -1516,7 +1460,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
     box-shadow: 2px 2px 0 var(--cb-ink);
   }
 
-  /* PATCH：1行4等分のプリセットバンク */
   .cb-patch {
     display: grid;
     gap: 3px;
@@ -1570,7 +1513,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
     background: var(--cb-mint);
   }
 
-  /* MOD // ENV FOLLOWER */
   .cb-mod {
     display: grid;
     gap: 5px;
@@ -1648,7 +1590,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
     z-index: 1;
   }
 
-  /* ENV フェーダー：RISE / FALL / FB + FF/FB */
   .cb-faders {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1747,7 +1688,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
     opacity: 0.38;
   }
 
-  /* CV OUT ──▶ パッチバー ＋ ◎ SELF */
   .cb-cv-row {
     display: flex;
     align-items: center;
@@ -1822,7 +1762,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
     border-color: var(--cb-mint);
   }
 
-  /* FX CHAIN：縦列ペダルボード（MIDI FX 3 → AUDIO FX 4） */
   .cb-chain {
     display: grid;
     gap: 2px;
@@ -1908,7 +1847,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
     text-align: left;
   }
 
-  /* 7ペダル共通の ON スタイル：生成り紙＋太黒枠（内側1px追加）＋ミントLED＋ミントの硬い影 */
   .cb-pedal-sw[aria-pressed="true"],
   .cb-pedal-sw[aria-pressed="true"]:hover,
   .cb-pedal-sw[aria-pressed="true"]:focus {
@@ -1982,7 +1920,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
   .cb-jack[aria-pressed="true"] .cb-jack-glyph { color: var(--cb-mint); }
 
   .cb-jack-txt {
-    font-family: var(--cb-mono);
     font-size: 12px;
     line-height: 1;
   }
@@ -2010,7 +1947,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
     line-height: 1.45;
   }
 
-
 }
 
 #crapbox-toy-dock button:focus-visible,
@@ -2019,7 +1955,6 @@ html .popup-menu.vertical .button-container .button:not(:last-of-type) {
   outline-offset: 2px;
 }
 
-/* ---------- 8. レスポンシブ ---------- */
 @media (max-width: 991px) and (min-width: 768px) {
   html .page { padding: 64px 42px 35px; }
 }

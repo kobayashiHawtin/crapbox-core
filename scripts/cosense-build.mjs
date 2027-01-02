@@ -3,7 +3,8 @@ import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { transform } from 'esbuild';
-import { minify } from 'terser';
+import { tokenizer } from 'acorn';
+import { minify } from 'oxc-minify';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const SRC_CSS = join(ROOT, 'cosense', 'style.css');
@@ -82,6 +83,32 @@ export function wrapCss(code) {
   return lines.join('\n') + '\n';
 }
 
+export const JS_WRAP_TARGET = 3400;
+
+// JS をトークン境界（`;` / `}` の直後）だけで安全に折り返す。
+export function wrapJs(code, target = JS_WRAP_TARGET) {
+  const boundaries = [];
+  for (const tok of tokenizer(code, { ecmaVersion: 2022 })) {
+    const ch = code[tok.end - 1];
+    if (ch === ';' || ch === '}') boundaries.push(tok.end);
+  }
+  const lines = [];
+  let start = 0;
+  let last = 0;
+  for (const b of boundaries) {
+    if (last > start && byteLen(code.slice(start, b)) > target) {
+      lines.push(code.slice(start, last));
+      start = last;
+    }
+    last = b;
+  }
+  if (start < code.length) lines.push(code.slice(start));
+  for (const line of lines) {
+    if (byteLen(line) > MAX_LINE_BYTES) throw new Error(`JS の行が ${byteLen(line)} バイトで上限 ${MAX_LINE_BYTES} を超えています`);
+  }
+  return lines.join('\n') + '\n';
+}
+
 export async function buildCosense() {
   const srcCss = await readFile(SRC_CSS, 'utf8');
   const srcJs = await readFile(SRC_JS, 'utf8');
@@ -98,20 +125,13 @@ export async function buildCosense() {
   const wrapSource = cssMin.code.replace(/\n+$/, '');
   const css = wrapCss(wrapSource);
 
-  const jsMin = await minify(srcJs, {
-    ecma: 2020,
-    module: false,
-    compress: { passes: 2 },
-    mangle: true,
-    format: {
-      max_line_len: 1600,
-      comments: false,
-      ascii_only: false,
-      preamble: '/* crapbox-core: generated from cosense/script.js by scripts/build-cosense.mjs — do not edit */',
-    },
-  });
+  const jsMin = await minify('script.js', srcJs, {});
+  if (jsMin.errors && jsMin.errors.length) {
+    throw new Error('JS の minify に失敗: ' + jsMin.errors[0].message);
+  }
   if (!jsMin.code) throw new Error('JS の minify 結果が空です');
   if (/sourceMappingURL/.test(jsMin.code)) throw new Error('sourceMappingURL が残っています');
-  const js = jsMin.code.replace(/\n*$/, '') + '\n';
+  const preamble = '/* generated from cosense/script.js — do not edit */\n';
+  const js = preamble + wrapJs(jsMin.code.replace(/\n*$/, ''));
   return { css, js, srcCss, srcJs };
 }
